@@ -13,13 +13,28 @@ import {
   txTHB,
 } from '../lib/calc';
 import { fmtTHB, fmtCurrency, HIDDEN, TH_DAYS, maskLast4, round2 } from '../lib/format';
-import { WalletLogo, CategoryIcon, BrandMark, STROKE } from '../components/ui';
+import {
+  WalletLogo,
+  CategoryIcon,
+  BrandMark,
+  HeroCaustics,
+  ExecutiveWalletCard,
+  EmptyVisual,
+  TitaniumCrest,
+  STROKE,
+} from '../components/ui';
 import { TxRow } from './Transactions';
 
 const PERIODS = [
   { id: 'day', label: 'วันนี้' },
   { id: 'week', label: 'สัปดาห์' },
   { id: 'month', label: 'เดือน' },
+];
+
+const THEME_CYCLE = [
+  { id: 'titanium', label: 'TITANIUM' },
+  { id: 'gold', label: 'GOLD' },
+  { id: 'lavender', label: 'PLUM' },
 ];
 
 export default function Overview({ go, openSearch, openNotifications, openTx, openQuickAdd }) {
@@ -29,7 +44,14 @@ export default function Overview({ go, openSearch, openNotifications, openTx, op
 
   const hide = settings.hideBalance;
   const yf = settings.yearFormat;
+  const curTheme = settings.theme || 'titanium';
   const unread = notifications.filter((n) => !n.read).length;
+
+  const cycleTheme = () => {
+    const idx = THEME_CYCLE.findIndex((t) => t.id === curTheme);
+    const next = THEME_CYCLE[(idx + 1) % THEME_CYCLE.length];
+    updateSettings({ theme: next.id });
+  };
 
   const fxMap = useMemo(() => ({ USDT: usdtRate || 34.5, ...(settings?.fxRates || {}) }), [usdtRate, settings]);
   const totalWalletTHB = scopeBalance(activeWallets, transactions, null, usdtRate);
@@ -55,10 +77,11 @@ export default function Overview({ go, openSearch, openNotifications, openTx, op
   const maxBar = Math.max(1, ...week7.days.map((d) => d.expense));
   const todayName = TH_DAYS[new Date().getDay()];
   const periodBadge = PERIODS.find((p) => p.id === period)?.label || '';
+  const themeBadge = THEME_CYCLE.find((t) => t.id === curTheme)?.label || 'TITANIUM';
 
   return (
     <main className="screen stack" style={{ gap: 15 }}>
-      {/* Header matching Ref 1 */}
+      {/* Header matching Ref 1 + 2026 Titanium Crest */}
       <header className="between" style={{ paddingTop: 4 }}>
         <div className="row" style={{ gap: 12, minWidth: 0 }}>
           <BrandMark size={44} rounded={14} />
@@ -66,7 +89,31 @@ export default function Overview({ go, openSearch, openNotifications, openTx, op
             <h1 className="en gold truncate" style={{ margin: 0, fontWeight: 800, fontSize: 15, letterSpacing: '0.12em' }}>
               CE MONEY TRACKER
             </h1>
-            <span className="label-xs">{todayName}</span>
+            <div className="row" style={{ gap: 6 }}>
+              <span className="label-xs">{todayName}</span>
+              <button
+                id="btn-theme-cycle"
+                type="button"
+                onClick={cycleTheme}
+                title="แตะสลับโทนสี (Titanium / Gold / Plum)"
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: 4,
+                  padding: '2px 7px 2px 4px',
+                  borderRadius: 999,
+                  background: 'rgba(255,255,255,0.045)',
+                  border: '1px solid var(--line)',
+                  fontSize: 10,
+                  fontWeight: 700,
+                  letterSpacing: '0.08em',
+                  color: 'var(--gold)',
+                }}
+              >
+                <TitaniumCrest size={14} />
+                <span className="num">{themeBadge}</span>
+              </button>
+            </div>
           </div>
         </div>
         <div className="row" style={{ gap: 8 }}>
@@ -110,8 +157,9 @@ export default function Overview({ go, openSearch, openNotifications, openTx, op
         </button>
       </div>
 
-      {/* Starry Hero Summary Card (Ref 1 + Total Balance) */}
+      {/* 2026 Volumetric Caustics Hero Summary Card */}
       <section className="card hero-starry" style={{ padding: '20px 18px' }}>
+        <HeroCaustics />
         <div className="between">
           <span className="label">รายจ่ายรวม</span>
           <div className="row" style={{ gap: 6 }}>
@@ -170,6 +218,32 @@ export default function Overview({ go, openSearch, openNotifications, openTx, op
         </button>
       </div>
 
+      {/* Executive Metallic Wallet Card Deck (2026 Apple Card × Mercury × Revolut Ultra) */}
+      <section className="card" style={{ paddingBottom: 14 }}>
+        <div className="card-title" style={{ marginBottom: 8 }}>
+          <h2 className="h2">บัญชีและวอลเล็ท</h2>
+          <button id="link-wallets" className="link" onClick={() => go('wallets')}>
+            ดูทั้งหมด <ChevronRight size={16} strokeWidth={STROKE} />
+          </button>
+        </div>
+        <div className="exec-deck" role="region" aria-label="การ์ดบัญชีและวอลเล็ท">
+          {activeWallets.map((w) => {
+            const b = walletBalance(w, transactions);
+            const bThb = walletBalanceTHB(w, transactions, usdtRate);
+            return (
+              <ExecutiveWalletCard
+                key={w.id}
+                wallet={w}
+                balance={b}
+                balanceThb={bThb}
+                hide={hide}
+                onClick={() => go('wallets')}
+              />
+            );
+          })}
+        </div>
+      </section>
+
       {/* 7-Day Capsule Bar Chart Card (exact Ref 1 style) */}
       <section className="card">
         <div className="between">
@@ -209,9 +283,12 @@ export default function Overview({ go, openSearch, openNotifications, openTx, op
           </button>
         </div>
         {periodCats.rows.length === 0 ? (
-          <div className="empty" style={{ padding: '18px 14px' }}>
-            ยังไม่มีรายจ่ายใน{periodBadge === 'วันนี้' ? 'วันนี้' : `ช่วง${periodBadge}นี้`}
-          </div>
+          <EmptyVisual
+            compact
+            kind="ledger"
+            title={`ยังไม่มีรายจ่ายใน${periodBadge === 'วันนี้' ? 'วันนี้' : `ช่วง${periodBadge}นี้`}`}
+            subtitle="แตะปุ่ม + รายจ่าย เพื่อบันทึกธุรกรรมพร้อมแนบสลิปส่วนตัว"
+          />
         ) : (
           <div className="list">
             {periodCats.rows.slice(0, 5).map((r, idx) => {
@@ -257,39 +334,6 @@ export default function Overview({ go, openSearch, openNotifications, openTx, op
             ))}
           </div>
         )}
-      </section>
-
-      {/* Wallets summary */}
-      <section className="card">
-        <div className="card-title">
-          <h2 className="h2">บัญชีและวอลเล็ท</h2>
-          <button id="link-wallets" className="link" onClick={() => go('wallets')}>
-            ดูทั้งหมด <ChevronRight size={16} strokeWidth={STROKE} />
-          </button>
-        </div>
-        <div className="list">
-          {activeWallets.slice(0, 4).map((w) => {
-            const b = walletBalance(w, transactions);
-            const bThb = walletBalanceTHB(w, transactions, usdtRate);
-            return (
-              <div key={w.id} className="item" style={{ cursor: 'default' }}>
-                <WalletLogo code={w.providerCode} />
-                <div className="col grow" style={{ gap: 0 }}>
-                  <span className="truncate">{w.name}</span>
-                  <span className="label-xs num">
-                    {w.currency || 'THB'}{w.last4 ? ` · ${maskLast4(w.last4)}` : ''}
-                  </span>
-                </div>
-                <div className="col" style={{ alignItems: 'flex-end', gap: 0 }}>
-                  <span className="num-md" style={{ color: b < 0 ? 'var(--expense)' : 'var(--text)' }}>
-                    {hide ? HIDDEN : fmtCurrency(b, w.currency)}
-                  </span>
-                  {w.currency === 'USDT' && !hide && <span className="label-xs num">≈ {fmtTHB(bThb)}</span>}
-                </div>
-              </div>
-            );
-          })}
-        </div>
       </section>
     </main>
   );

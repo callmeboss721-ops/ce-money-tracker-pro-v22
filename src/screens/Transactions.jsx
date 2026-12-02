@@ -36,7 +36,7 @@ import {
   round2,
 } from '../lib/format';
 import { CHANNELS, channelInfo, inferChannelFromWallet } from '../lib/channels';
-import { CategoryIcon, WalletLogo, Sheet, useUi, STROKE } from '../components/ui';
+import { CategoryIcon, WalletLogo, EmptyVisual, Sheet, useUi, STROKE } from '../components/ui';
 
 export function TxRow({ tx, onClick, showDate }) {
   const { categories, wallets, settings } = useStore();
@@ -455,10 +455,17 @@ export default function Transactions({ openTx, openQuickAdd }) {
 
       {/* Grouped daily transaction list */}
       {groups.length === 0 ? (
-        <div className="empty">
-          {activeFilterCount > 0 ? 'ไม่พบรายการที่ตรงกับตัวกรอง' : `ไม่มีรายการในช่วง ${periodLabel}`}
-          {activeFilterCount > 0 && <button className="btn-ghost" onClick={clearFilters}>ล้างตัวกรองทั้งหมด</button>}
-        </div>
+        <EmptyVisual
+          kind="ledger"
+          title={activeFilterCount > 0 ? 'ไม่พบรายการที่ตรงกับตัวกรอง' : `ไม่มีรายการในช่วง ${periodLabel}`}
+          subtitle="ธุรกรรมทุกรายการของคุณจะแสดงแยกตามวันพร้อมสัดส่วนอัตโนมัติ"
+        >
+          {activeFilterCount > 0 && (
+            <button className="btn-ghost" style={{ marginTop: 6 }} onClick={clearFilters}>
+              ล้างตัวกรองทั้งหมด
+            </button>
+          )}
+        </EmptyVisual>
       ) : (
         groups.map((g) => (
           <section key={g.k} id={`day-${g.k}`} className="card" style={{ padding: '12px 14px', scrollMarginTop: 12 }}>

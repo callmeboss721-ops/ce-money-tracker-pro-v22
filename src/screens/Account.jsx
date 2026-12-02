@@ -195,7 +195,13 @@ export default function Account({ go }) {
     { id: 'security', icon: ShieldCheck, label: 'ความปลอดภัย (รหัส PIN)', hint: hasPin ? 'เปิด PIN' : 'ตั้งรหัส', onClick: () => go('security') },
     { id: 'trash', icon: Trash2, label: 'ถังขยะและประวัติการแก้ไข', hint: trashCount ? `${trashCount} รายการ` : 'ประวัติ', onClick: () => go('trash') },
     { id: 'bot', icon: BellRing, label: 'บอทแจ้งเตือน Telegram', hint: botConfigured ? 'เชื่อมต่อแล้ว' : 'ตั้งค่า', onClick: () => go('bot') },
-    { id: 'display', icon: CalendarRange, label: 'การแสดงผล (ค.ศ. / พ.ศ.)', hint: settings.yearFormat === 'BE' ? 'พ.ศ.' : 'ค.ศ.', onClick: () => setSub('display') },
+    {
+      id: 'display',
+      icon: CalendarRange,
+      label: 'การแสดงผลและโทนสี',
+      hint: `${{ titanium: 'Titanium', gold: 'Gold', lavender: 'Plum' }[settings.theme || 'titanium'] || 'Titanium'} · ${settings.yearFormat === 'BE' ? 'พ.ศ.' : 'ค.ศ.'}`,
+      onClick: () => setSub('display'),
+    },
     { id: 'backup', icon: DatabaseBackup, label: 'สำรองและกู้คืนข้อมูล', onClick: () => setSub('backup') },
     { id: 'privacy', icon: FileLock2, label: 'นโยบายความเป็นส่วนตัว', onClick: () => setSub('privacy') },
   ];
@@ -370,13 +376,16 @@ export default function Account({ go }) {
         <Sheet title="การแสดงผลและโทนสี" onClose={() => setSub(null)}>
           <div className="stack">
             <div className="card">
-              <span className="label">โทนสีของแอป (Theme)</span>
+              <span className="label">โทนสีของแอป (2026 Executive Themes)</span>
               <div className="seg" style={{ marginTop: 10 }}>
-                <button className={(settings.theme || 'lavender') === 'lavender' ? 'on' : ''} onClick={() => updateSettings({ theme: 'lavender' })}>
-                  OhMyMoney (ม่วงพาสเทล)
+                <button className={(settings.theme || 'titanium') === 'titanium' ? 'on' : ''} onClick={() => updateSettings({ theme: 'titanium' })}>
+                  Titanium 2026
                 </button>
                 <button className={settings.theme === 'gold' ? 'on' : ''} onClick={() => updateSettings({ theme: 'gold' })}>
-                  Luxury Gold (สีทอง)
+                  Luxury Gold
+                </button>
+                <button className={settings.theme === 'lavender' ? 'on' : ''} onClick={() => updateSettings({ theme: 'lavender' })}>
+                  Velvet Plum
                 </button>
               </div>
             </div>

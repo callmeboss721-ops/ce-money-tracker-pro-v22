@@ -9,7 +9,7 @@ import { localEngine, safeSessionGet, safeSessionSet } from './localEngine';
 const StoreCtx = createContext(null);
 export const useStore = () => useContext(StoreCtx);
 
-const DEFAULT_SETTINGS = { hideBalance: false, yearFormat: 'BE', theme: 'lavender' };
+const DEFAULT_SETTINGS = { hideBalance: false, yearFormat: 'BE', theme: 'titanium' };
 
 export function StoreProvider({ children }) {
   const [ready, setReady] = useState(false);
@@ -32,9 +32,9 @@ export function StoreProvider({ children }) {
   const isStandaloneRef = useRef(false);
 
   useEffect(() => {
-    const th = settings.theme || 'lavender';
+    const th = settings.theme || 'titanium';
     document.documentElement.dataset.theme = th;
-    const bg = th === 'lavender' ? '#120E1C' : '#07080C';
+    const bg = th === 'lavender' ? '#120E1C' : th === 'gold' ? '#07080C' : '#08090D';
     window.Telegram?.WebApp?.setHeaderColor?.(bg);
     window.Telegram?.WebApp?.setBackgroundColor?.(bg);
   }, [settings.theme]);

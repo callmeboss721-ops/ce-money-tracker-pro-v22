@@ -3,7 +3,7 @@ import { Plus, AlertTriangle, OctagonAlert } from 'lucide-react';
 import { useStore } from '../lib/store';
 import { categorySpent, budgetLevel } from '../lib/calc';
 import { fmtTHB, monthLabel, daysInMonth } from '../lib/format';
-import { CategoryIcon, STROKE } from '../components/ui';
+import { CategoryIcon, HeroCaustics, EmptyVisual, STROKE } from '../components/ui';
 import { BudgetForm } from '../components/forms';
 
 const LEVEL_COLOR = { ok: 'var(--ok)', warn: 'var(--warn)', over: 'var(--expense)' };
@@ -38,7 +38,8 @@ export default function Budgets({ embedded = false }) {
       </div>
 
       {rows.length > 0 && (
-        <section className="card" style={{ background: 'linear-gradient(135deg, rgba(212,175,55,.12), rgba(11,22,48,.7) 60%), var(--glass)' }}>
+        <section className="card hero-starry">
+          <HeroCaustics />
           <div className="between">
             <span className="label">ใช้ไปแล้ว / งบรวม</span>
             <span className="label-xs num">{totalLv.pct.toFixed(0)}%</span>
@@ -52,10 +53,15 @@ export default function Budgets({ embedded = false }) {
       )}
 
       {rows.length === 0 ? (
-        <div className="empty">
-          ยังไม่ได้ตั้งงบประมาณรายหมวด
-          <button className="btn-gold" style={{ maxWidth: 240 }} onClick={() => setForm({})}><Plus size={18} strokeWidth={STROKE} /> เพิ่มงบประมาณ</button>
-        </div>
+        <EmptyVisual
+          kind="budget"
+          title="ยังไม่ได้ตั้งงบประมาณรายหมวด"
+          subtitle="คุมเพดานรายจ่ายรายเดือนพร้อมแจ้งเตือนอัตโนมัติเมื่อถึง 70% และ 100%"
+        >
+          <button className="btn-gold" style={{ maxWidth: 240, marginTop: 6 }} onClick={() => setForm({})}>
+            <Plus size={18} strokeWidth={STROKE} /> เพิ่มงบประมาณ
+          </button>
+        </EmptyVisual>
       ) : (
         rows.map(({ b, cat, spent, pct, level }) => {
           const left = b.amount - spent;

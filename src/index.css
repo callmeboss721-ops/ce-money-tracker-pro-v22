@@ -612,3 +612,253 @@ input[type='date'] { color-scheme: dark; }
 :root[data-theme='lavender'] .sheet {
   background: linear-gradient(180deg, rgba(31, 24, 48, 0.98), rgba(18, 14, 28, 0.99));
 }
+
+/* ---------- 2026 Executive Theme: Tesla × Mercury × v0 × Framer (Obsidian Titanium) ---------- */
+:root[data-theme='titanium'] {
+  --bg: #08090d;
+  --navy: #11131a;
+  --gold: #e4c98b;
+  --gold-2: #f4e4bd;
+  --gold-3: #ad8f53;
+  --income: #34d399;
+  --expense: #ff6472;
+  --ok: #34d399;
+  --warn: #f59e42;
+  --text: #f5f6f8;
+  --text-2: #a5acb8;
+  --text-3: #6e7685;
+  --line: rgba(255, 255, 255, 0.095);
+  --line-2: rgba(255, 255, 255, 0.06);
+  --glass: rgba(18, 20, 27, 0.78);
+}
+
+:root[data-theme='titanium'] body::before {
+  background:
+    radial-gradient(110% 55% at 88% -8%, rgba(228, 201, 139, 0.11) 0%, transparent 58%),
+    radial-gradient(90% 50% at 8% 12%, rgba(148, 163, 184, 0.065) 0%, transparent 62%),
+    radial-gradient(75% 45% at 50% 108%, rgba(228, 201, 139, 0.045) 0%, transparent 70%),
+    var(--bg);
+}
+
+/* Optical matte film micro-grain across viewport (eliminates flat digital surfaces) */
+body::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  opacity: 0.045;
+  background-image: radial-gradient(rgba(255, 255, 255, 0.55) 0.6px, transparent 0.6px);
+  background-size: 3px 3px;
+}
+
+/* 21st.dev / Linear / Mercury top-edge 1px specular light-catcher on cards */
+.card {
+  position: relative;
+  box-shadow:
+    0 18px 42px -18px rgba(0, 0, 0, 0.68),
+    inset 0 1px 0 rgba(255, 255, 255, 0.11),
+    inset 0 0 0 0.5px rgba(255, 255, 255, 0.04);
+  transition: transform 0.34s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.25s ease, box-shadow 0.34s ease;
+}
+
+:root[data-theme='titanium'] .hero-starry {
+  background: linear-gradient(155deg, rgba(26, 29, 39, 0.9) 0%, rgba(12, 14, 20, 0.96) 100%);
+  border-color: rgba(228, 201, 139, 0.22);
+  box-shadow:
+    0 24px 54px -18px rgba(0, 0, 0, 0.82),
+    inset 0 1px 0 rgba(244, 228, 189, 0.24);
+}
+:root[data-theme='titanium'] .hero-starry::before {
+  opacity: 0.22;
+}
+
+.hero-caustics {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+  border-radius: inherit;
+  z-index: 0;
+}
+.hero-caustics img.caustics-bg {
+  position: absolute;
+  right: -10%;
+  top: -18%;
+  width: 96%;
+  height: 132%;
+  object-fit: cover;
+  opacity: 0.48;
+  mix-blend-mode: screen;
+  filter: saturate(0.95) contrast(1.08);
+  -webkit-mask-image: radial-gradient(95% 90% at 78% 36%, #000 22%, rgba(0, 0, 0, 0.55) 58%, transparent 92%);
+  mask-image: radial-gradient(95% 90% at 78% 36%, #000 22%, rgba(0, 0, 0, 0.55) 58%, transparent 92%);
+}
+.hero-caustics img.spec-rim {
+  position: absolute;
+  top: 0;
+  left: 6%;
+  width: 88%;
+  height: 18px;
+  pointer-events: none;
+  opacity: 0.85;
+}
+.hero-starry > *:not(.hero-caustics) {
+  position: relative;
+  z-index: 1;
+}
+
+:root[data-theme='titanium'] .nav {
+  background: rgba(13, 15, 21, 0.84);
+  backdrop-filter: blur(26px) saturate(160%);
+  -webkit-backdrop-filter: blur(26px) saturate(160%);
+  border-color: rgba(255, 255, 255, 0.1);
+  box-shadow:
+    0 20px 44px rgba(0, 0, 0, 0.78),
+    inset 0 1px 0 rgba(255, 255, 255, 0.12);
+}
+:root[data-theme='titanium'] .nav-item.on {
+  background: linear-gradient(180deg, rgba(228, 201, 139, 0.15), rgba(228, 201, 139, 0.05));
+  box-shadow: inset 0 1px 0 rgba(244, 228, 189, 0.28), inset 0 0 0 1px rgba(228, 201, 139, 0.22);
+}
+:root[data-theme='titanium'] .sheet {
+  background: linear-gradient(180deg, rgba(20, 23, 31, 0.98), rgba(10, 11, 16, 0.995));
+}
+:root[data-theme='titanium'] .period-seg {
+  background: rgba(255, 255, 255, 0.035);
+  border: 1px solid rgba(255, 255, 255, 0.075);
+}
+:root[data-theme='titanium'] .period-seg button.on {
+  background: linear-gradient(135deg, #f4e4bd 0%, #dfc180 55%, #b99958 100%);
+  color: #141109;
+  box-shadow: 0 6px 20px -4px rgba(228, 201, 139, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.6);
+}
+
+/* ---------- Executive Metallic Wallet Card Deck (Apple Card × Mercury × Tesla) ---------- */
+.exec-deck {
+  display: flex;
+  gap: 12px;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+  margin: 2px -16px -2px;
+  padding: 4px 16px 8px;
+}
+.exec-deck::-webkit-scrollbar { display: none; }
+
+.exec-card {
+  position: relative;
+  scroll-snap-align: start;
+  flex: 0 0 242px;
+  min-height: 144px;
+  padding: 15px 16px;
+  border-radius: 20px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  overflow: hidden;
+  text-align: left;
+  background:
+    radial-gradient(130% 90% at 100% 0%, rgba(244, 228, 189, 0.13) 0%, transparent 58%),
+    linear-gradient(155deg, rgba(32, 36, 48, 0.94) 0%, rgba(14, 16, 23, 0.98) 100%);
+  border: 1px solid rgba(255, 255, 255, 0.11);
+  box-shadow:
+    0 14px 32px -12px rgba(0, 0, 0, 0.72),
+    inset 0 1px 0 rgba(255, 255, 255, 0.18);
+  transition: transform 0.36s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.25s ease, box-shadow 0.36s ease;
+}
+.exec-card:hover {
+  transform: translateY(-2px);
+  border-color: rgba(228, 201, 139, 0.34);
+}
+.exec-card:active {
+  transform: scale(0.982);
+}
+.exec-card .guilloche {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0.65;
+  pointer-events: none;
+}
+.exec-card > *:not(.guilloche) {
+  position: relative;
+  z-index: 1;
+}
+.exec-chip {
+  width: 32px;
+  height: 23px;
+  object-fit: contain;
+  filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.4));
+}
+.exec-nfc {
+  width: 17px;
+  height: 17px;
+  opacity: 0.58;
+}
+
+/* ---------- Bespoke 2026 3D Smoked-Glass Empty & Vault Sculptures ---------- */
+.empty-3d {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: 8px;
+  padding: 20px 16px 22px;
+  border-radius: 18px;
+  background: radial-gradient(80% 70% at 50% 25%, rgba(228, 201, 139, 0.06), rgba(255, 255, 255, 0.015));
+  border: 1px solid var(--line-2);
+}
+.empty-3d img.sculpture {
+  width: 112px;
+  height: 112px;
+  object-fit: contain;
+  filter: drop-shadow(0 14px 24px rgba(0, 0, 0, 0.65));
+  animation: ceFloatSlow 5.6s ease-in-out infinite;
+}
+.empty-3d.compact img.sculpture {
+  width: 84px;
+  height: 84px;
+}
+
+/* ---------- Framer Motion-Grade Micro-Physics & Staggered Reveal ---------- */
+@keyframes ceRevealUp {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 10px, 0) scale(0.992);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes ceFloatSlow {
+  0%, 100% { transform: translate3d(0, 0, 0); }
+  50% { transform: translate3d(0, -5px, 0); }
+}
+
+.screen > * {
+  animation: ceRevealUp 0.44s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+.screen > *:nth-child(1) { animation-delay: 0ms; }
+.screen > *:nth-child(2) { animation-delay: 32ms; }
+.screen > *:nth-child(3) { animation-delay: 64ms; }
+.screen > *:nth-child(4) { animation-delay: 96ms; }
+.screen > *:nth-child(5) { animation-delay: 128ms; }
+.screen > *:nth-child(6) { animation-delay: 160ms; }
+.screen > *:nth-child(7) { animation-delay: 192ms; }
+
+button, .item, .w-pill, .f-chip {
+  transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), background 0.2s ease, border-color 0.2s ease, box-shadow 0.22s ease;
+}
+.btn-gold:active, .btn-ghost:active, .icon-btn:active, .w-pill:active, .f-chip:active, .nav-plus-wrap:active {
+  transform: scale(0.965);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .screen > *, .empty-3d img.sculpture { animation: none !important; }
+}

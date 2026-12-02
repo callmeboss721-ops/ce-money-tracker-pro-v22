@@ -72,7 +72,7 @@ function defaultState() {
           photoUrl: '',
           authMode: 'local',
         },
-    settings: { hideBalance: false, yearFormat: 'BE', theme: 'lavender', fxRates: { USDT: 34.5 } },
+    settings: { hideBalance: false, yearFormat: 'BE', theme: 'titanium', fxRates: { USDT: 34.5 } },
     usdtRate: 34.5,
     pinHash: null,
     botPrefs: { budgetAlerts: true, recurringAlerts: true, dailySummary: false, dailyHour: 20 },

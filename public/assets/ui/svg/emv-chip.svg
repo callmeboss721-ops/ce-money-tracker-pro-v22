@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 44 32" fill="none">
+  <defs>
+    <linearGradient id="chipMetal" x1="0" y1="0" x2="44" y2="32" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#F3DFAC"/>
+      <stop offset="45%" stop-color="#C9A86A"/>
+      <stop offset="75%" stop-color="#E8CFA0"/>
+      <stop offset="100%" stop-color="#8F7340"/>
+    </linearGradient>
+    <linearGradient id="chipEdge" x1="0" y1="0" x2="0" y2="32" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFF6DC" stop-opacity="0.7"/>
+      <stop offset="100%" stop-color="#594523" stop-opacity="0.5"/>
+    </linearGradient>
+  </defs>
+  <rect x="0.75" y="0.75" width="42.5" height="30.5" rx="6.25" fill="url(#chipMetal)" stroke="url(#chipEdge)" stroke-width="1.2"/>
+  <path d="M15 1.2V30.8M29 1.2V30.8M1.2 11H15M29 11H42.8M1.2 21H15M29 21H42.8" stroke="#5A4622" stroke-opacity="0.45" stroke-width="1.05"/>
+  <rect x="15" y="8.5" width="14" height="15" rx="3.5" fill="url(#chipMetal)" stroke="#5A4622" stroke-opacity="0.48" stroke-width="1.05"/>
+</svg>

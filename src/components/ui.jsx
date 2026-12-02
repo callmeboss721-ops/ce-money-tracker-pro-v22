@@ -2,6 +2,8 @@ import { createContext, useCallback, useContext, useEffect, useState } from 'rea
 import { createPortal } from 'react-dom';
 import { X, ChevronLeft, Landmark, Smartphone, Bitcoin, Wallet, Repeat, ZoomIn, ZoomOut, Download } from 'lucide-react';
 import { logoUrl, ceBrandUrl, findProvider } from '../lib/logos';
+import { uiAssetUrl, UI_ASSETS } from '../lib/uiAssets';
+import { fmtCurrency, fmtTHB, maskLast4, HIDDEN } from '../lib/format';
 import { ICON_MAP } from '../lib/iconSet';
 import { useStore } from '../lib/store';
 
@@ -53,6 +55,90 @@ export function BrandMark({ size = 44, rounded = 14 }) {
         flexShrink: 0,
         boxShadow: '0 4px 14px rgba(0, 0, 0, 0.45), inset 0 0 0 1px rgba(255, 255, 255, 0.14)',
       }}
+    />
+  );
+}
+
+/** 2026 Tesla × Mercury volumetric caustics & specular rim beam for Hero card. */
+export function HeroCaustics() {
+  const caustics = uiAssetUrl(UI_ASSETS.heroCaustics);
+  const spec = uiAssetUrl(UI_ASSETS.specularArc);
+  if (!caustics && !spec) return null;
+  return (
+    <div className="hero-caustics" aria-hidden="true">
+      {caustics && <img className="caustics-bg" src={caustics} alt="" />}
+      {spec && <img className="spec-rim" src={spec} alt="" />}
+    </div>
+  );
+}
+
+/** Bespoke 2026 3D Smoked-Glass & Brushed-Titanium sculpture empty/vault illustration. */
+export function EmptyVisual({ kind = 'ledger', title, subtitle, compact = false, children }) {
+  const map = {
+    ledger: UI_ASSETS.emptyLedger,
+    budget: UI_ASSETS.budgetRing,
+    shield: UI_ASSETS.vaultShield,
+  };
+  const src = uiAssetUrl(map[kind] || UI_ASSETS.emptyLedger);
+  return (
+    <div className={`empty-3d ${compact ? 'compact' : ''}`}>
+      {src && <img className="sculpture" src={src} alt="" />}
+      {title && <span style={{ fontWeight: 500, fontSize: 15, color: 'var(--text)' }}>{title}</span>}
+      {subtitle && <span className="label-xs" style={{ maxWidth: 260, lineHeight: 1.45 }}>{subtitle}</span>}
+      {children}
+    </div>
+  );
+}
+
+/** 2026 Executive Metallic Wallet Card (Apple Card × Mercury × Revolut Ultra). */
+export function ExecutiveWalletCard({ wallet, balance, balanceThb, hide, onClick }) {
+  const chipSrc = uiAssetUrl(UI_ASSETS.emvChip);
+  const nfcSrc = uiAssetUrl(UI_ASSETS.contactless);
+  const guilSrc = uiAssetUrl(UI_ASSETS.guilloche);
+  const cur = wallet.currency || 'THB';
+  return (
+    <button type="button" className="exec-card" onClick={onClick}>
+      {guilSrc && <img className="guilloche" src={guilSrc} alt="" aria-hidden="true" />}
+      <div className="between" style={{ width: '100%', alignItems: 'center' }}>
+        <div className="row" style={{ gap: 9, minWidth: 0 }}>
+          <WalletLogo code={wallet.providerCode} size={34} />
+          <div className="col" style={{ gap: 0, minWidth: 0 }}>
+            <span className="truncate" style={{ fontWeight: 600, fontSize: 14, color: 'var(--text)' }}>{wallet.name}</span>
+            <span className="label-xs num" style={{ fontSize: 11.5 }}>
+              {cur}{wallet.last4 ? ` · ${maskLast4(wallet.last4)}` : ' · ACTIVE'}
+            </span>
+          </div>
+        </div>
+        {chipSrc && <img className="exec-chip" src={chipSrc} alt="" aria-hidden="true" />}
+      </div>
+
+      <div className="between" style={{ width: '100%', alignItems: 'flex-end', marginTop: 14 }}>
+        <div className="col" style={{ gap: 1 }}>
+          <span className="label-xs" style={{ fontSize: 11 }}>ยอดคงเหลือ</span>
+          <span className="num-md" style={{ fontSize: 17.5, fontWeight: 800, color: balance < 0 ? 'var(--expense)' : 'var(--text)' }}>
+            {hide ? HIDDEN : fmtCurrency(balance, cur)}
+          </span>
+          {cur === 'USDT' && !hide && (
+            <span className="label-xs num" style={{ fontSize: 11 }}>≈ {fmtTHB(balanceThb)}</span>
+          )}
+        </div>
+        {nfcSrc && <img className="exec-nfc" src={nfcSrc} alt="" aria-hidden="true" />}
+      </div>
+    </button>
+  );
+}
+
+export function TitaniumCrest({ size = 24 }) {
+  const src = uiAssetUrl(UI_ASSETS.titaniumBadge);
+  if (!src) return null;
+  return (
+    <img
+      src={src}
+      alt=""
+      width={size}
+      height={size}
+      aria-hidden="true"
+      style={{ width: size, height: size, objectFit: 'contain', flexShrink: 0 }}
     />
   );
 }

@@ -5,7 +5,7 @@ import { inMonth, monthTotals, txTHB, walletBalance, walletBalanceTHB, scopeBala
 import { fmtTHB, fmtCurrency, HIDDEN, maskLast4, monthLabel, monthKey, round2, TH_MONTHS_SHORT } from '../lib/format';
 import { GROUPS } from '../lib/logos';
 import { CHANNELS, inferChannelFromWallet } from '../lib/channels';
-import { CategoryIcon, WalletLogo, useUi, STROKE, Icon } from '../components/ui';
+import { CategoryIcon, WalletLogo, HeroCaustics, ExecutiveWalletCard, EmptyVisual, useUi, STROKE, Icon } from '../components/ui';
 import { WalletForm } from '../components/forms';
 import Budgets from './Budgets';
 
@@ -156,9 +156,26 @@ export default function Summary({ defaultView = 'wallets' }) {
       {view === 'wallets' ? (
         <div className="stack" style={{ gap: 14 }}>
           <section className="card hero-starry" style={{ padding: '18px' }}>
+            <HeroCaustics />
             <span className="label">ยอดรวมทุกบัญชี (บาท)</span>
             <div className="num-xl" style={{ marginTop: 4 }}>{hide ? HIDDEN : fmtTHB(grandTotal)}</div>
           </section>
+          <div className="exec-deck" role="region" aria-label="การ์ดบัญชีและวอลเล็ท">
+            {activeWallets.map((w) => {
+              const b = walletBalance(w, transactions);
+              const bThb = walletBalanceTHB(w, transactions, usdtRate);
+              return (
+                <ExecutiveWalletCard
+                  key={w.id}
+                  wallet={w}
+                  balance={b}
+                  balanceThb={bThb}
+                  hide={hide}
+                  onClick={() => setWForm(w)}
+                />
+              );
+            })}
+          </div>
           {GROUPS.map((g) => {
             const list = activeWallets.filter((w) => w.group === g.group);
             if (!list.length) return null;
@@ -252,7 +269,7 @@ export default function Summary({ defaultView = 'wallets' }) {
             </div>
 
             {catRows.length === 0 ? (
-              <div className="empty">ไม่มีรายการ{catType === 'expense' ? 'รายจ่าย' : 'รายรับ'}ในเดือนนี้</div>
+              <EmptyVisual compact kind="ledger" title={`ไม่มีรายการ${catType === 'expense' ? 'รายจ่าย' : 'รายรับ'}ในเดือนนี้`} />
             ) : (
               <>
                 <div style={{ position: 'relative', width: 164, height: 164, margin: '4px auto' }}>

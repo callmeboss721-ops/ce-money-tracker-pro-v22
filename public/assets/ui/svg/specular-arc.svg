@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 24" fill="none" preserveAspectRatio="none">
+  <defs>
+    <linearGradient id="specRim" x1="0" y1="0" x2="420" y2="0" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0"/>
+      <stop offset="28%" stop-color="#FFFFFF" stop-opacity="0.18"/>
+      <stop offset="52%" stop-color="#F6E3B4" stop-opacity="0.52"/>
+      <stop offset="74%" stop-color="#FFFFFF" stop-opacity="0.14"/>
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0"/>
+    </linearGradient>
+    <radialGradient id="specGlow" cx="52%" cy="0%" r="48%">
+      <stop offset="0%" stop-color="#E8CE92" stop-opacity="0.16"/>
+      <stop offset="100%" stop-color="#E8CE92" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="420" height="24" fill="url(#specGlow)"/>
+  <line x1="16" y1="0.75" x2="404" y2="0.75" stroke="url(#specRim)" stroke-width="1.5"/>
+</svg>

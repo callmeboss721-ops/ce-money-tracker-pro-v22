@@ -17,6 +17,7 @@ import { useStore } from '../lib/store';
 import { txTHB, collectAllTags } from '../lib/calc';
 import { fmtTHB, fmtCurrency, dateTimeLabel, round2 } from '../lib/format';
 import { Sheet, CategoryIcon, Switch, useUi, STROKE } from '../components/ui';
+import { uiAssetUrl, UI_ASSETS } from '../lib/uiAssets';
 import { haptic } from '../lib/telegram';
 
 /* ======================= 1. Luxury PIN Lock Screen ======================= */
@@ -49,11 +50,29 @@ export function PinLockScreen() {
     }
   };
 
+  const shieldSrc = uiAssetUrl(UI_ASSETS.vaultShield);
+
   return (
     <div className="pin-screen">
-      <span className="icon-btn" style={{ width: 56, height: 56, borderRadius: '50%', color: 'var(--gold)' }}>
-        <Lock size={26} strokeWidth={STROKE} />
-      </span>
+      {shieldSrc ? (
+        <img
+          src={shieldSrc}
+          alt=""
+          width="88"
+          height="88"
+          style={{
+            width: 88,
+            height: 88,
+            objectFit: 'contain',
+            filter: 'drop-shadow(0 12px 24px rgba(0,0,0,0.65))',
+            animation: 'ceFloatSlow 5.6s ease-in-out infinite',
+          }}
+        />
+      ) : (
+        <span className="icon-btn" style={{ width: 56, height: 56, borderRadius: '50%', color: 'var(--gold)' }}>
+          <Lock size={26} strokeWidth={STROKE} />
+        </span>
+      )}
       <div className="col" style={{ alignItems: 'center', gap: 4 }}>
         <span className="en gold" style={{ fontWeight: 600, fontSize: 14, letterSpacing: '0.14em' }}>CE MONEY TRACKER PRO</span>
         <h1 className="h1">กรอกรหัส PIN เพื่อปลดล็อก</h1>
@@ -498,13 +517,25 @@ export function SecurityPinPage({ onClose }) {
     }
   };
 
+  const shieldSrc = uiAssetUrl(UI_ASSETS.vaultShield);
+
   return (
     <Sheet title="ความปลอดภัยและรหัส PIN" onClose={onClose} full>
       <div className="stack">
         <section className="card stack" style={{ gap: 10 }}>
           <div className="between">
-            <div className="row" style={{ gap: 10 }}>
-              <ShieldCheck size={22} strokeWidth={STROKE} className="gold" />
+            <div className="row" style={{ gap: 12 }}>
+              {shieldSrc ? (
+                <img
+                  src={shieldSrc}
+                  alt=""
+                  width="48"
+                  height="48"
+                  style={{ width: 48, height: 48, objectFit: 'contain', flexShrink: 0, filter: 'drop-shadow(0 6px 12px rgba(0,0,0,0.5))' }}
+                />
+              ) : (
+                <ShieldCheck size={22} strokeWidth={STROKE} className="gold" />
+              )}
               <div className="col" style={{ gap: 0 }}>
                 <span style={{ fontWeight: 600 }}>ล็อกแอปด้วยรหัส PIN</span>
                 <span className="label-xs">{hasPin ? 'เปิดใช้งานอยู่ (เข้ารหัสแบบ Scrypt)' : 'ยังไม่ได้ตั้งรหัส PIN'}</span>
