@@ -66,8 +66,9 @@ export default function Summary({ defaultView = 'wallets' }) {
     setSel({ y: d.getFullYear(), m: d.getMonth() });
   };
 
+  const fxMap = useMemo(() => ({ USDT: usdtRate, ...(settings.fxRates || {}) }), [usdtRate, settings.fxRates]);
   const monthTx = useMemo(() => activeTx.filter((t) => inMonth(t, sel.y, sel.m)), [activeTx, sel]);
-  const totals = useMemo(() => monthTotals(activeTx, sel.y, sel.m, usdtRate), [activeTx, sel, usdtRate]);
+  const totals = useMemo(() => monthTotals(activeTx, sel.y, sel.m, fxMap), [activeTx, sel, fxMap]);
   const net = round2(totals.income - totals.expense);
 
   const series = useMemo(
@@ -77,23 +78,23 @@ export default function Summary({ defaultView = 'wallets' }) {
         const yy = d.getFullYear();
         const mm = d.getMonth();
         return {
-          ...monthTotals(activeTx, yy, mm, usdtRate),
+          ...monthTotals(activeTx, yy, mm, fxMap),
           label: TH_MONTHS_SHORT[mm],
           active: yy === sel.y && mm === sel.m,
         };
       }),
-    [activeTx, sel, usdtRate],
+    [activeTx, sel, fxMap],
   );
 
   const catRows = useMemo(() => {
     const map = new Map();
     for (const t of monthTx) {
-      if (t.type === catType) map.set(t.categoryId, (map.get(t.categoryId) || 0) + txTHB(t, usdtRate));
+      if (t.type === catType) map.set(t.categoryId, (map.get(t.categoryId) || 0) + txTHB(t, fxMap));
     }
     return [...map.entries()]
       .map(([id, v]) => ({ cat: categories.find((c) => c.id === id), v: round2(v) }))
       .sort((a, b) => b.v - a.v);
-  }, [monthTx, catType, categories, usdtRate]);
+  }, [monthTx, catType, categories, fxMap]);
 
   const catTotal = catRows.reduce((s, r) => s + r.v, 0);
 
@@ -106,13 +107,13 @@ export default function Summary({ defaultView = 'wallets' }) {
         const w = wallets.find((x) => x.id === t.walletId);
         const code = t.channel || inferChannelFromWallet(w);
         if (code !== ch.code) continue;
-        const v = txTHB(t, usdtRate);
+        const v = txTHB(t, fxMap);
         if (t.type === 'income') inc += v;
         else exp += v;
       }
       return { ...ch, income: round2(inc), expense: round2(exp) };
     }).filter((r) => r.income > 0 || r.expense > 0);
-  }, [monthTx, wallets, usdtRate]);
+  }, [monthTx, wallets, fxMap]);
 
   const handleExport = async (onlyMonth) => {
     if (exporting) return;

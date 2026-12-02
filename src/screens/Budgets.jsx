@@ -16,10 +16,11 @@ export default function Budgets({ embedded = false }) {
   const m = now.getMonth();
   const hide = settings.hideBalance;
 
+  const fxMap = { USDT: usdtRate, ...(settings.fxRates || {}) };
   const rows = activeBudgets
     .map((b) => {
       const cat = categories.find((c) => c.id === b.categoryId);
-      const spent = categorySpent(transactions, b.categoryId, y, m, usdtRate);
+      const spent = categorySpent(transactions, b.categoryId, y, m, fxMap);
       return { b, cat, spent, ...budgetLevel(spent, b.amount) };
     })
     .sort((a, b) => b.pct - a.pct);

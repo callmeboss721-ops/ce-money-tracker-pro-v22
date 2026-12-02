@@ -292,7 +292,7 @@ function RecurringForm({ initial, onClose }) {
 
 /* ======================= 3. Advanced Reports & Export Page (รายงานและส่งออก) ======================= */
 export function AdvancedReportsPage({ onClose }) {
-  const { activeTx, activeWallets, categories, usdtRate, exportCsv, exportBackup } = useStore();
+  const { activeTx, activeWallets, categories, settings, usdtRate, exportCsv, exportBackup } = useStore();
   const { toast } = useUi();
 
   const today = new Date();
@@ -319,13 +319,15 @@ export function AdvancedReportsPage({ onClose }) {
     });
   }, [activeTx, from, to, type, walletId, tag]);
 
+  const fxMap = useMemo(() => ({ USDT: usdtRate, ...(settings.fxRates || {}) }), [usdtRate, settings.fxRates]);
+
   const stats = useMemo(() => {
     let inc = 0;
     let exp = 0;
     const byTag = new Map();
     const byCat = new Map();
     for (const t of filtered) {
-      const v = txTHB(t, usdtRate);
+      const v = txTHB(t, fxMap);
       if (t.type === 'income') inc += v;
       else if (t.type === 'expense') {
         exp += v;
