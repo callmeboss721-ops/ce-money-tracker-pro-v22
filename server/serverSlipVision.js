@@ -164,26 +164,38 @@ let tesseractAvailable = null;
 let wasmWorkerPromise = null;
 
 async function extractWithWasmTesseract(imgBuf) {
+  let timer;
   try {
-    if (!wasmWorkerPromise) {
-      wasmWorkerPromise = (async () => {
-        const mod = await import('tesseract.js');
-        const createWorker = mod.createWorker || mod.default?.createWorker;
-        return createWorker('tha+eng', 1, { cachePath: os.tmpdir() });
-      })().catch((err) => {
-        wasmWorkerPromise = null;
-        throw err;
-      });
-    }
-    const worker = await wasmWorkerPromise;
-    const { data } = await worker.recognize(imgBuf);
-    const text = String(data?.text || '');
-    if (!text.trim()) return null;
-    const parsed = parseSlipOcrText(text);
-    return { ...parsed, rawOcrText: text, visionSource: 'tesseract_wasm' };
+    const job = (async () => {
+      if (!wasmWorkerPromise) {
+        wasmWorkerPromise = (async () => {
+          const mod = await import('tesseract.js');
+          const createWorker = mod.createWorker || mod.default?.createWorker;
+          return createWorker('tha+eng', 1, { cachePath: os.tmpdir() });
+        })().catch((err) => {
+          wasmWorkerPromise = null;
+          throw err;
+        });
+      }
+      const worker = await wasmWorkerPromise;
+      const { data } = await worker.recognize(imgBuf);
+      const text = String(data?.text || '');
+      if (!text.trim()) return null;
+      const parsed = parseSlipOcrText(text);
+      return { ...parsed, rawOcrText: text, visionSource: 'tesseract_wasm' };
+    })();
+
+    const timeout = new Promise((resolve) => {
+      timer = setTimeout(() => resolve(null), 12000);
+    });
+
+    return await Promise.race([job, timeout]);
   } catch (err) {
+    wasmWorkerPromise = null;
     logger.warn(`WASM Tesseract OCR fallback warning: ${err.message}`);
     return null;
+  } finally {
+    if (timer) clearTimeout(timer);
   }
 }
 

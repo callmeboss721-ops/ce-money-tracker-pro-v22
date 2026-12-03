@@ -8,7 +8,7 @@
     "api/index.js": {
       "maxDuration": 30,
       "memory": 1024,
-      "includeFiles": "node_modules/{tesseract.js/**,tesseract.js-core/{index.js,package.json,*lstm*}}"
+      "includeFiles": "node_modules/{tesseract.js,tesseract.js-core,bmp-js,idb-keyval,is-url,node-fetch,regenerator-runtime,wasm-feature-detect,zlibjs}/**"
     }
   },
   "crons": [
