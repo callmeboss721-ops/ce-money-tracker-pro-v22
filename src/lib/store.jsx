@@ -5,11 +5,12 @@ import { round2, round4 } from './format';
 import { apiJson, apiUploadSlip, apiFetchSlipObjectUrl, apiDownloadCsv } from './api';
 import { inferChannelFromWallet } from './channels';
 import { localEngine, safeSessionGet, safeSessionSet } from './localEngine';
+import { analyzeSlipClient } from './slipReader';
 
 const StoreCtx = createContext(null);
 export const useStore = () => useContext(StoreCtx);
 
-const DEFAULT_SETTINGS = { hideBalance: false, yearFormat: 'BE', theme: 'titanium' };
+const DEFAULT_SETTINGS = { hideBalance: false, yearFormat: 'BE', theme: 'titanium', ownerAliases: '' };
 
 export function StoreProvider({ children }) {
   const [ready, setReady] = useState(false);
@@ -22,6 +23,7 @@ export function StoreProvider({ children }) {
   const [recurring, setRecurring] = useState([]);
   const [notifications, setNotifications] = useState([]);
   const [history, setHistory] = useState([]);
+  const [counterpartyRules, setCounterpartyRules] = useState([]);
   const [settings, setSettings] = useState(DEFAULT_SETTINGS);
   const [usdtRate, setUsdtRate] = useState(34.5);
   const [hasPin, setHasPin] = useState(false);
@@ -48,6 +50,7 @@ export function StoreProvider({ children }) {
     setRecurring(data.recurring || []);
     setNotifications((data.notifications || []).sort((a, b) => (b.createdAt || '').localeCompare(a.createdAt || '')));
     setHistory(data.history || []);
+    setCounterpartyRules(data.counterpartyRules || []);
     if (data.settings) setSettings({ ...DEFAULT_SETTINGS, ...data.settings });
     if (data.usdtRate) setUsdtRate(Number(data.usdtRate));
     if (typeof data.hasPin === 'boolean') {
@@ -245,9 +248,11 @@ export function StoreProvider({ children }) {
       }
       const prev = draft.id ? transactions.find((t) => t.id === draft.id) : null;
       let slipId = prev?.slipId ?? null;
+      let slipHash = draft.slipHash || prev?.slipHash || null;
       if (slip instanceof File || slip instanceof Blob) {
         const uploaded = await apiUploadSlip(slip, slip.name || 'slip.png');
         slipId = uploaded.id;
+        if (!slipHash && uploaded.slipHash) slipHash = uploaded.slipHash;
       } else if (slip === null) {
         slipId = null;
       }
@@ -259,6 +264,7 @@ export function StoreProvider({ children }) {
         currency: cur,
         amount: cur === 'USDT' ? round4(draft.amount) : round2(draft.amount),
         slipId,
+        slipHash,
       };
       if (draft.id) await apiJson(`/api/transactions/${encodeURIComponent(draft.id)}`, { method: 'PUT', body: payload });
       else await apiJson('/api/transactions', { method: 'POST', body: payload });
@@ -266,6 +272,68 @@ export function StoreProvider({ children }) {
       return payload;
     },
     [transactions, reload],
+  );
+
+  const analyzeSlipFile = useCallback(
+    async (file) => {
+      return analyzeSlipClient(file, {
+        isStandalone: isStandaloneRef.current,
+        settings,
+        wallets,
+        counterpartyRules,
+        activeTransactions: transactions.filter((t) => !t.deletedAt),
+        user: serverUser,
+      });
+    },
+    [settings, wallets, counterpartyRules, transactions, serverUser],
+  );
+
+  const saveBatchTransactions = useCallback(
+    async (items) => {
+      let savedCount = 0;
+      for (const item of items) {
+        const { draft, file } = item;
+        if (isStandaloneRef.current) {
+          await localEngine.saveTransaction(draft, file);
+          savedCount++;
+        } else {
+          let slipId = null;
+          let slipHash = draft.slipHash || null;
+          if (file instanceof File || file instanceof Blob) {
+            const uploaded = await apiUploadSlip(file, file.name || 'slip.png');
+            slipId = uploaded.id;
+            if (!slipHash && uploaded.slipHash) slipHash = uploaded.slipHash;
+          }
+          const cur = String(draft.currency || 'THB').toUpperCase();
+          const payload = {
+            ...draft,
+            id: draft.id || uid(),
+            currency: cur,
+            amount: cur === 'USDT' ? round4(draft.amount) : round2(draft.amount),
+            slipId,
+            slipHash,
+          };
+          await apiJson('/api/transactions', { method: 'POST', body: payload });
+          savedCount++;
+        }
+      }
+      await reload();
+      return savedCount;
+    },
+    [reload],
+  );
+
+  const deleteCounterpartyRule = useCallback(
+    async (key) => {
+      if (isStandaloneRef.current) {
+        localEngine.deleteCounterpartyRule(key);
+        await reload();
+        return;
+      }
+      await apiJson(`/api/counterparties/${encodeURIComponent(key)}`, { method: 'DELETE' });
+      await reload();
+    },
+    [reload],
   );
 
   const deleteTransaction = useCallback(
@@ -564,6 +632,7 @@ export function StoreProvider({ children }) {
         budgets: boot.budgets,
         recurring: boot.recurring,
         notifications: boot.notifications,
+        counterpartyRules: boot.counterpartyRules || [],
       },
     };
     return new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
@@ -586,6 +655,8 @@ export function StoreProvider({ children }) {
           categories: s.categories || [],
           transactions: s.transactions || [],
           budgets: s.budgets || [],
+          recurring: s.recurring || [],
+          counterpartyRules: s.counterpartyRules || [],
         },
       });
       applyBootstrap(res);
@@ -606,6 +677,7 @@ export function StoreProvider({ children }) {
       recurring,
       notifications,
       history,
+      counterpartyRules,
       settings,
       usdtRate,
       hasPin,
@@ -620,6 +692,9 @@ export function StoreProvider({ children }) {
       refreshRate,
       saveUsdtRate,
       saveTransaction,
+      analyzeSlipFile,
+      saveBatchTransactions,
+      deleteCounterpartyRule,
       deleteTransaction,
       fetchTxHistory,
       getSlipUrl,
@@ -660,6 +735,7 @@ export function StoreProvider({ children }) {
       recurring,
       notifications,
       history,
+      counterpartyRules,
       settings,
       usdtRate,
       hasPin,
@@ -670,6 +746,9 @@ export function StoreProvider({ children }) {
       refreshRate,
       saveUsdtRate,
       saveTransaction,
+      analyzeSlipFile,
+      saveBatchTransactions,
+      deleteCounterpartyRule,
       deleteTransaction,
       fetchTxHistory,
       getSlipUrl,

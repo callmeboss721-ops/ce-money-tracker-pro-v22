@@ -19,6 +19,9 @@ import {
   X,
   History,
   ClipboardPaste,
+  Sparkles,
+  AlertTriangle,
+  Loader2,
 } from 'lucide-react';
 import { useStore } from '../lib/store';
 import { findDuplicate, walletBalance, collectAllTags, txTHB } from '../lib/calc';
@@ -35,7 +38,7 @@ const MAX_SLIP = 5 * 1024 * 1024;
 
 /* ======================= Add / edit transaction (Expense / Income / Transfer + USDT + Tags + Real Photo & Official Brand) ======================= */
 export function TxForm({ initial, defaultType, onClose, onAddWallet }) {
-  const { activeWallets, categories, activeTx, settings, usdtRate, refreshRate, saveUsdtRate, saveTransaction, getSlipUrl } = useStore();
+  const { activeWallets, categories, activeTx, settings, usdtRate, refreshRate, saveUsdtRate, saveTransaction, analyzeSlipFile, getSlipUrl } = useStore();
   const { confirm, toast, openSlip } = useUi();
 
   const fxMap = useMemo(() => ({ USDT: usdtRate || 34.5, ...(settings?.fxRates || {}) }), [usdtRate, settings]);
@@ -70,6 +73,11 @@ export function TxForm({ initial, defaultType, onClose, onAddWallet }) {
 
   const [slipFile, setSlipFile] = useState(undefined);
   const [slipPreview, setSlipPreview] = useState(null);
+  const [slipHash, setSlipHash] = useState(initial?.slipHash || null);
+  const [counterpartyName, setCounterpartyName] = useState(initial?.counterpartyName || '');
+  const [scanningSlip, setScanningSlip] = useState(false);
+  const [slipScanBadge, setSlipScanBadge] = useState(null);
+  const [slipDupWarn, setSlipDupWarn] = useState(null);
   const [pickWallet, setPickWallet] = useState(null); // null | 'from' | 'to'
   const [catModal, setCatModal] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -162,7 +170,7 @@ export function TxForm({ initial, defaultType, onClose, onAddWallet }) {
     date &&
     (type === 'transfer' ? toWalletId && toWalletId !== walletId : Boolean(categoryId));
 
-  const onFile = (e) => {
+  const onFile = async (e) => {
     const f = e.target.files?.[0];
     e.target.value = '';
     if (!f) return;
@@ -170,6 +178,72 @@ export function TxForm({ initial, defaultType, onClose, onAddWallet }) {
     if (f.size > MAX_SLIP) return toast('ไฟล์ต้องมีขนาดไม่เกิน 5MB');
     setSlipFile(f);
     setSlipPreview(URL.createObjectURL(f));
+    setSlipDupWarn(null);
+    setSlipScanBadge(null);
+    setScanningSlip(true);
+
+    try {
+      const res = await analyzeSlipFile(f);
+      if (res.slipHash) setSlipHash(res.slipHash);
+      if (res.counterpartyName) setCounterpartyName(res.counterpartyName);
+
+      if (res.duplicate && !isEdit) {
+        setSlipDupWarn(res.duplicateReason || 'สลิปหรือเลขอ้างอิงนี้มีในระบบแล้ว');
+        haptic('warning');
+        toast(`⚠️ สลิปซ้ำ: ${res.duplicateReason || 'เคยบันทึกไปแล้ว'}`);
+      }
+
+      const foundSomething = Boolean(res.amount > 0 || res.reference || res.senderBankCode || res.merchantCode);
+      if (foundSomething) {
+        if (res.type) setType(res.type);
+        if (res.amount > 0) setAmount(String(res.amount));
+        if (res.currency) {
+          setCurrency(res.currency);
+          if (res.currency !== 'THB' && fxMap[res.currency]) setFxRate(String(fxMap[res.currency]));
+        }
+        if (res.walletId) {
+          setWalletId(res.walletId);
+          const matchW = activeWallets.find((w) => w.id === res.walletId);
+          if (matchW) setChannel(inferChannelFromWallet(matchW));
+        }
+        if (res.type === 'transfer' && res.toWalletId) {
+          setToWalletId(res.toWalletId);
+        }
+        if (res.type !== 'transfer' && res.categoryId) {
+          setCategoryId(res.categoryId);
+        }
+        if (res.merchantCode) {
+          setMerchantCode(res.merchantCode);
+        }
+        if (res.date) {
+          setDate(toLocalInput(res.date));
+        }
+        if (res.reference) {
+          setReference(res.reference);
+        }
+        if (res.note && (!note.trim() || !isEdit)) {
+          setNote(res.note);
+        }
+        if (Array.isArray(res.tags) && res.tags.length > 0) {
+          setTags((prev) => [...new Set([...prev, ...res.tags])]);
+        }
+
+        const summaryBits = [
+          res.amount > 0 ? fmtCurrency(res.amount, res.currency || 'THB') : null,
+          res.qrDetected ? 'Mini-QR แท้' : null,
+          res.matchedMemory ? 'จำหมวดผู้รับประจำ' : null,
+        ].filter(Boolean);
+        setSlipScanBadge(summaryBits.join(' · ') || 'ดึงข้อมูลจากสลิปแล้ว');
+        if (!res.duplicate) {
+          haptic('success');
+          toast('อ่านข้อมูลจากสลิปและกรอกให้อัตโนมัติแล้ว');
+        }
+      }
+    } catch {
+      /* graceful silent fallback for regular item/food photos */
+    } finally {
+      setScanningSlip(false);
+    }
   };
 
   const [parseOpen, setParseOpen] = useState(false);
@@ -236,14 +310,18 @@ export function TxForm({ initial, defaultType, onClose, onAddWallet }) {
       reference: reference.trim(),
       note: note.trim(),
       tags: finalTags,
+      slipHash,
+      counterpartyName: type === 'transfer' ? null : (counterpartyName || '').trim() || null,
     };
 
     const dup = findDuplicate(activeTx, draft, isEdit ? initial.id : undefined);
-    if (dup) {
+    if (dup || (slipDupWarn && !isEdit)) {
       haptic('warning');
       const ok = await confirm({
-        title: 'อาจเป็นรายการซ้ำ',
-        message: `พบรายการยอด ${fmtCurrency(dup.amount, dup.currency)} เวลาหรือเลขอ้างอิงตรงกับรายการเดิม${dup.reference ? ` (อ้างอิง: ${dup.reference})` : ''} ต้องการบันทึกซ้ำหรือไม่?`,
+        title: slipDupWarn ? 'ตรวจพบสลิปซ้ำในระบบ!' : 'อาจเป็นรายการซ้ำ',
+        message: slipDupWarn
+          ? `${slipDupWarn} — คุณต้องการบังคับบันทึกซ้ำหรือไม่?`
+          : `พบรายการยอด ${fmtCurrency(dup.amount, dup.currency)} เวลาหรือเลขอ้างอิงตรงกับรายการเดิม${dup.reference ? ` (อ้างอิง: ${dup.reference})` : ''} ต้องการบันทึกซ้ำหรือไม่?`,
         okText: 'บันทึกต่อ',
       });
       if (!ok) return;
@@ -272,18 +350,79 @@ export function TxForm({ initial, defaultType, onClose, onAddWallet }) {
           <button type="button" id="tab-transfer" role="tab" aria-selected={type === 'transfer'} className={type === 'transfer' ? 'on t-transfer' : ''} onClick={() => setType('transfer')}>โอน</button>
         </div>
 
-        {/* Auto-parse Bank / LINE Notification button (Ref automatic tracking workflow) */}
+        {/* 1-Tap Smart Slip Auto-Scan + Bank Notification Paste */}
         {!isEdit && (
           <div className="stack" style={{ gap: 8 }}>
-            <button
-              type="button"
-              id="btn-toggle-autoparse"
-              className="btn-ghost"
-              style={{ width: '100%' }}
-              onClick={() => setParseOpen((o) => !o)}
-            >
-              <ClipboardPaste size={17} strokeWidth={STROKE} /> วางข้อความแจ้งเตือนธนาคาร / LINE อัตโนมัติ
-            </button>
+            <div className="row" style={{ gap: 8 }}>
+              <button
+                type="button"
+                id="btn-quick-scan-slip"
+                className="btn-gold grow"
+                style={{ minHeight: 46, padding: '0 12px', fontSize: 14.5 }}
+                disabled={scanningSlip}
+                onClick={() => fileRef.current?.click()}
+              >
+                {scanningSlip ? (
+                  <>
+                    <Loader2 size={17} strokeWidth={STROKE} className="spin" /> กำลังสแกนอ่านสลิป…
+                  </>
+                ) : (
+                  <>
+                    <Sparkles size={17} strokeWidth={STROKE} /> สแกนสลิป / ใบเสร็จอัตโนมัติ
+                  </>
+                )}
+              </button>
+              <button
+                type="button"
+                id="btn-toggle-autoparse"
+                className="btn-ghost"
+                style={{ minHeight: 46, padding: '0 12px', fontSize: 13.5 }}
+                onClick={() => setParseOpen((o) => !o)}
+              >
+                <ClipboardPaste size={16} strokeWidth={STROKE} /> วางแจ้งเตือน
+              </button>
+            </div>
+
+            {slipDupWarn && (
+              <div
+                id="tx-slip-dup-banner"
+                className="row"
+                style={{
+                  gap: 8,
+                  padding: '9px 12px',
+                  borderRadius: 12,
+                  background: 'rgba(255, 176, 32, 0.14)',
+                  border: '1px solid rgba(255, 176, 32, 0.45)',
+                  color: 'var(--warn)',
+                  fontSize: 13,
+                  fontWeight: 600,
+                }}
+              >
+                <AlertTriangle size={17} strokeWidth={STROKE} style={{ flexShrink: 0 }} />
+                <span>สลิปซ้ำ: {slipDupWarn}</span>
+              </div>
+            )}
+
+            {slipScanBadge && !slipDupWarn && (
+              <div
+                id="tx-slip-ok-banner"
+                className="row"
+                style={{
+                  gap: 8,
+                  padding: '8px 12px',
+                  borderRadius: 12,
+                  background: 'rgba(39, 209, 142, 0.12)',
+                  border: '1px solid rgba(39, 209, 142, 0.35)',
+                  color: 'var(--ok)',
+                  fontSize: 13,
+                  fontWeight: 500,
+                }}
+              >
+                <Check size={16} strokeWidth={2.4} style={{ flexShrink: 0 }} />
+                <span>อ่านสลิปสำเร็จ: {slipScanBadge}</span>
+              </div>
+            )}
+
             {parseOpen && (
               <div className="card stack" style={{ gap: 8, padding: 12 }}>
                 <span className="label-xs">

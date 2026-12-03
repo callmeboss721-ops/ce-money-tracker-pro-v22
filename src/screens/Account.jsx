@@ -18,6 +18,7 @@ import {
   FileLock2,
   Coins,
   Smartphone,
+  Sparkles,
 } from 'lucide-react';
 import { useStore } from '../lib/store';
 import { telegramUser } from '../lib/telegram';
@@ -60,6 +61,8 @@ export default function Account({ go }) {
     wallets,
     budgets,
     recurring,
+    counterpartyRules,
+    deleteCounterpartyRule,
     saveWallet,
     deleteWallet,
     restoreTrashItem,
@@ -68,9 +71,11 @@ export default function Account({ go }) {
     importBackup,
   } = useStore();
   const { toast, confirm } = useUi();
-  const [sub, setSub] = useState(null); // 'display' | 'backup' | 'fx' | 'privacy'
+  const [sub, setSub] = useState(null); // 'display' | 'backup' | 'fx' | 'privacy' | 'slip_ai'
   const [fxCode, setFxCode] = useState('USD');
   const [fxVal, setFxVal] = useState('34.50');
+  const [ownerAliasesDraft, setOwnerAliasesDraft] = useState(settings.ownerAliases || '');
+  const [geminiKeyDraft, setGeminiKeyDraft] = useState(settings.geminiApiKey || '');
   const [canInstall, setCanInstall] = useState(() => Boolean(typeof window !== 'undefined' && window.__ceInstallPrompt));
   const tgClientUser = telegramUser();
   const fileRef = useRef();
@@ -188,6 +193,17 @@ export default function Account({ go }) {
   };
 
   const items = [
+    {
+      id: 'slip_ai',
+      icon: Sparkles,
+      label: 'สแกนสลิปอัจฉริยะ & ชื่อเจ้าของบัญชี',
+      hint: settings.ownerAliases ? 'ตั้งชื่อแล้ว' : `${(counterpartyRules || []).length} ผู้รับประจำ`,
+      onClick: () => {
+        setOwnerAliasesDraft(settings.ownerAliases || '');
+        setGeminiKeyDraft(settings.geminiApiKey || '');
+        setSub('slip_ai');
+      },
+    },
     { id: 'wallets', icon: Wallet, label: 'จัดการวอลเล็ทและยอดเริ่มต้น', hint: `${activeWallets.length} บัญชี`, onClick: () => go('wallets') },
     { id: 'categories', icon: Tags, label: 'หมวดหมู่รายรับ-รายจ่าย', hint: `${categories.filter((c) => !c.deletedAt).length} หมวด`, onClick: () => go('categories') },
     { id: 'recurring', icon: Repeat, label: 'รายการประจำ', hint: `${activeRecurring.length} รายการ`, onClick: () => go('recurring') },
@@ -426,6 +442,103 @@ export default function Account({ go }) {
             <button className="btn-ghost" style={{ width: '100%' }} onClick={() => fileRef.current.click()}>
               <Upload size={18} strokeWidth={STROKE} /> กู้คืนจากไฟล์ JSON
             </button>
+          </div>
+        </Sheet>
+      )}
+
+      {/* Smart Slip Auto-Reader & Owner Identity Sheet */}
+      {sub === 'slip_ai' && (
+        <Sheet title="สแกนสลิปอัจฉริยะ & ชื่อเจ้าของบัญชี" onClose={() => setSub(null)}>
+          <div className="stack" style={{ gap: 14 }}>
+            <section className="card stack" style={{ gap: 8 }}>
+              <span style={{ fontWeight: 600 }}>1. ชื่อเจ้าของบัญชีบนสลิป (แยก รายจ่าย / รายรับ / โอนเอง)</span>
+              <span className="label-xs" style={{ lineHeight: 1.5 }}>
+                ระบุชื่อจริง นามสกุล หรือชื่อบริษัทของคุณที่ปรากฏบนสลิปธนาคาร (ทั้งภาษาไทยและอังกฤษ คั่นด้วยลูกน้ำ) ระบบจะใช้คู่กับเลขท้าย 4 ตัวของวอลเล็ท เพื่อแยกอัตโนมัติว่าสลิปใบนั้นเป็น รายจ่าย รายรับ หรือโอนย้ายระหว่างกระเป๋าตัวเอง
+              </span>
+              <input
+                id="owner-aliases-input"
+                placeholder="เช่น สมชาย ใจดี, SOMCHAI, บจก.ซีอี"
+                value={ownerAliasesDraft}
+                onChange={(e) => setOwnerAliasesDraft(e.target.value)}
+              />
+            </section>
+
+            <section className="card stack" style={{ gap: 8 }}>
+              <span style={{ fontWeight: 600 }}>2. Gemini API Key สำหรับ AI Vision ขั้นสูง (ไม่บังคับ)</span>
+              <span className="label-xs" style={{ lineHeight: 1.5 }}>
+                ระบบถอดรหัส Mini-QR และอ่านสลิปภาษาไทยได้ทันทีโดยไม่ต้องใช้คีย์ หากต้องการให้ AI Vision ช่วยอ่านใบเสร็จกระดาษยับๆ หรือบิลซับซ้อน สามารถใส่คีย์ส่วนตัวเพิ่มเติมได้
+              </span>
+              <input
+                id="gemini-api-key-input"
+                type="password"
+                autoComplete="off"
+                placeholder="AIzaSy... (เว้นว่างไว้เพื่อใช้โหมดสแกนในเครื่อง)"
+                value={geminiKeyDraft}
+                onChange={(e) => setGeminiKeyDraft(e.target.value)}
+              />
+            </section>
+
+            <button
+              type="button"
+              id="btn-save-slip-ai"
+              className="btn-gold"
+              onClick={async () => {
+                await updateSettings({
+                  ownerAliases: ownerAliasesDraft.trim(),
+                  geminiApiKey: geminiKeyDraft.trim(),
+                });
+                toast('บันทึกตั้งค่าสแกนสลิปอัจฉริยะแล้ว');
+                setSub(null);
+              }}
+            >
+              บันทึกการตั้งค่า
+            </button>
+
+            <section className="card stack" style={{ gap: 8 }}>
+              <div className="between">
+                <span style={{ fontWeight: 600 }}>ผู้รับ/ผู้โอนประจำที่ระบบจดจำไว้ ({(counterpartyRules || []).length})</span>
+              </div>
+              <span className="label-xs">
+                เมื่อคุณบันทึกสลิป ระบบจะจำหมวดหมู่ แบรนด์ และแท็กของชื่อผู้รับ/ผู้โอนนั้นให้อัตโนมัติในครั้งถัดไป โดยใช้รูปสลิปใบจริงเสมอ
+              </span>
+              {(!counterpartyRules || counterpartyRules.length === 0) ? (
+                <div className="label-xs" style={{ padding: '8px 0', color: 'var(--text-3)' }}>
+                  ยังไม่มีรายการจดจำ — ระบบจะเริ่มจำอัตโนมัติเมื่อคุณสแกนและบันทึกสลิปใบแรก
+                </div>
+              ) : (
+                <div className="list">
+                  {counterpartyRules.map((cp) => {
+                    const cat = categories.find((c) => c.id === cp.categoryId);
+                    return (
+                      <div key={cp.key} className="item" style={{ cursor: 'default', minHeight: 50 }}>
+                        {cat && <CategoryIcon cat={cat} size={34} />}
+                        <div className="col grow" style={{ gap: 1, minWidth: 0 }}>
+                          <span className="truncate" style={{ fontWeight: 600, fontSize: 14 }}>
+                            {cp.displayName || cp.key}
+                          </span>
+                          <span className="label-xs truncate">
+                            {cp.type === 'income' ? 'รายรับ' : 'รายจ่าย'} · {cat?.name || 'อื่นๆ'}
+                            {cp.tags?.length ? ` · ${cp.tags.map((t) => `#${t}`).join(' ')}` : ''}
+                          </span>
+                        </div>
+                        <button
+                          type="button"
+                          className="icon-btn plain"
+                          style={{ width: 34, height: 34, color: 'var(--expense)' }}
+                          onClick={() => {
+                            deleteCounterpartyRule(cp.key);
+                            toast(`ลบการจดจำ "${cp.displayName || cp.key}" แล้ว`);
+                          }}
+                          aria-label={`ลบ ${cp.displayName || cp.key}`}
+                        >
+                          <Trash2 size={16} strokeWidth={STROKE} />
+                        </button>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </section>
           </div>
         </Sheet>
       )}

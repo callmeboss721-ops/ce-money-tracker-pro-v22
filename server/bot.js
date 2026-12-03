@@ -1,9 +1,20 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
-import { db, SLIPS_DIR, ensureUserSeeded, getUserBootstrap, processDueRecurring, recordTxHistory, roundAmount, DEFAULT_BOT_PREFS } from './db.js';
+import {
+  db,
+  SLIPS_DIR,
+  ensureUserSeeded,
+  getUserBootstrap,
+  processDueRecurring,
+  recordTxHistory,
+  roundAmount,
+  upsertCounterpartyRule,
+  DEFAULT_BOT_PREFS,
+} from './db.js';
 import { parseBankNotification } from '../src/lib/bankParser.js';
 import { detectMerchantCode, merchantNameByCode } from '../src/lib/merchantRules.js';
+import { analyzeSlipBuffer } from './serverSlipVision.js';
 import { logger } from './logger.js';
 
 const MAX_BOT_SLIP_BYTES = 5 * 1024 * 1024;
@@ -54,12 +65,14 @@ async function downloadAndSaveTelegramPhoto(userId, msg) {
     if (!mime) return null;
 
     const slipId = crypto.randomUUID();
+    const slipHash = crypto.createHash('sha256').update(imgBuf).digest('hex');
     const ext = mime === 'image/png' ? 'png' : mime === 'image/webp' ? 'webp' : 'jpg';
     const safeUser = String(userId).replace(/[^a-zA-Z0-9_-]/g, '_');
     const dir = path.join(SLIPS_DIR, safeUser);
     fs.mkdirSync(dir, { recursive: true });
     const filename = `${slipId}.${ext}`;
-    fs.writeFileSync(path.join(dir, filename), imgBuf, { mode: 0o600 });
+    const absFilePath = path.join(dir, filename);
+    fs.writeFileSync(absFilePath, imgBuf, { mode: 0o600 });
 
     const inlineB64 = imgBuf.length <= 2 * 1024 * 1024 ? imgBuf.toString('base64') : null;
     db.prepare(
@@ -67,7 +80,7 @@ async function downloadAndSaveTelegramPhoto(userId, msg) {
        VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
     ).run(userId, slipId, mime, imgBuf.length, `${safeUser}/${filename}`, `tg_${filename}`, inlineB64, new Date().toISOString());
 
-    return slipId;
+    return { slipId, imgBuf, slipHash, absFilePath };
   } catch (err) {
     logger.warn(`Telegram photo slip download error: ${err.message}`);
     return null;
@@ -235,7 +248,8 @@ export async function handleTelegramUpdate(update) {
       `<b>ยินดีต้อนรับสู่ CE Money Tracker Pro</b> ✨\n\n` +
         `คำสั่งด่วนผ่านแชท (ทำงานตลอด 24 ชม.):\n` +
         `• <code>/summary</code> — ดูยอดคงเหลือและสรุปเดือนนี้\n` +
-        `• <b>ส่งรูปถ่ายจริง/รูปสลิป</b> พร้อมพิมพ์ยอดใน Caption เช่น <code>85 ข้าวมันไก่</code> หรือ <code>+5000 ขายของ</code> — บันทึกพร้อมแนบรูปจริงทันที\n` +
+        `• <b>ส่งรูปสลิปโอนเงิน/ใบเสร็จได้เลย (ไม่ต้องพิมพ์ข้อความก็ได้!)</b> — ระบบอ่านยอด ธนาคาร เลขอ้างอิง แยกรายจ่าย/รายรับ/โอนเอง และกันสลิปซ้ำให้อัตโนมัติ\n` +
+        `• <b>ส่งรูปถ่ายของจริงพร้อมพิมพ์ยอด</b> เช่น <code>85 ข้าวมันไก่</code> หรือ <code>+5000 ขายของ</code> — บันทึกพร้อมแนบรูปจริงทันที\n` +
         `• <code>/out 120 กาแฟ Café Amazon</code> — บันทึกรายจ่ายด่วนพร้อมโลโก้แบรนด์จริง\n` +
         `• <code>/in 5000 ขายสินค้า</code> — บันทึกรายรับด่วน\n` +
         `• ส่งต่อข้อความแจ้งเตือนธนาคาร (K PLUS / SCB / MAKE / KTC / TrueMoney) เพื่อบันทึกอัตโนมัติ`,
@@ -250,7 +264,19 @@ export async function handleTelegramUpdate(update) {
   }
 
   // Download attached real photo/slip if present
-  const slipId = hasPhoto ? await downloadAndSaveTelegramPhoto(user.id, msg) : null;
+  const photoRes = hasPhoto ? await downloadAndSaveTelegramPhoto(user.id, msg) : null;
+  const slipId = photoRes?.slipId || null;
+  const slipHash = photoRes?.slipHash || null;
+
+  const discardSavedSlip = () => {
+    if (!photoRes?.slipId) return;
+    try {
+      db.prepare('DELETE FROM slips WHERE user_id = ? AND id = ?').run(user.id, photoRes.slipId);
+      if (photoRes.absFilePath && fs.existsSync(photoRes.absFilePath)) fs.unlinkSync(photoRes.absFilePath);
+    } catch {
+      /* ignore */
+    }
+  };
 
   // 1. Explicit slash command (/out 150 ..., /in 5000 ...) OR natural photo caption ("85 ข้าวมันไก่", "+5000 ขายของ")
   const quickMatch =
@@ -258,6 +284,21 @@ export async function handleTelegramUpdate(update) {
     (hasPhoto ? text.match(/^(\+|รับ|จ่าย|-)?\s*([\d,]+(?:\.\d{1,2})?)(?:\s*(?:บาท|บ\.|thb))?(?:\s+(.+))?$/i) : null);
 
   if (quickMatch) {
+    if (slipHash) {
+      const dupHash = db
+        .prepare('SELECT id, note, amount FROM transactions WHERE user_id = ? AND deleted_at IS NULL AND slip_hash = ? LIMIT 1')
+        .get(user.id, slipHash);
+      if (dupHash) {
+        discardSavedSlip();
+        await sendTelegramMessage(
+          msg.chat.id,
+          `⚠️ <b>ข้ามสลิปซ้ำอัตโนมัติ</b>\nรูปนี้เคยบันทึกไปแล้ว (${dupHash.note || fmtMoney(dupHash.amount)})`,
+          replyMarkup ? { reply_markup: replyMarkup } : {},
+        );
+        return;
+      }
+    }
+
     const prefix = (quickMatch[1] || '').toLowerCase();
     const isIncome = prefix === 'in' || prefix === 'รับ' || prefix === '+';
     const amt = roundAmount(parseFloat(quickMatch[2].replace(/,/g, '')), 'THB');
@@ -279,9 +320,9 @@ export async function handleTelegramUpdate(update) {
     db.prepare(
       `INSERT INTO transactions (
          user_id, id, type, amount, currency, fx_rate, amount_thb,
-         category_id, wallet_id, channel, merchant_code, tx_date, reference, note, slip_id, tags_json, created_at, updated_at
-       ) VALUES (?, ?, ?, ?, 'THB', 1, ?, ?, ?, 'CASH', ?, ?, '', ?, ?, '[]', ?, ?)`,
-    ).run(user.id, txId, isIncome ? 'income' : 'expense', amt, amt, catId, walletRow.id, detectedMerch || null, now, note, slipId, now, now);
+         category_id, wallet_id, channel, merchant_code, tx_date, reference, note, slip_id, slip_hash, tags_json, created_at, updated_at
+       ) VALUES (?, ?, ?, ?, 'THB', 1, ?, ?, ?, 'CASH', ?, ?, '', ?, ?, ?, '[]', ?, ?)`,
+    ).run(user.id, txId, isIncome ? 'income' : 'expense', amt, amt, catId, walletRow.id, detectedMerch || null, now, note, slipId, slipHash, now, now);
 
     recordTxHistory(user.id, txId, 'create', slipId ? 'บันทึกพร้อมรูปจริงผ่าน Telegram Bot' : 'บันทึกด่วนผ่าน Telegram Bot', {
       type: isIncome ? 'income' : 'expense',
@@ -320,8 +361,8 @@ export async function handleTelegramUpdate(update) {
     db.prepare(
       `INSERT INTO transactions (
          user_id, id, type, amount, currency, fx_rate, amount_thb,
-         category_id, wallet_id, channel, merchant_code, tx_date, reference, note, slip_id, tags_json, created_at, updated_at
-       ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'BANK', ?, ?, '', ?, ?, '[]', ?, ?)`,
+         category_id, wallet_id, channel, merchant_code, tx_date, reference, note, slip_id, slip_hash, tags_json, created_at, updated_at
+       ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'BANK', ?, ?, '', ?, ?, ?, '[]', ?, ?)`,
     ).run(
       user.id,
       txId,
@@ -336,6 +377,7 @@ export async function handleTelegramUpdate(update) {
       now,
       parsed.note,
       slipId,
+      slipHash,
       now,
       now,
     );
@@ -354,16 +396,129 @@ export async function handleTelegramUpdate(update) {
     return;
   }
 
-  // 3. Photo sent with no recognizable amount in caption
+  // 3. Smart Auto-Slip & Receipt Reader when photo is sent with NO amount in caption!
+  if (hasPhoto && photoRes?.imgBuf) {
+    const boot = getUserBootstrap(user.id);
+    const activeTransactions = boot.transactions.filter((t) => !t.deletedAt);
+    const analyzed = await analyzeSlipBuffer(photoRes.imgBuf, {
+      settings: boot.settings,
+      wallets: boot.wallets,
+      counterpartyRules: boot.counterpartyRules,
+      activeTransactions,
+      user,
+    });
+
+    if (analyzed.duplicate) {
+      discardSavedSlip();
+      await sendTelegramMessage(
+        msg.chat.id,
+        `⚠️ <b>ข้ามสลิปซ้ำอัตโนมัติ</b>\n${analyzed.duplicateReason || 'สลิปหรือเลขอ้างอิงนี้มีในระบบแล้ว'}`,
+        replyMarkup ? { reply_markup: replyMarkup } : {},
+      );
+      return;
+    }
+
+    if (analyzed.amount > 0) {
+      const cur = analyzed.currency || 'THB';
+      const fxRates = { USDT: Number(boot.usdtRate || 34.5), ...(boot.settings?.fxRates || {}) };
+      const fx = cur === 'THB' ? 1 : Number(fxRates[cur] || 0);
+      const amt = roundAmount(analyzed.amount, cur === 'USDT' ? 'USDT' : 'THB');
+      const amtThb = cur === 'THB' ? amt : fx > 0 ? roundAmount(amt * fx, 'THB') : null;
+      const walletId = analyzed.walletId || boot.wallets.find((w) => !w.deletedAt)?.id || 'w-cash-default';
+      const toWalletId = analyzed.type === 'transfer' ? analyzed.toWalletId : null;
+      const toAmount = analyzed.type === 'transfer' ? amt : null;
+      const fee = analyzed.type === 'transfer' ? roundAmount(analyzed.fee || 0, cur) : 0;
+      const noteFinal = [text, analyzed.note].filter(Boolean).join(' · ').slice(0, 400);
+      const txId = crypto.randomUUID();
+      const now = new Date().toISOString();
+      const txIso = analyzed.date || now;
+      const tagsArr = Array.isArray(analyzed.tags) ? analyzed.tags : [];
+
+      db.prepare(
+        `INSERT INTO transactions (
+           user_id, id, type, amount, currency, fx_rate, amount_thb,
+           category_id, wallet_id, to_wallet_id, to_amount, fee,
+           channel, merchant_code, tx_date, reference, note, slip_id, slip_hash, counterparty_name, tags_json, created_at, updated_at
+         ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      ).run(
+        user.id,
+        txId,
+        analyzed.type,
+        amt,
+        cur,
+        fx,
+        amtThb,
+        analyzed.type === 'transfer' ? 'transfer' : analyzed.categoryId || 'exp-other',
+        walletId,
+        toWalletId,
+        toAmount,
+        fee,
+        analyzed.channel || 'BANK',
+        analyzed.merchantCode || null,
+        txIso,
+        analyzed.reference || '',
+        noteFinal,
+        slipId,
+        analyzed.slipHash || slipHash,
+        analyzed.counterpartyName || null,
+        JSON.stringify(tagsArr),
+        now,
+        now,
+      );
+
+      upsertCounterpartyRule(user.id, {
+        type: analyzed.type,
+        counterpartyName: analyzed.counterpartyName,
+        note: noteFinal,
+        categoryId: analyzed.categoryId,
+        merchantCode: analyzed.merchantCode,
+        tags: tagsArr,
+      });
+
+      recordTxHistory(user.id, txId, 'create', 'สแกนอ่านสลิปอัตโนมัติผ่าน Telegram Bot', {
+        type: analyzed.type,
+        amount: amt,
+        currency: cur,
+        reference: analyzed.reference,
+        note: noteFinal,
+        slipId,
+      });
+
+      const walMap = new Map(boot.wallets.map((w) => [w.id, w.name]));
+      const catMap = new Map(boot.categories.map((c) => [c.id, c.name]));
+      const typeLabel = analyzed.type === 'transfer' ? 'โอนระหว่างวอลเล็ท' : analyzed.type === 'income' ? 'รายรับ' : 'รายจ่าย';
+      const walLabel =
+        analyzed.type === 'transfer'
+          ? `${walMap.get(walletId) || 'ต้นทาง'} → ${walMap.get(toWalletId) || 'ปลายทาง'}`
+          : walMap.get(walletId) || 'บัญชี';
+
+      await sendTelegramMessage(
+        msg.chat.id,
+        `🤖 <b>อ่านสลิปและบันทึกอัตโนมัติสำเร็จ!</b>\n` +
+          `ประเภท: <b>${typeLabel}</b>\n` +
+          `จำนวนเงิน: <b>${cur === 'THB' ? fmtMoney(amt) : `${amt} ${cur}`}</b>\n` +
+          `บัญชี: ${walLabel}\n` +
+          (analyzed.type !== 'transfer' ? `หมวดหมู่: ${catMap.get(analyzed.categoryId) || 'อื่นๆ'}${analyzed.matchedMemory ? ' <i>(จำผู้รับประจำ)</i>' : ''}\n` : '') +
+          (analyzed.merchantCode ? `แบรนด์: <b>${merchantNameByCode(analyzed.merchantCode)}</b>\n` : '') +
+          (noteFinal ? `รายการ: ${noteFinal}\n` : '') +
+          (analyzed.reference ? `อ้างอิง: <code>#${analyzed.reference}</code>\n` : '') +
+          `📸 <i>แนบรูปสลิปจริงเข้ากับรายการแล้ว</i>\n\n` +
+          buildUserSummaryText(user.id),
+        replyMarkup ? { reply_markup: replyMarkup } : {},
+      );
+      return;
+    }
+  }
+
+  // 4. Non-slip photo (e.g. food/item photo without receipt text) — guide user to add quick caption
   if (hasPhoto) {
+    discardSavedSlip();
     await sendTelegramMessage(
       msg.chat.id,
-      `📸 <b>ส่งรูปพร้อมพิมพ์ยอดเงินในคำบรรยายภาพ (Caption) ได้เลยครับ</b>\n` +
-        `ตัวอย่าง:\n` +
+      `📸 <b>ไม่พบตัวเลขยอดเงินบนรูปภาพนี้</b>\n` +
+        `หากเป็นรูปถ่ายสิ่งของ/อาหาร สามารถส่งพร้อมพิมพ์ยอดใน Caption ได้เลยครับ:\n` +
         `• <code>85 ข้าวมันไก่พิเศษ</code>\n` +
-        `• <code>2450 ค่าไฟ PEA</code>\n` +
-        `• <code>+5000 ลูกค้าโอนค่าสินค้า</code>\n` +
-        `ระบบจะบันทึกรายการพร้อมใช้รูปถ่ายนี้เป็นภาพจริงประจำรายการทันที!`,
+        `• <code>+5000 ลูกค้าโอนค่าสินค้า</code>`,
       replyMarkup ? { reply_markup: replyMarkup } : {},
     );
   }

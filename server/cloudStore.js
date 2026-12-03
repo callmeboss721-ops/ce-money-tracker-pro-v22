@@ -34,7 +34,7 @@ const TABLES = [
     cols: [
       'user_id', 'id', 'type', 'amount', 'currency', 'fx_rate', 'amount_thb',
       'category_id', 'wallet_id', 'to_wallet_id', 'to_amount', 'fee',
-      'channel', 'merchant_code', 'tx_date', 'reference', 'note', 'slip_id', 'tags_json',
+      'channel', 'merchant_code', 'tx_date', 'reference', 'note', 'slip_id', 'slip_hash', 'counterparty_name', 'tags_json',
       'deleted_at', 'created_at', 'updated_at',
     ],
     pk: ['user_id', 'id'],
@@ -62,6 +62,11 @@ const TABLES = [
     name: 'tx_history',
     cols: ['user_id', 'id', 'tx_id', 'action', 'summary', 'snapshot_json', 'changed_at'],
     pk: ['user_id', 'id'],
+  },
+  {
+    name: 'counterparty_rules',
+    cols: ['user_id', 'key', 'display_name', 'category_id', 'merchant_code', 'tags_json', 'tx_type', 'updated_at'],
+    pk: ['user_id', 'key'],
   },
 ];
 

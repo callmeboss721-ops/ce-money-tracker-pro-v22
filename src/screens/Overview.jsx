@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Eye, EyeOff, Search, Bell, ChevronRight, ChevronLeft, Plus, Coins } from 'lucide-react';
+import { Eye, EyeOff, Search, Bell, ChevronRight, ChevronLeft, Plus, Coins, Images, Sparkles } from 'lucide-react';
 import { useStore } from '../lib/store';
 import {
   scopeBalance,
@@ -37,7 +37,7 @@ const THEME_CYCLE = [
   { id: 'lavender', label: 'PLUM' },
 ];
 
-export default function Overview({ go, openSearch, openNotifications, openTx, openQuickAdd }) {
+export default function Overview({ go, openSearch, openNotifications, openTx, openQuickAdd, openBatchSlips }) {
   const { activeWallets, transactions, activeTx, categories, notifications, settings, usdtRate, updateSettings } = useStore();
   const [period, setPeriod] = useState('day'); // 'day' | 'week' | 'month' — matches Ref image 1 default!
   const [anchor, setAnchor] = useState(() => new Date());
@@ -208,14 +208,37 @@ export default function Overview({ go, openSearch, openNotifications, openTx, op
         </div>
       </section>
 
-      {/* Quick shortcut buttons: + รายรับ and + รายจ่าย */}
-      <div className="quick-grid">
-        <button id="btn-quick-income" className="btn-quick inc" onClick={() => openQuickAdd('income')}>
-          <Plus size={20} strokeWidth={2.2} /> รายรับ
-        </button>
-        <button id="btn-quick-expense" className="btn-quick exp" onClick={() => openQuickAdd('expense')}>
-          <Plus size={20} strokeWidth={2.2} /> รายจ่าย
-        </button>
+      {/* Quick shortcut buttons: + รายรับ and + รายจ่าย + Batch Multi-Slip Auto-Import */}
+      <div className="stack" style={{ gap: 8 }}>
+        <div className="quick-grid">
+          <button id="btn-quick-income" className="btn-quick inc" onClick={() => openQuickAdd('income')}>
+            <Plus size={20} strokeWidth={2.2} /> รายรับ
+          </button>
+          <button id="btn-quick-expense" className="btn-quick exp" onClick={() => openQuickAdd('expense')}>
+            <Plus size={20} strokeWidth={2.2} /> รายจ่าย
+          </button>
+        </div>
+        {openBatchSlips && (
+          <button
+            id="btn-batch-slips"
+            type="button"
+            className="btn-ghost"
+            style={{
+              width: '100%',
+              minHeight: 46,
+              borderColor: 'var(--line)',
+              background: 'linear-gradient(135deg, rgba(228,201,139,0.09), rgba(255,255,255,0.02))',
+              color: 'var(--gold)',
+              fontWeight: 600,
+              gap: 8,
+            }}
+            onClick={openBatchSlips}
+          >
+            <Images size={18} strokeWidth={STROKE} />
+            <span>สแกนนำเข้าสลิปหลายใบพร้อมกัน</span>
+            <Sparkles size={15} strokeWidth={STROKE} style={{ opacity: 0.85 }} />
+          </button>
+        )}
       </div>
 
       {/* Executive Metallic Wallet Card Deck (2026 Apple Card × Mercury × Revolut Ultra) */}

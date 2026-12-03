@@ -3,6 +3,7 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import { DatabaseSync } from 'node:sqlite';
 import { DEFAULT_CATEGORIES } from '../src/lib/categories.js';
+import { normalizeCounterpartyKey } from '../src/lib/slipIntelligence.js';
 
 const DEFAULT_DATA_DIR = process.env.VERCEL ? '/tmp/ce-money-tracker-data' : './data';
 const DATA_DIR = path.resolve(process.env.DATA_DIR || DEFAULT_DATA_DIR);
@@ -149,6 +150,18 @@ db.exec(`
   );
 
   CREATE INDEX IF NOT EXISTS idx_hist_user_tx ON tx_history (user_id, tx_id, changed_at DESC);
+
+  CREATE TABLE IF NOT EXISTS counterparty_rules (
+    user_id TEXT NOT NULL,
+    key TEXT NOT NULL,
+    display_name TEXT NOT NULL DEFAULT '',
+    category_id TEXT NOT NULL DEFAULT '',
+    merchant_code TEXT,
+    tags_json TEXT NOT NULL DEFAULT '[]',
+    tx_type TEXT NOT NULL DEFAULT 'expense',
+    updated_at TEXT NOT NULL,
+    PRIMARY KEY (user_id, key)
+  );
 `);
 
 // Additive-only column migrations (never drops or alters existing user data)
@@ -169,6 +182,8 @@ addColumnIfMissing('transactions', 'to_wallet_id', 'TEXT');
 addColumnIfMissing('transactions', 'to_amount', 'REAL');
 addColumnIfMissing('transactions', 'fee', 'REAL NOT NULL DEFAULT 0');
 addColumnIfMissing('transactions', 'merchant_code', 'TEXT');
+addColumnIfMissing('transactions', 'slip_hash', 'TEXT');
+addColumnIfMissing('transactions', 'counterparty_name', 'TEXT');
 addColumnIfMissing('recurring_rules', 'merchant_code', 'TEXT');
 addColumnIfMissing('slips', 'data_b64', 'TEXT');
 
@@ -442,6 +457,8 @@ export function getUserBootstrap(userId) {
         reference: r.reference || '',
         note: r.note || '',
         slipId: r.slip_id || null,
+        slipHash: r.slip_hash || null,
+        counterpartyName: r.counterparty_name || null,
         tags: JSON.parse(r.tags_json || '[]'),
         deletedAt: r.deleted_at,
         createdAt: r.created_at,
@@ -510,6 +527,19 @@ export function getUserBootstrap(userId) {
       changedAt: r.changed_at,
     }));
 
+  const counterpartyRules = db
+    .prepare('SELECT * FROM counterparty_rules WHERE user_id = ? ORDER BY updated_at DESC LIMIT 200')
+    .all(userId)
+    .map((r) => ({
+      key: r.key,
+      displayName: r.display_name || '',
+      categoryId: r.category_id || '',
+      merchantCode: r.merchant_code || null,
+      tags: JSON.parse(r.tags_json || '[]'),
+      type: r.tx_type || 'expense',
+      updatedAt: r.updated_at,
+    }));
+
   let settings = { hideBalance: false, yearFormat: 'BE', theme: 'titanium' };
   try {
     settings = { ...settings, ...JSON.parse(userRow?.settings_json || '{}') };
@@ -532,10 +562,42 @@ export function getUserBootstrap(userId) {
     recurring,
     notifications,
     history,
+    counterpartyRules,
     settings,
     usdtRate,
     hasPin: Boolean(userRow?.pin_hash),
     botPrefs,
     botConfigured: Boolean(process.env.BOT_TOKEN),
   };
+}
+
+/** Remember counterparty -> { displayName, categoryId, merchantCode, tags, type } automatically on save. */
+export function upsertCounterpartyRule(userId, tx) {
+  if (!tx || tx.type === 'transfer') return;
+  const rawName = String(tx.counterpartyName || '').trim();
+  const key = normalizeCounterpartyKey(rawName);
+  if (!key || key.length < 2 || !tx.categoryId) return;
+
+  const displayName = (tx.note ? String(tx.note).split('·')[0].trim() : rawName).slice(0, 80) || rawName.slice(0, 80);
+  const mCode = tx.merchantCode && tx.merchantCode !== '__NONE__' ? String(tx.merchantCode).slice(0, 32) : null;
+  const tagsJson = JSON.stringify(Array.isArray(tx.tags) ? tx.tags.slice(0, 15) : []);
+  const txType = tx.type === 'income' ? 'income' : 'expense';
+  const now = new Date().toISOString();
+
+  db.prepare(
+    `INSERT INTO counterparty_rules (user_id, key, display_name, category_id, merchant_code, tags_json, tx_type, updated_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+     ON CONFLICT(user_id, key) DO UPDATE SET
+       display_name = excluded.display_name,
+       category_id = excluded.category_id,
+       merchant_code = COALESCE(excluded.merchant_code, counterparty_rules.merchant_code),
+       tags_json = CASE WHEN excluded.tags_json = '[]' THEN counterparty_rules.tags_json ELSE excluded.tags_json END,
+       tx_type = excluded.tx_type,
+       updated_at = excluded.updated_at`,
+  ).run(userId, key, displayName, String(tx.categoryId), mCode, tagsJson, txType, now);
+}
+
+export function deleteCounterpartyRule(userId, key) {
+  if (!key) return;
+  db.prepare('DELETE FROM counterparty_rules WHERE user_id = ? AND key = ?').run(userId, String(key));
 }

@@ -961,6 +961,14 @@ button, .item, .w-pill, .f-chip {
   transform: scale(0.965);
 }
 
+@keyframes ceSpin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+.spin {
+  animation: ceSpin 0.9s linear infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .screen > *, .empty-3d img.sculpture { animation: none !important; }
+  .screen > *, .empty-3d img.sculpture, .spin { animation: none !important; }
 }

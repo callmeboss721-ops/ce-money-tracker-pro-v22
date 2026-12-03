@@ -1,6 +1,7 @@
 import { DEFAULT_CATEGORIES } from './categories';
 import { round2, round4 } from './format';
 import { detectMerchantCode, merchantNameByCode } from './merchantRules';
+import { normalizeCounterpartyKey } from './slipIntelligence';
 
 /**
  * Crash-proof local persistence engine (IndexedDB / localStorage / Memory fallback).
@@ -73,7 +74,7 @@ function defaultState() {
           photoUrl: '',
           authMode: 'local',
         },
-    settings: { hideBalance: false, yearFormat: 'BE', theme: 'titanium', fxRates: { USDT: 34.5 } },
+    settings: { hideBalance: false, yearFormat: 'BE', theme: 'titanium', fxRates: { USDT: 34.5 }, ownerAliases: '' },
     usdtRate: 34.5,
     pinHash: null,
     botPrefs: { budgetAlerts: true, recurringAlerts: true, dailySummary: false, dailyHour: 20 },
@@ -89,6 +90,7 @@ function defaultState() {
     recurring: [],
     notifications: [],
     history: [],
+    counterpartyRules: [],
     slips: {}, // slipId -> dataUrl
   };
 }
@@ -109,6 +111,7 @@ function loadState() {
         ...parsed,
         user: getTelegramWebUser()?.id ? base.user : parsed.user || base.user,
         categories: mergedCats,
+        counterpartyRules: Array.isArray(parsed.counterpartyRules) ? parsed.counterpartyRules : [],
         settings: { ...base.settings, ...(parsed.settings || {}) },
       };
       return memoryState;
@@ -227,6 +230,7 @@ export const localEngine = {
       recurring: [...st.recurring],
       notifications: [...st.notifications],
       history: [...st.history],
+      counterpartyRules: [...(st.counterpartyRules || [])],
       settings: { ...st.settings },
       usdtRate: st.usdtRate,
       hasPin: Boolean(st.pinHash),
@@ -277,6 +281,8 @@ export const localEngine = {
       toAmount,
       fee: draft.type === 'transfer' ? Number(draft.fee || 0) : 0,
       slipId,
+      slipHash: draft.slipHash || prev?.slipHash || null,
+      counterpartyName: draft.counterpartyName || prev?.counterpartyName || null,
       tags: Array.isArray(draft.tags) ? draft.tags : [],
       deletedAt: null,
       createdAt: prev?.createdAt || now,
@@ -285,6 +291,28 @@ export const localEngine = {
 
     if (idx >= 0) st.transactions[idx] = rec;
     else st.transactions.unshift(rec);
+
+    // Smart Counterparty Memory: auto-learn category, brand, and tags for future slips!
+    if (rec.type !== 'transfer' && rec.counterpartyName && rec.categoryId) {
+      const cpKey = normalizeCounterpartyKey(rec.counterpartyName);
+      if (cpKey && cpKey.length >= 2) {
+        if (!Array.isArray(st.counterpartyRules)) st.counterpartyRules = [];
+        const disp = (rec.note ? String(rec.note).split('·')[0].trim() : rec.counterpartyName).slice(0, 80) || rec.counterpartyName;
+        const mCode = rec.merchantCode && rec.merchantCode !== '__NONE__' ? rec.merchantCode : null;
+        const rIdx = st.counterpartyRules.findIndex((r) => r.key === cpKey);
+        const nextRule = {
+          key: cpKey,
+          displayName: disp,
+          categoryId: rec.categoryId,
+          merchantCode: mCode || (rIdx >= 0 ? st.counterpartyRules[rIdx].merchantCode : null),
+          tags: rec.tags?.length ? [...rec.tags] : rIdx >= 0 ? st.counterpartyRules[rIdx].tags || [] : [],
+          type: rec.type,
+          updatedAt: now,
+        };
+        if (rIdx >= 0) st.counterpartyRules[rIdx] = nextRule;
+        else st.counterpartyRules.unshift(nextRule);
+      }
+    }
 
     st.history.unshift({
       id: makeUid(),
@@ -654,6 +682,13 @@ export const localEngine = {
     setTimeout(() => URL.revokeObjectURL(url), 2500);
   },
 
+  deleteCounterpartyRule(key) {
+    const st = loadState();
+    if (!Array.isArray(st.counterpartyRules)) return;
+    st.counterpartyRules = st.counterpartyRules.filter((r) => r.key !== key);
+    saveState(st);
+  },
+
   exportBackupBlob() {
     const st = loadState();
     const payload = {
@@ -667,6 +702,7 @@ export const localEngine = {
         budgets: st.budgets,
         recurring: st.recurring,
         notifications: st.notifications,
+        counterpartyRules: st.counterpartyRules || [],
       },
       slips: st.slips,
     };
@@ -696,6 +732,15 @@ export const localEngine = {
     mergeArr(st.transactions, data.stores.transactions);
     mergeArr(st.budgets, data.stores.budgets);
     mergeArr(st.recurring, data.stores.recurring);
+    if (Array.isArray(data.stores.counterpartyRules)) {
+      if (!Array.isArray(st.counterpartyRules)) st.counterpartyRules = [];
+      for (const r of data.stores.counterpartyRules) {
+        if (!r?.key) continue;
+        const idx = st.counterpartyRules.findIndex((x) => x.key === r.key);
+        if (idx < 0) st.counterpartyRules.push(r);
+        else if ((r.updatedAt || '') >= (st.counterpartyRules[idx].updatedAt || '')) st.counterpartyRules[idx] = r;
+      }
+    }
     if (data.slips && typeof data.slips === 'object') {
       st.slips = { ...st.slips, ...data.slips };
     }

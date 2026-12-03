@@ -6,6 +6,7 @@ import { channelInfo, inferChannelFromWallet } from './lib/channels';
 import { resolveTxMerchant } from './lib/merchants';
 import { Sheet, STROKE } from './components/ui';
 import { TxForm, TxDetail, WalletForm } from './components/forms';
+import BatchSlipSheet from './components/BatchSlipSheet';
 import Overview from './screens/Overview';
 import Transactions, { TxRow } from './screens/Transactions';
 import Summary from './screens/Summary';
@@ -37,6 +38,7 @@ export default function App() {
   const [search, setSearch] = useState(false);
   const [notif, setNotif] = useState(false);
   const [walletForm, setWalletForm] = useState(false);
+  const [batchSlips, setBatchSlips] = useState(false);
 
   if (!ready) {
     return (
@@ -76,6 +78,7 @@ export default function App() {
     go,
     openTx,
     openQuickAdd,
+    openBatchSlips: () => setBatchSlips(true),
     openSearch: () => setSearch(true),
     openNotifications: () => setNotif(true),
   };
@@ -125,6 +128,7 @@ export default function App() {
 
       {search && <SearchSheet onClose={() => setSearch(false)} openTx={openTx} />}
       {notif && <NotificationsSheet onClose={() => setNotif(false)} />}
+      {batchSlips && <BatchSlipSheet onClose={() => setBatchSlips(false)} />}
       {txView && (
         <TxDetail
           tx={txView}

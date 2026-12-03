@@ -16,8 +16,11 @@ import {
   verifyPinHash,
   recordTxHistory,
   processDueRecurring,
+  upsertCounterpartyRule,
+  deleteCounterpartyRule,
   DEFAULT_BOT_PREFS,
 } from './db.js';
+import { analyzeSlipBuffer } from './serverSlipVision.js';
 import {
   startBotAndScheduler,
   handleTelegramUpdate,
@@ -340,6 +343,41 @@ async function handleApi(req, res, url) {
     return sendJson(res, 200, { ok: true, rate });
   }
 
+  // POST /api/slips/analyze — Hybrid Slip & Receipt Auto-Reader (Mini-QR + Gemini Vision / Local Tesseract OCR)
+  if (pathname === '/api/slips/analyze' && req.method === 'POST') {
+    const ct = (req.headers['content-type'] || '').toLowerCase();
+    let imgBuf;
+    if (ct.startsWith('multipart/form-data')) {
+      const raw = await readBuffer(req, MAX_SLIP_BYTES + 65536);
+      const webRes = new Response(raw, { headers: { 'content-type': req.headers['content-type'] } });
+      const form = await webRes.formData();
+      const file = form.get('slip') || form.get('file');
+      if (!file || typeof file.arrayBuffer !== 'function') {
+        return sendJson(res, 400, { error: 'ไม่พบไฟล์สลิป' });
+      }
+      imgBuf = Buffer.from(await file.arrayBuffer());
+    } else {
+      imgBuf = await readBuffer(req, MAX_SLIP_BYTES);
+    }
+
+    if (!imgBuf || imgBuf.length === 0) return sendJson(res, 400, { error: 'ไฟล์สลิปว่างเปล่า' });
+    if (imgBuf.length > MAX_SLIP_BYTES) return sendJson(res, 413, { error: 'ไฟล์สลิปต้องมีขนาดไม่เกิน 5MB' });
+    const mime = detectImageMime(imgBuf);
+    if (!mime) return sendJson(res, 400, { error: 'รองรับเฉพาะไฟล์รูปภาพ JPG, PNG หรือ WEBP เท่านั้น' });
+
+    const boot = getUserBootstrap(user.id);
+    const headerKey = String(req.headers['x-gemini-key'] || '').trim();
+    const analyzed = await analyzeSlipBuffer(imgBuf, {
+      settings: boot.settings,
+      wallets: boot.wallets,
+      counterpartyRules: boot.counterpartyRules,
+      activeTransactions: boot.transactions.filter((t) => !t.deletedAt),
+      user,
+      geminiApiKey: headerKey,
+    });
+    return sendJson(res, 200, analyzed);
+  }
+
   // POST /api/slips — upload private slip
   if (pathname === '/api/slips' && req.method === 'POST') {
     const ct = (req.headers['content-type'] || '').toLowerCase();
@@ -374,6 +412,7 @@ async function handleApi(req, res, url) {
     if (!mime) return sendJson(res, 400, { error: 'รองรับเฉพาะไฟล์รูปภาพ JPG, PNG หรือ WEBP เท่านั้น' });
 
     const slipId = uid();
+    const slipHash = crypto.createHash('sha256').update(imgBuf).digest('hex');
     const ext = mime === 'image/png' ? 'png' : mime === 'image/webp' ? 'webp' : 'jpg';
     const { safe, dir } = safeUserDir(user.id);
     const filename = `${slipId}.${ext}`;
@@ -386,7 +425,7 @@ async function handleApi(req, res, url) {
        VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
     ).run(user.id, slipId, mime, imgBuf.length, `${safe}/${filename}`, origName, inlineB64, now);
 
-    return sendJson(res, 201, { id: slipId, mimeType: mime, size: imgBuf.length });
+    return sendJson(res, 201, { id: slipId, slipHash, mimeType: mime, size: imgBuf.length });
   }
 
   // Transactions CRUD + Transfer + USDT + Tags + Audit History
@@ -454,6 +493,8 @@ async function handleApi(req, res, url) {
     const prev = db.prepare('SELECT * FROM transactions WHERE user_id = ? AND id = ?').get(user.id, id);
     const channel = ['BANK', 'TRUEMONEY', 'USDT', 'CASH'].includes(body.channel) ? body.channel : currency === 'USDT' ? 'USDT' : 'CASH';
     const merchantCode = body.merchantCode ? String(body.merchantCode).replace(/[^A-Za-z0-9_-]/g, '').slice(0, 32) : null;
+    const slipHash = body.slipHash ? String(body.slipHash).replace(/[^a-fA-F0-9]/g, '').slice(0, 64) : prev?.slip_hash || null;
+    const counterpartyName = body.counterpartyName ? String(body.counterpartyName).trim().slice(0, 120) : prev?.counterparty_name || null;
     const txDate = body.date ? new Date(body.date).toISOString() : now;
     const reference = String(body.reference || '').trim().slice(0, 160);
     const note = String(body.note || '').trim().slice(0, 500);
@@ -467,8 +508,8 @@ async function handleApi(req, res, url) {
       `INSERT INTO transactions (
          user_id, id, type, amount, currency, fx_rate, amount_thb,
          category_id, wallet_id, to_wallet_id, to_amount, fee,
-         channel, merchant_code, tx_date, reference, note, slip_id, tags_json, deleted_at, created_at, updated_at
-       ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL, ?, ?)
+         channel, merchant_code, tx_date, reference, note, slip_id, slip_hash, counterparty_name, tags_json, deleted_at, created_at, updated_at
+       ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL, ?, ?)
        ON CONFLICT(user_id, id) DO UPDATE SET
          type = excluded.type,
          amount = excluded.amount,
@@ -486,6 +527,8 @@ async function handleApi(req, res, url) {
          reference = excluded.reference,
          note = excluded.note,
          slip_id = excluded.slip_id,
+         slip_hash = excluded.slip_hash,
+         counterparty_name = excluded.counterparty_name,
          tags_json = excluded.tags_json,
          deleted_at = NULL,
          updated_at = excluded.updated_at`,
@@ -508,10 +551,21 @@ async function handleApi(req, res, url) {
       reference,
       note,
       slipId,
+      slipHash,
+      counterpartyName,
       tagsJson,
       prev?.created_at || now,
       now,
     );
+
+    upsertCounterpartyRule(user.id, {
+      type,
+      counterpartyName,
+      note,
+      categoryId: catId,
+      merchantCode,
+      tags: cleanTags,
+    });
 
     const action = prev ? 'update' : 'create';
     const summary = prev
@@ -931,7 +985,15 @@ async function handleApi(req, res, url) {
     return sendJson(res, 200, { ok: true });
   }
 
-  // Settings (hideBalance, yearFormat, fxRates, trackedSources)
+  // Counterparty memory rule delete
+  const cpMatch = pathname.match(/^\/api\/counterparties\/([^/]+)$/);
+  if (cpMatch && req.method === 'DELETE') {
+    const key = decodeURIComponent(cpMatch[1]);
+    deleteCounterpartyRule(user.id, key);
+    return sendJson(res, 200, { ok: true });
+  }
+
+  // Settings (hideBalance, yearFormat, theme, fxRates, trackedSources, ownerAliases, geminiApiKey)
   if (pathname === '/api/settings' && req.method === 'PUT') {
     const body = await readJson(req);
     const row = db.prepare('SELECT settings_json, usdt_rate FROM users WHERE id = ?').get(user.id);
@@ -943,6 +1005,8 @@ async function handleApi(req, res, url) {
       ...(['titanium', 'lavender', 'gold'].includes(body.theme) ? { theme: body.theme } : {}),
       ...(body.fxRates && typeof body.fxRates === 'object' ? { fxRates: body.fxRates } : {}),
       ...(Array.isArray(body.trackedSources) ? { trackedSources: body.trackedSources.slice(0, 30) } : {}),
+      ...(typeof body.ownerAliases === 'string' ? { ownerAliases: body.ownerAliases.slice(0, 300) } : {}),
+      ...(typeof body.geminiApiKey === 'string' ? { geminiApiKey: body.geminiApiKey.trim().slice(0, 160) } : {}),
     };
     const nextUsdt = next.fxRates?.USDT > 0 ? Number(next.fxRates.USDT) : Number(row?.usdt_rate || 34.5);
     db.prepare('UPDATE users SET settings_json = ?, usdt_rate = ?, updated_at = ? WHERE id = ?').run(
@@ -1033,18 +1097,22 @@ async function handleApi(req, res, url) {
                 ? roundAmount(amt * fx, 'THB')
                 : null;
         const mCode = t.merchantCode ? String(t.merchantCode).replace(/[^A-Za-z0-9_-]/g, '').slice(0, 32) : null;
+        const sHash = t.slipHash ? String(t.slipHash).replace(/[^a-fA-F0-9]/g, '').slice(0, 64) : null;
+        const cpName = t.counterpartyName ? String(t.counterpartyName).trim().slice(0, 120) : null;
         db.prepare(
           `INSERT INTO transactions (
              user_id, id, type, amount, currency, fx_rate, amount_thb,
              category_id, wallet_id, to_wallet_id, to_amount, fee,
-             channel, merchant_code, tx_date, reference, note, slip_id, tags_json, deleted_at, created_at, updated_at
-           ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+             channel, merchant_code, tx_date, reference, note, slip_id, slip_hash, counterparty_name, tags_json, deleted_at, created_at, updated_at
+           ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
            ON CONFLICT(user_id, id) DO UPDATE SET
              type = excluded.type, amount = excluded.amount, currency = excluded.currency,
              fx_rate = excluded.fx_rate, amount_thb = excluded.amount_thb, category_id = excluded.category_id,
              wallet_id = excluded.wallet_id, to_wallet_id = excluded.to_wallet_id, to_amount = excluded.to_amount,
              fee = excluded.fee, channel = excluded.channel, merchant_code = excluded.merchant_code, tx_date = excluded.tx_date,
              reference = excluded.reference, note = excluded.note, slip_id = excluded.slip_id,
+             slip_hash = COALESCE(excluded.slip_hash, transactions.slip_hash),
+             counterparty_name = COALESCE(excluded.counterparty_name, transactions.counterparty_name),
              tags_json = excluded.tags_json, deleted_at = excluded.deleted_at, updated_at = excluded.updated_at`,
         ).run(
           user.id,
@@ -1065,6 +1133,8 @@ async function handleApi(req, res, url) {
           String(t.reference || '').slice(0, 160),
           String(t.note || '').slice(0, 500),
           t.slipId || null,
+          sHash,
+          cpName,
           JSON.stringify(t.tags || []),
           t.deletedAt || null,
           t.createdAt || now,
@@ -1127,6 +1197,31 @@ async function handleApi(req, res, url) {
           r.deletedAt || null,
           r.createdAt || now,
           r.updatedAt || now,
+        );
+        merged++;
+      }
+    }
+
+    for (const cp of body.counterpartyRules || []) {
+      if (!cp?.key) continue;
+      const cur = db.prepare('SELECT updated_at FROM counterparty_rules WHERE user_id = ? AND key = ?').get(user.id, cp.key);
+      if (!cur || (cp.updatedAt || '') >= (cur.updated_at || '')) {
+        db.prepare(
+          `INSERT INTO counterparty_rules (user_id, key, display_name, category_id, merchant_code, tags_json, tx_type, updated_at)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+           ON CONFLICT(user_id, key) DO UPDATE SET
+             display_name = excluded.display_name, category_id = excluded.category_id,
+             merchant_code = excluded.merchant_code, tags_json = excluded.tags_json,
+             tx_type = excluded.tx_type, updated_at = excluded.updated_at`,
+        ).run(
+          user.id,
+          String(cp.key).slice(0, 64),
+          String(cp.displayName || '').slice(0, 80),
+          String(cp.categoryId || 'exp-other'),
+          cp.merchantCode ? String(cp.merchantCode).slice(0, 32) : null,
+          JSON.stringify(Array.isArray(cp.tags) ? cp.tags.slice(0, 15) : []),
+          cp.type === 'income' ? 'income' : 'expense',
+          cp.updatedAt || now,
         );
         merged++;
       }

@@ -7,6 +7,7 @@ import {
   CalendarDays,
   Check,
   Image as ImageIc,
+  Images,
   Store,
   X,
   Filter,
@@ -118,7 +119,7 @@ const PERIODS = [
   { id: 'month', label: 'เดือน' },
 ];
 
-export default function Transactions({ openTx, openQuickAdd }) {
+export default function Transactions({ openTx, openQuickAdd, openBatchSlips }) {
   const { activeWallets, activeTx, settings, categories, usdtRate } = useStore();
   const [period, setPeriod] = useState('month'); // 'day' | 'week' | 'month' | 'all' — matches Ref 2!
   const [anchor, setAnchor] = useState(() => new Date());
@@ -301,6 +302,18 @@ export default function Transactions({ openTx, openQuickAdd }) {
           </span>
         </div>
         <div className="row" style={{ gap: 8 }}>
+          {openBatchSlips && (
+            <button
+              id="btn-tx-batch-slips"
+              className="icon-btn"
+              style={{ width: 'auto', padding: '0 11px', gap: 6, color: 'var(--gold)' }}
+              onClick={openBatchSlips}
+              title="สแกนนำเข้าสลิปหลายใบพร้อมกัน"
+            >
+              <Images size={18} strokeWidth={STROKE} />
+              <span style={{ fontSize: 12.5, fontWeight: 600 }}>หลายสลิป</span>
+            </button>
+          )}
           <button id="btn-calendar" className="icon-btn" onClick={() => setShowCal(true)} aria-label="ปฏิทิน">
             <CalendarDays size={20} strokeWidth={STROKE} />
           </button>
