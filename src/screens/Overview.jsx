@@ -18,6 +18,7 @@ import {
   ExecutiveWalletCard,
   EmptyVisual,
   PngIcon,
+  Menu26Icon,
   useUi,
 } from '../components/ui';
 import { TxRow } from './Transactions';
@@ -29,7 +30,7 @@ const PERIODS = [
   { id: 'month', label: 'เดือน' },
 ];
 
-export default function Overview({ go, openSearch, openNotifications, openTx, openQuickAdd, openBatchSlips }) {
+export default function Overview({ go, openSearch, openNotifications, openTx, openQuickAdd, openBatchSlips, openAppMenu }) {
   const {
     activeWallets,
     transactions,
@@ -112,7 +113,7 @@ export default function Overview({ go, openSearch, openNotifications, openTx, op
 
   return (
     <main className="screen stack" style={{ gap: 18 }}>
-      {/* Clean Modern Header + 1-Tap Sun/Moon Theme Switcher */}
+      {/* Clean Modern Header + 1-Tap Bento Menu + Sun/Moon Theme Switcher */}
       <header className="between">
         <div className="row" style={{ gap: 11, minWidth: 0 }}>
           <BrandMark size={38} rounded={12} />
@@ -123,7 +124,12 @@ export default function Overview({ go, openSearch, openNotifications, openTx, op
             <span className="label-xs">{todayName}</span>
           </div>
         </div>
-        <div className="row" style={{ gap: 7 }}>
+        <div className="row" style={{ gap: 6 }}>
+          {openAppMenu && (
+            <button id="btn-app-menu" type="button" className="icon-btn" onClick={openAppMenu} title="ศูนย์เมนูและคำสั่งด่วน" aria-label="เปิดศูนย์เมนู">
+              <Menu26Icon name="nav-menu-on" size={20} />
+            </button>
+          )}
           <button
             id="btn-theme-cycle"
             type="button"
@@ -225,20 +231,24 @@ export default function Overview({ go, openSearch, openNotifications, openTx, op
         </div>
       </section>
 
-      {/* Single-Row Airy Action Trio: + รายรับ | + รายจ่าย | หลายสลิป */}
-      <div className="action-trio">
-        <button id="btn-quick-income" type="button" className="action-pill inc" onClick={() => openQuickAdd('income')}>
-          <PngIcon name="plus" size={16} />
-          <span>รายรับ</span>
+      {/* 2026 4-Tile Glass-Jewel Quick Launchpad: รายรับ · รายจ่าย · โอนเงิน · หลายสลิป */}
+      <div className="launchpad-grid">
+        <button id="btn-quick-income" type="button" className="launchpad-tile" onClick={() => openQuickAdd('income')}>
+          <Menu26Icon name="act-income" size={44} />
+          <span className="lp-title">รายรับ</span>
         </button>
-        <button id="btn-quick-expense" type="button" className="action-pill exp" onClick={() => openQuickAdd('expense')}>
-          <PngIcon name="receipt" size={16} />
-          <span>รายจ่าย</span>
+        <button id="btn-quick-expense" type="button" className="launchpad-tile" onClick={() => openQuickAdd('expense')}>
+          <Menu26Icon name="act-expense" size={44} />
+          <span className="lp-title">รายจ่าย</span>
+        </button>
+        <button id="btn-quick-transfer" type="button" className="launchpad-tile" onClick={() => openQuickAdd('transfer')}>
+          <Menu26Icon name="act-transfer" size={44} />
+          <span className="lp-title">โอนเงิน</span>
         </button>
         {openBatchSlips && (
-          <button id="btn-batch-slips" type="button" className="action-pill scan" onClick={openBatchSlips}>
-            <PngIcon name="images" size={16} />
-            <span>หลายสลิป</span>
+          <button id="btn-batch-slips" type="button" className="launchpad-tile" onClick={openBatchSlips}>
+            <Menu26Icon name="act-scan" size={44} />
+            <span className="lp-title">หลายสลิป</span>
           </button>
         )}
       </div>

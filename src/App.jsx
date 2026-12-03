@@ -3,7 +3,7 @@ import { useStore } from './lib/store';
 import { fmtCurrency, dateTimeLabel } from './lib/format';
 import { channelInfo, inferChannelFromWallet } from './lib/channels';
 import { resolveTxMerchant } from './lib/merchants';
-import { Sheet, PngBadge, PngIcon } from './components/ui';
+import { Sheet, PngBadge, PngIcon, Menu26Icon } from './components/ui';
 import { TxForm, TxDetail, WalletForm } from './components/forms';
 import BatchSlipSheet from './components/BatchSlipSheet';
 import Overview from './screens/Overview';
@@ -21,12 +21,12 @@ import {
 } from './screens/Phase3And4';
 
 const TABS = [
-  { id: 'overview', label: 'ภาพรวม', icon: 'nav-pie' },
-  { id: 'transactions', label: 'รายการ', icon: 'nav-list' },
-  { id: 'plus', label: 'เพิ่ม', icon: 'plus' },
-  { id: 'life', label: 'ชีวิต', icon: 'nav-life-ic' },
-  { id: 'summary', label: 'บัญชี', icon: 'nav-wallet' },
-  { id: 'account', label: 'ตั้งค่า', icon: 'nav-settings' },
+  { id: 'overview', label: 'ภาพรวม', navKey: 'overview' },
+  { id: 'transactions', label: 'รายการ', navKey: 'tx' },
+  { id: 'plus', label: 'เพิ่ม', navKey: 'plus' },
+  { id: 'life', label: 'ชีวิต', navKey: 'life' },
+  { id: 'summary', label: 'บัญชี', navKey: 'wallet' },
+  { id: 'account', label: 'เมนู', navKey: 'menu' },
 ];
 
 export default function App() {
@@ -40,6 +40,7 @@ export default function App() {
   const [notif, setNotif] = useState(false);
   const [walletForm, setWalletForm] = useState(false);
   const [batchSlips, setBatchSlips] = useState(false);
+  const [appMenu, setAppMenu] = useState(false);
 
   if (!ready) {
     return (
@@ -53,7 +54,7 @@ export default function App() {
     return (
       <div className="app" style={{ minHeight: '100vh', display: 'grid', placeItems: 'center', padding: 24 }}>
         <div className="card stack" style={{ textAlign: 'center', alignItems: 'center', maxWidth: 360 }}>
-          <PngBadge name="menu-security" size={52} />
+          <Menu26Icon name="menu-security" size={56} />
           <h1 className="h1">ต้องเข้าใช้งานผ่าน Telegram</h1>
           <p className="label" style={{ margin: 0 }}>{authError}</p>
           <button className="btn-gold" onClick={() => reload().then(() => window.location.reload())}>ลองใหม่อีกครั้ง</button>
@@ -82,6 +83,7 @@ export default function App() {
     openBatchSlips: () => setBatchSlips(true),
     openSearch: () => setSearch(true),
     openNotifications: () => setNotif(true),
+    openAppMenu: () => setAppMenu(true),
   };
 
   return (
@@ -97,9 +99,7 @@ export default function App() {
           if (t.id === 'plus') {
             return (
               <button key="plus" id="nav-plus" className="nav-plus-wrap" onClick={() => setTxForm({})} aria-label="เพิ่มรายการ">
-                <span className="nav-plus-circle">
-                  <PngIcon name="plus" size={22} />
-                </span>
+                <Menu26Icon name="nav-plus-orb" size={50} className="nav-orb-img" />
               </button>
             );
           }
@@ -116,7 +116,7 @@ export default function App() {
               }}
               aria-current={isOn ? 'page' : undefined}
             >
-              <PngIcon name={isOn ? `${t.icon}-on` : t.icon} size={21} />
+              <Menu26Icon name={`nav-${t.navKey}-${isOn ? 'on' : 'off'}`} size={24} />
               <span>{t.label}</span>
             </button>
           );
@@ -131,6 +131,14 @@ export default function App() {
       {page === 'trash' && <TrashAndHistoryPage onClose={() => setPage(null)} />}
       {page === 'bot' && <BotSettingsPage onClose={() => setPage(null)} />}
 
+      {appMenu && (
+        <CommandMenuSheet
+          onClose={() => setAppMenu(false)}
+          go={(dest) => { setAppMenu(false); go(dest); }}
+          openQuickAdd={(tp) => { setAppMenu(false); openQuickAdd(tp); }}
+          openBatchSlips={() => { setAppMenu(false); setBatchSlips(true); }}
+        />
+      )}
       {search && <SearchSheet onClose={() => setSearch(false)} openTx={openTx} />}
       {notif && <NotificationsSheet onClose={() => setNotif(false)} />}
       {batchSlips && <BatchSlipSheet onClose={() => setBatchSlips(false)} />}
@@ -227,6 +235,114 @@ function NotificationsSheet({ onClose }) {
           ))}
         </div>
       )}
+    </Sheet>
+  );
+}
+
+/** 2026 Signature Bento Command Menu Launcher */
+function CommandMenuSheet({ onClose, go, openQuickAdd, openBatchSlips }) {
+  const { activeWallets, activeBudgets, activeLifeTasks, settings, updateSettings } = useStore();
+  const pendingTasks = activeLifeTasks.filter((t) => t.status !== 'done').length;
+  const isDark = settings.theme === 'slate';
+
+  return (
+    <Sheet title="ศูนย์เมนูและคำสั่งด่วน" onClose={onClose}>
+      <div className="stack" style={{ gap: 16 }}>
+        {/* 1. 4-Tile Glass-Jewel Quick Action Launchpad */}
+        <div className="launchpad-grid">
+          <button type="button" className="launchpad-tile" onClick={() => openQuickAdd('income')}>
+            <Menu26Icon name="act-income" size={44} />
+            <span className="lp-title">รายรับ</span>
+          </button>
+          <button type="button" className="launchpad-tile" onClick={() => openQuickAdd('expense')}>
+            <Menu26Icon name="act-expense" size={44} />
+            <span className="lp-title">รายจ่าย</span>
+          </button>
+          <button type="button" className="launchpad-tile" onClick={() => openQuickAdd('transfer')}>
+            <Menu26Icon name="act-transfer" size={44} />
+            <span className="lp-title">โอนเงิน</span>
+          </button>
+          <button type="button" className="launchpad-tile" onClick={openBatchSlips}>
+            <Menu26Icon name="act-scan" size={44} />
+            <span className="lp-title">หลายสลิป</span>
+          </button>
+        </div>
+
+        {/* 2. 2x2 Featured Bento Feature Cards */}
+        <div className="bento-menu-grid">
+          <button type="button" className="bento-menu-card" onClick={() => go('wallets')}>
+            <div className="bento-menu-top">
+              <Menu26Icon name="menu-wallets" size={42} />
+              <span className="menu-hint-pill">{activeWallets.length} บัญชี</span>
+            </div>
+            <div>
+              <div className="bento-menu-title">บัญชี & วอลเล็ท</div>
+              <div className="bento-menu-sub">ธนาคาร · USDT · เงินสด</div>
+            </div>
+          </button>
+
+          <button type="button" className="bento-menu-card" onClick={() => go('life')}>
+            <div className="bento-menu-top">
+              <Menu26Icon name="menu-life" size={42} />
+              <span className="menu-hint-pill">{pendingTasks} งานค้าง</span>
+            </div>
+            <div>
+              <div className="bento-menu-title">จัดการชีวิต</div>
+              <div className="bento-menu-sub">ซิงก์ปฏิทิน · Notion</div>
+            </div>
+          </button>
+
+          <button type="button" className="bento-menu-card" onClick={() => go('budgets')}>
+            <div className="bento-menu-top">
+              <Menu26Icon name="menu-budgets" size={42} />
+              <span className="menu-hint-pill">{activeBudgets.length} หมวด</span>
+            </div>
+            <div>
+              <div className="bento-menu-title">งบประมาณเดือนนี้</div>
+              <div className="bento-menu-sub">เตือนอัตโนมัติ 70% / 100%</div>
+            </div>
+          </button>
+
+          <button type="button" className="bento-menu-card" onClick={() => go('reports')}>
+            <div className="bento-menu-top">
+              <Menu26Icon name="menu-reports" size={42} />
+              <span className="menu-hint-pill">CSV / JSON</span>
+            </div>
+            <div>
+              <div className="bento-menu-title">รายงานขั้นสูง</div>
+              <div className="bento-menu-sub">กรองและส่งออกบัญชี</div>
+            </div>
+          </button>
+        </div>
+
+        {/* 3. Clean Grouped System Shortcuts */}
+        <div className="inset-group">
+          <button type="button" className="inset-row" onClick={() => go('recurring')}>
+            <Menu26Icon name="menu-recurring" size={36} />
+            <span className="grow" style={{ fontWeight: 500 }}>รายการประจำอัตโนมัติ</span>
+            <PngIcon name="chevron-right" size={16} />
+          </button>
+          <button type="button" className="inset-row" onClick={() => go('categories')}>
+            <Menu26Icon name="menu-categories" size={36} />
+            <span className="grow" style={{ fontWeight: 500 }}>จัดการหมวดหมู่รายรับ-รายจ่าย</span>
+            <PngIcon name="chevron-right" size={16} />
+          </button>
+          <button type="button" className="inset-row" onClick={() => go('bot')}>
+            <Menu26Icon name="menu-bot" size={36} />
+            <span className="grow" style={{ fontWeight: 500 }}>บอทแจ้งเตือน Telegram 24 ชม.</span>
+            <PngIcon name="chevron-right" size={16} />
+          </button>
+          <button
+            type="button"
+            className="inset-row"
+            onClick={() => updateSettings({ theme: isDark ? 'daylight' : 'slate' })}
+          >
+            <Menu26Icon name="menu-display" size={36} />
+            <span className="grow" style={{ fontWeight: 500 }}>โหมดสีการแสดงผล</span>
+            <span className="menu-hint-pill">{isDark ? 'Slate Dark' : 'Soft Daylight'}</span>
+          </button>
+        </div>
+      </div>
     </Sheet>
   );
 }

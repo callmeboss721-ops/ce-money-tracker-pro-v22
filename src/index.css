@@ -1601,9 +1601,131 @@ select:focus-visible {
   animation: ceSpin 0.9s linear infinite;
 }
 
+/* ==========================================================================
+   2026 GLASS-JEWEL ICON & BENTO MENU DESIGN SYSTEM
+   ========================================================================== */
+.menu26-ic {
+  display: inline-block;
+  object-fit: contain;
+  flex-shrink: 0;
+  user-select: none;
+  -webkit-user-drag: none;
+  vertical-align: middle;
+  transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* 4-Tile Overview Quick Launchpad (รายรับ · รายจ่าย · โอนเงิน · หลายสลิป) */
+.launchpad-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 9px;
+}
+.launchpad-tile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 12px 6px 11px;
+  border-radius: 20px;
+  background: var(--surface);
+  border: 1px solid var(--line-2);
+  box-shadow: var(--shadow-card);
+  text-align: center;
+}
+.launchpad-tile:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-float);
+  border-color: var(--line);
+}
+.launchpad-tile:hover .menu26-ic {
+  transform: scale(1.06);
+}
+.launchpad-tile:active {
+  transform: scale(0.95);
+}
+.launchpad-tile .lp-title {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text);
+  line-height: 1.15;
+  white-space: nowrap;
+}
+
+/* 2x2 Featured Bento Menu Grid (Account Hub & Global Command Menu) */
+.bento-menu-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 10px;
+}
+.bento-menu-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 112px;
+  padding: 14px 14px 13px;
+  border-radius: 22px;
+  background: var(--surface);
+  border: 1px solid var(--line-2);
+  box-shadow: var(--shadow-card);
+  text-align: left;
+  overflow: hidden;
+}
+.bento-menu-card:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-float);
+  border-color: var(--line);
+}
+.bento-menu-card:hover .menu26-ic {
+  transform: scale(1.06) rotate(-1deg);
+}
+.bento-menu-card:active {
+  transform: scale(0.975);
+}
+.bento-menu-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  width: 100%;
+  gap: 6px;
+}
+.bento-menu-title {
+  font-size: 14.5px;
+  font-weight: 600;
+  color: var(--text);
+  line-height: 1.25;
+}
+.bento-menu-sub {
+  font-size: 12px;
+  color: var(--text-3);
+  line-height: 1.3;
+  margin-top: 2px;
+}
+
+/* Floating Duotone Dock Upgrade */
+.nav-item.on .menu26-ic {
+  transform: translateY(-1px) scale(1.06);
+}
+.nav-orb-img {
+  width: 50px;
+  height: 50px;
+  object-fit: contain;
+  transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.nav-plus-wrap:hover .nav-orb-img {
+  transform: translateY(-2px) scale(1.04);
+}
+.nav-plus-wrap:active .nav-orb-img {
+  transform: scale(0.92);
+}
+
 @media (prefers-reduced-motion: reduce) {
   * {
     animation: none !important;
     transition: none !important;
   }
 }
+

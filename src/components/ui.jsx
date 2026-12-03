@@ -2,7 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useState } from 'rea
 import { createPortal } from 'react-dom';
 import { logoUrl, ceBrandUrl, findProvider } from '../lib/logos';
 import { findMerchant, resolveTxMerchant } from '../lib/merchants';
-import { uiAssetUrl, pngBadgeUrl, pngGlyphUrl, UI_ASSETS } from '../lib/uiAssets';
+import { uiAssetUrl, pngBadgeUrl, pngMenu26Url, pngGlyphUrl, UI_ASSETS } from '../lib/uiAssets';
 import { fmtCurrency, fmtTHB, maskLast4, HIDDEN } from '../lib/format';
 import { ICON_MAP } from '../lib/iconSet';
 import { useStore } from '../lib/store';
@@ -54,6 +54,24 @@ export function PngIcon({ name, size = ICON_SIZE, className = '', style, alt = '
   }
   const FallbackCmp = ICON_MAP[name] || ICON_MAP.ellipsis;
   return <FallbackCmp size={size} strokeWidth={STROKE} aria-hidden="true" className={className} style={style} />;
+}
+
+/** 2026 Glass-Jewel & Duotone Menu PNG (`public/assets/ui/png/menu26/*.png`). */
+export function Menu26Icon({ name, size = 42, className = '', style, alt = '' }) {
+  const src = pngMenu26Url(name);
+  if (!src) return null;
+  return (
+    <img
+      src={src}
+      alt={alt}
+      width={size}
+      height={size}
+      aria-hidden={alt ? undefined : 'true'}
+      draggable={false}
+      className={`menu26-ic ${className}`.trim()}
+      style={{ width: size, height: size, ...style }}
+    />
+  );
 }
 
 /** Squircle PNG Medallion (`public/assets/ui/png/badge/*.png`). */

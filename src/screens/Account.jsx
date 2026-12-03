@@ -4,7 +4,7 @@ import { telegramUser } from '../lib/telegram';
 import { walletBalance, walletBalanceTHB } from '../lib/calc';
 import { fmtTHB, fmtCurrency, HIDDEN, maskLast4, yearOf } from '../lib/format';
 import { GROUPS, findProvider } from '../lib/logos';
-import { Sheet, WalletLogo, CategoryIcon, BrandMark, Switch, PngBadge, PngIcon, useUi } from '../components/ui';
+import { Sheet, WalletLogo, CategoryIcon, BrandMark, Switch, PngBadge, PngIcon, Menu26Icon, useUi } from '../components/ui';
 import { WalletForm, CategoryForm } from '../components/forms';
 
 export const DISCLAIMER = 'เครื่องหมายการค้าเป็นของเจ้าของแต่ละราย แอปนี้ไม่ได้เกี่ยวข้องหรือได้รับการรับรองจากธนาคาร';
@@ -171,36 +171,55 @@ export default function Account({ go }) {
     }
   };
 
-  const menuGroups = [
+  const featuredBento = [
     {
-      title: 'ระบบอัจฉริยะ & บัญชี',
-      rows: [
-        {
-          id: 'slip_ai',
-          icon: 'sparkles',
-          color: '#2563EB',
-          label: 'สแกนสลิปอัจฉริยะ & ชื่อบัญชี',
-          hint: settings.ownerAliases ? 'ตั้งชื่อแล้ว' : `${(counterpartyRules || []).length} ผู้รับ`,
-          onClick: () => {
-            setOwnerAliasesDraft(settings.ownerAliases || '');
-            setGeminiKeyDraft(settings.geminiApiKey || '');
-            setSub('slip_ai');
-          },
-        },
-        { id: 'wallets', icon: 'wallet', color: '#059669', label: 'จัดการวอลเล็ทและยอดเริ่มต้น', hint: `${activeWallets.length} บัญชี`, onClick: () => go('wallets') },
-        { id: 'categories', icon: 'tag', color: '#D97706', label: 'หมวดหมู่รายรับ-รายจ่าย', hint: `${categories.filter((c) => !c.deletedAt).length} หมวด`, onClick: () => go('categories') },
-        { id: 'recurring', icon: 'repeat', color: '#0284C7', label: 'รายการประจำอัตโนมัติ', hint: `${activeRecurring.length} รายการ`, onClick: () => go('recurring') },
-      ],
+      id: 'slip_ai',
+      menu26: 'menu-ai',
+      title: 'สแกนสลิป AI',
+      sub: 'จำชื่อผู้รับ & กันซ้ำ',
+      hint: settings.ownerAliases ? 'ตั้งชื่อแล้ว' : `${(counterpartyRules || []).length} ผู้รับ`,
+      onClick: () => {
+        setOwnerAliasesDraft(settings.ownerAliases || '');
+        setGeminiKeyDraft(settings.geminiApiKey || '');
+        setSub('slip_ai');
+      },
     },
     {
-      title: 'รายงาน & แจ้งเตือน',
+      id: 'wallets',
+      menu26: 'menu-wallets',
+      title: 'บัญชี & วอลเล็ท',
+      sub: 'ยอดเริ่มต้น · สกุลเงิน',
+      hint: `${activeWallets.length} บัญชี`,
+      onClick: () => go('wallets'),
+    },
+    {
+      id: 'reports',
+      menu26: 'menu-reports',
+      title: 'รายงานขั้นสูง',
+      sub: 'กรอง & ส่งออกบัญชี',
+      hint: 'CSV / JSON',
+      onClick: () => go('reports'),
+    },
+    {
+      id: 'recurring',
+      menu26: 'menu-recurring',
+      title: 'รายการประจำ',
+      sub: 'ตัดรอบอัตโนมัติ',
+      hint: `${activeRecurring.length} รายการ`,
+      onClick: () => go('recurring'),
+    },
+  ];
+
+  const menuGroups = [
+    {
+      title: 'การจัดหมวดหมู่ & การแจ้งเตือน',
       rows: [
-        { id: 'reports', icon: 'file-spreadsheet', color: '#059669', label: 'รายงานและส่งออกขั้นสูง', hint: 'CSV / JSON', onClick: () => go('reports') },
-        { id: 'bot', icon: 'send', color: '#0EA5E9', label: 'บอทแจ้งเตือน Telegram', hint: botConfigured ? 'เชื่อมต่อแล้ว' : 'ตั้งค่า', onClick: () => go('bot') },
+        { id: 'categories', menu26: 'menu-categories', label: 'หมวดหมู่รายรับ-รายจ่าย', hint: `${categories.filter((c) => !c.deletedAt).length} หมวด`, onClick: () => go('categories') },
+        { id: 'budgets_jump', menu26: 'menu-budgets', label: 'งบประมาณรายเดือน', hint: `${budgets.filter((b) => !b.deletedAt).length} งบ`, onClick: () => go('budgets') },
+        { id: 'bot', menu26: 'menu-bot', label: 'บอทแจ้งเตือน Telegram 24 ชม.', hint: botConfigured ? 'เชื่อมต่อแล้ว' : 'ตั้งค่า', onClick: () => go('bot') },
         {
           id: 'display',
-          icon: settings.theme === 'slate' ? 'moon' : 'sun',
-          color: '#6366F1',
+          menu26: 'menu-display',
           label: 'การแสดงผลและโทนสี',
           hint: `${settings.theme === 'slate' ? 'Slate Dark' : 'Daylight'} · ${settings.yearFormat === 'BE' ? 'พ.ศ.' : 'ค.ศ.'}`,
           onClick: () => setSub('display'),
@@ -208,19 +227,19 @@ export default function Account({ go }) {
       ],
     },
     {
-      title: 'ความปลอดภัย & ข้อมูล',
+      title: 'ความปลอดภัย & ข้อมูลส่วนตัว',
       rows: [
-        { id: 'security', icon: 'shield-check', color: '#10B981', label: 'ความปลอดภัย (รหัส PIN)', hint: hasPin ? 'เปิด PIN' : 'ตั้งรหัส', onClick: () => go('security') },
-        { id: 'trash', icon: 'trash', color: '#E11D48', label: 'ถังขยะและประวัติการแก้ไข', hint: trashCount ? `${trashCount} รายการ` : 'ประวัติ', onClick: () => go('trash') },
-        { id: 'backup', icon: 'upload', color: '#475569', label: 'สำรองและกู้คืนข้อมูล', onClick: () => setSub('backup') },
-        { id: 'privacy', icon: 'lock', color: '#64748B', label: 'นโยบายความเป็นส่วนตัว', onClick: () => setSub('privacy') },
+        { id: 'security', menu26: 'menu-security', label: 'ความปลอดภัย (รหัส PIN)', hint: hasPin ? 'เปิด PIN' : 'ตั้งรหัส', onClick: () => go('security') },
+        { id: 'trash', menu26: 'menu-trash', label: 'ถังขยะและประวัติการแก้ไข', hint: trashCount ? `${trashCount} รายการ` : 'ประวัติ', onClick: () => go('trash') },
+        { id: 'backup', menu26: 'menu-backup', label: 'สำรองและกู้คืนข้อมูล', onClick: () => setSub('backup') },
+        { id: 'privacy', menu26: 'menu-privacy', label: 'นโยบายความเป็นส่วนตัว', onClick: () => setSub('privacy') },
       ],
     },
   ];
 
   return (
     <main className="screen stack" style={{ gap: 18 }}>
-      <h1 className="h1">ตั้งค่าและบัญชี</h1>
+      <h1 className="h1">เมนูและตั้งค่า</h1>
 
       {/* 1. โปรไฟล์ */}
       <section className="card stack" style={{ gap: 12 }}>
@@ -248,7 +267,28 @@ export default function Account({ go }) {
         )}
       </section>
 
-      {/* 2. Grouped Inset Menus (Clean iOS / Wise / Revolut Settings) */}
+      {/* 2. 2026 Featured 2x2 Bento Menu Grid */}
+      <section className="inset-section">
+        <div className="inset-header">
+          <span className="label-xs" style={{ fontWeight: 600 }}>ฟีเจอร์หลัก</span>
+        </div>
+        <div className="bento-menu-grid">
+          {featuredBento.map((b) => (
+            <button key={b.id} id={`menu-${b.id}`} type="button" className="bento-menu-card" onClick={b.onClick}>
+              <div className="bento-menu-top">
+                <Menu26Icon name={b.menu26} size={44} />
+                {b.hint && <span className="menu-hint-pill">{b.hint}</span>}
+              </div>
+              <div>
+                <div className="bento-menu-title">{b.title}</div>
+                <div className="bento-menu-sub">{b.sub}</div>
+              </div>
+            </button>
+          ))}
+        </div>
+      </section>
+
+      {/* 3. Grouped Glass-Jewel Menus */}
       {menuGroups.map((grp) => (
         <section key={grp.title} className="inset-section">
           <div className="inset-header">
@@ -257,9 +297,7 @@ export default function Account({ go }) {
           <div className="inset-group">
             {grp.rows.map((it) => (
               <button key={it.id} id={`menu-${it.id}`} className="inset-row" onClick={it.onClick}>
-                <span className="cat-ic" style={{ width: 34, height: 34, borderRadius: 10, background: it.color }}>
-                  <PngIcon name={it.icon} size={18} />
-                </span>
+                <Menu26Icon name={it.menu26} size={38} />
                 <span className="grow" style={{ fontWeight: 500, fontSize: 14.5 }}>{it.label}</span>
                 {it.hint && <span className="menu-hint-pill">{it.hint}</span>}
                 <PngIcon name="chevron-right" size={16} />
