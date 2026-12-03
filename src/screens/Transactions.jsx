@@ -36,7 +36,8 @@ import {
   round2,
 } from '../lib/format';
 import { CHANNELS, channelInfo, inferChannelFromWallet } from '../lib/channels';
-import { CategoryIcon, WalletLogo, EmptyVisual, Sheet, useUi, STROKE } from '../components/ui';
+import { resolveTxMerchant } from '../lib/merchants';
+import { CategoryIcon, WalletLogo, TxRealAvatar, EmptyVisual, Sheet, useUi, STROKE } from '../components/ui';
 
 export function TxRow({ tx, onClick, showDate }) {
   const { categories, wallets, settings } = useStore();
@@ -46,24 +47,37 @@ export function TxRow({ tx, onClick, showDate }) {
   const wallet = wallets.find((w) => w.id === tx.walletId);
   const toWallet = tx.toWalletId ? wallets.find((w) => w.id === tx.toWalletId) : null;
   const ch = channelInfo(tx.channel || inferChannelFromWallet(wallet));
+  const merchant = resolveTxMerchant(tx);
 
-  const titleText = isTransfer
-    ? `${wallet?.name || 'ต้นทาง'} → ${toWallet?.name || 'ปลายทาง'}`
-    : cat?.name || 'ไม่ระบุหมวด';
+  let titleText;
+  if (isTransfer) {
+    titleText = `${wallet?.name || 'ต้นทาง'} → ${toWallet?.name || 'ปลายทาง'}`;
+  } else if (merchant && tx.note) {
+    const noteLower = tx.note.toLowerCase();
+    const mNameLower = merchant.name.toLowerCase();
+    titleText = noteLower.includes(mNameLower) ? tx.note : `${merchant.name} · ${tx.note}`;
+  } else if (tx.note) {
+    titleText = tx.note;
+  } else if (merchant) {
+    titleText = merchant.name;
+  } else {
+    titleText = cat?.name || 'ไม่ระบุหมวด';
+  }
 
+  const showCatInSub = !isTransfer && (Boolean(tx.note) || Boolean(merchant)) && cat?.name;
   const detailText = [
-    !isTransfer ? ch.label : 'โอนระหว่างวอลเล็ท',
+    showCatInSub ? cat.name : null,
+    !isTransfer ? wallet?.name || ch.label : 'โอนระหว่างวอลเล็ท',
     tx.reference ? `#${tx.reference}` : null,
     tx.tags?.length ? tx.tags.map((t) => `#${t}`).join(' ') : null,
-    tx.note || null,
   ]
     .filter(Boolean)
     .join(' · ');
 
   return (
     <div className="item" style={{ gap: 10 }}>
-      <button type="button" className="row grow" style={{ textAlign: 'left', minWidth: 0, gap: 12 }} onClick={onClick}>
-        <CategoryIcon cat={cat} transfer={isTransfer} walletCode={wallet?.providerCode} />
+      <TxRealAvatar tx={tx} size={44} interactivePhoto />
+      <button type="button" className="row grow" style={{ textAlign: 'left', minWidth: 0, gap: 10 }} onClick={onClick}>
         <div className="col grow" style={{ gap: 1 }}>
           <span className="truncate" style={{ fontWeight: 500 }}>{titleText}</span>
           <span className="label-xs truncate">
@@ -76,8 +90,8 @@ export function TxRow({ tx, onClick, showDate }) {
         <button
           type="button"
           className="slip-pill"
-          aria-label="ดูสลิปเต็มจอ"
-          title="แตะดูสลิปเต็มจอ"
+          aria-label="ดูรูปจริงเต็มจอ"
+          title="แตะดูรูปจริง / สลิปเต็มจอ"
           onClick={(e) => {
             e.stopPropagation();
             openSlip({
@@ -87,7 +101,7 @@ export function TxRow({ tx, onClick, showDate }) {
           }}
         >
           <ImageIc size={15} strokeWidth={STROKE} />
-          <span>สลิป</span>
+          <span>รูปจริง</span>
         </button>
       )}
       <button type="button" onClick={onClick} className={`num-md ${tx.type}`} style={{ flexShrink: 0, textAlign: 'right' }}>
@@ -146,9 +160,12 @@ export default function Transactions({ openTx, openQuickAdd }) {
         const cat = categories.find((c) => c.id === t.categoryId);
         const toW = t.toWalletId ? activeWallets.find((x) => x.id === t.toWalletId) : null;
         const chLabel = channelInfo(ch).label;
+        const merch = resolveTxMerchant(t);
         const hit = [
           t.reference,
           t.note,
+          merch?.name,
+          merch?.code,
           cat?.name,
           w?.name,
           toW?.name,

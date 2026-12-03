@@ -2,6 +2,10 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ChevronRight,
   ImagePlus,
+  Camera,
+  Store,
+  Search,
+  Check,
   Trash2,
   Pencil,
   CalendarClock,
@@ -20,15 +24,16 @@ import { useStore } from '../lib/store';
 import { findDuplicate, walletBalance, collectAllTags, txTHB } from '../lib/calc';
 import { fmtTHB, fmtCurrency, toLocalInput, dateTimeLabel, maskLast4, round2, round4 } from '../lib/format';
 import { findProvider } from '../lib/logos';
+import { findMerchant, detectMerchantCode, merchantsForCategory, resolveTxMerchant } from '../lib/merchants';
 import { CHANNELS, channelInfo, inferChannelFromWallet } from '../lib/channels';
 import { parseBankNotification } from '../lib/bankParser';
 import { haptic } from '../lib/telegram';
-import { Sheet, WalletLogo, CategoryIcon, useUi, STROKE, Icon } from './ui';
+import { Sheet, WalletLogo, MerchantLogo, CategoryIcon, TxRealAvatar, useUi, STROKE, Icon } from './ui';
 import { CategoryGrid, WalletSelect, ProviderPicker, IconPicker, ColorPicker } from './pickers';
 
 const MAX_SLIP = 5 * 1024 * 1024;
 
-/* ======================= Add / edit transaction (Expense / Income / Transfer + USDT + Tags) ======================= */
+/* ======================= Add / edit transaction (Expense / Income / Transfer + USDT + Tags + Real Photo & Official Brand) ======================= */
 export function TxForm({ initial, defaultType, onClose, onAddWallet }) {
   const { activeWallets, categories, activeTx, settings, usdtRate, refreshRate, saveUsdtRate, saveTransaction, getSlipUrl } = useStore();
   const { confirm, toast, openSlip } = useUi();
@@ -54,6 +59,8 @@ export function TxForm({ initial, defaultType, onClose, onAddWallet }) {
   const [fee, setFee] = useState(isEdit && initial?.fee ? String(initial.fee) : '');
 
   const [categoryId, setCategoryId] = useState(initial?.categoryId && initial.categoryId !== 'transfer' ? initial.categoryId : null);
+  const [merchantCode, setMerchantCode] = useState(initial?.merchantCode || '');
+  const [merchantSheet, setMerchantSheet] = useState(false);
   const [channel, setChannel] = useState(initial?.channel || inferChannelFromWallet(defaultWallet));
   const [date, setDate] = useState(toLocalInput(initial?.date || new Date()));
   const [reference, setReference] = useState(initial?.reference || '');
@@ -68,8 +75,20 @@ export function TxForm({ initial, defaultType, onClose, onAddWallet }) {
   const [saving, setSaving] = useState(false);
   const [fetchingRate, setFetchingRate] = useState(false);
   const fileRef = useRef();
+  const camRef = useRef();
 
   const knownTags = useMemo(() => collectAllTags(activeTx), [activeTx]);
+
+  // Effective official merchant: explicit selection ('__NONE__' disables auto), else strict unambiguous match from note/tags
+  const autoDetectedMerchant = useMemo(() => {
+    if (merchantCode) return null;
+    return detectMerchantCode([note, ...tags, reference].filter(Boolean).join(' '));
+  }, [merchantCode, note, tags, reference]);
+
+  const effectiveMerchantCode =
+    merchantCode === '__NONE__' ? null : merchantCode || autoDetectedMerchant || null;
+  const activeMerchantObj = effectiveMerchantCode ? findMerchant(effectiveMerchantCode) : null;
+  const quickMerchants = useMemo(() => merchantsForCategory(categoryId).slice(0, 14), [categoryId]);
 
   useEffect(() => {
     let url;
@@ -147,7 +166,7 @@ export function TxForm({ initial, defaultType, onClose, onAddWallet }) {
     const f = e.target.files?.[0];
     e.target.value = '';
     if (!f) return;
-    if (!['image/jpeg', 'image/png'].includes(f.type)) return toast('รองรับเฉพาะไฟล์ JPG หรือ PNG');
+    if (!['image/jpeg', 'image/png', 'image/webp'].includes(f.type)) return toast('รองรับเฉพาะไฟล์ JPG, PNG หรือ WEBP');
     if (f.size > MAX_SLIP) return toast('ไฟล์ต้องมีขนาดไม่เกิน 5MB');
     setSlipFile(f);
     setSlipPreview(URL.createObjectURL(f));
@@ -171,6 +190,7 @@ export function TxForm({ initial, defaultType, onClose, onAddWallet }) {
       setFxRate('1');
     }
     setCategoryId(p.categoryId);
+    if (p.merchantCode) setMerchantCode(p.merchantCode);
     setNote(p.note);
     const matchW = activeWallets.find((w) => w.providerCode === p.providerCode);
     if (matchW) {
@@ -211,6 +231,7 @@ export function TxForm({ initial, defaultType, onClose, onAddWallet }) {
           : null,
       fee: type === 'transfer' ? feeNum : 0,
       channel,
+      merchantCode: type === 'transfer' ? null : merchantCode === '__NONE__' ? '__NONE__' : effectiveMerchantCode,
       date: new Date(date).toISOString(),
       reference: reference.trim(),
       note: note.trim(),
@@ -417,6 +438,89 @@ export function TxForm({ initial, defaultType, onClose, onAddWallet }) {
               <CategoryGrid type={type} value={categoryId} onPick={(c) => setCategoryId(c.id)} />
             </div>
 
+            {/* Official Merchant / Brand Logo Quick Selector ("ใช้ภาพของจริงของรายการนั้น ห้ามใช้ภาพมั่ว") */}
+            <div className="field">
+              <div className="between">
+                <span className="label">
+                  <Store size={14} strokeWidth={STROKE} style={{ verticalAlign: -2 }} /> ร้านค้า / แบรนด์จริง (ไม่บังคับ)
+                </span>
+                <div className="row" style={{ gap: 8 }}>
+                  {activeMerchantObj && (
+                    <button
+                      type="button"
+                      className="label-xs"
+                      style={{ color: '#ff8a95' }}
+                      onClick={() => setMerchantCode('__NONE__')}
+                    >
+                      ไม่ใช้โลโก้ร้าน
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    id="btn-pick-merchant"
+                    className="link"
+                    style={{ minHeight: 32 }}
+                    onClick={() => setMerchantSheet(true)}
+                  >
+                    ดูทั้งหมด
+                  </button>
+                </div>
+              </div>
+
+              {activeMerchantObj && (
+                <div
+                  className="between"
+                  style={{
+                    padding: '8px 11px',
+                    borderRadius: 13,
+                    background: 'rgba(228, 201, 139, 0.1)',
+                    border: '1px solid var(--line)',
+                  }}
+                >
+                  <div className="row" style={{ gap: 9, minWidth: 0 }}>
+                    <MerchantLogo code={activeMerchantObj.code} size={30} rounded={8} />
+                    <div className="col" style={{ gap: 0, minWidth: 0 }}>
+                      <span className="truncate" style={{ fontWeight: 600, fontSize: 14 }}>
+                        {activeMerchantObj.name}
+                      </span>
+                      <span className="label-xs" style={{ fontSize: 11.5 }}>
+                        {merchantCode ? 'เลือกโลโก้ทางการของร้านนี้แล้ว' : 'ตรวจพบโลโก้ทางการจากชื่อรายการอัตโนมัติ'}
+                      </span>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    className="icon-btn plain"
+                    style={{ width: 32, height: 32 }}
+                    onClick={() => setMerchantCode('__NONE__')}
+                    aria-label="ล้างโลโก้ร้านค้า"
+                  >
+                    <X size={16} strokeWidth={STROKE} />
+                  </button>
+                </div>
+              )}
+
+              <div className="merchant-strip" role="region" aria-label="เลือกร้านค้าหรือแบรนด์ของจริง">
+                {quickMerchants.map((m) => {
+                  const isOn = effectiveMerchantCode === m.code;
+                  return (
+                    <button
+                      key={m.code}
+                      type="button"
+                      className={`m-chip ${isOn ? 'on' : ''}`}
+                      onClick={() => {
+                        setMerchantCode(isOn ? '__NONE__' : m.code);
+                        if (!isOn && !note.trim()) setNote(m.name);
+                      }}
+                    >
+                      <MerchantLogo code={m.code} size={24} rounded={7} />
+                      <span>{m.name}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
             <div className="field">
               <span className="label">ช่องทางชำระเงิน</span>
               <div className="channel-grid" role="radiogroup" aria-label="ช่องทาง">
@@ -450,6 +554,79 @@ export function TxForm({ initial, defaultType, onClose, onAddWallet }) {
             </div>
           </>
         )}
+
+        <div className="field">
+          <label className="label" htmlFor="tx-note"><StickyNote size={14} strokeWidth={STROKE} style={{ verticalAlign: -2 }} /> ชื่อรายการ / โน้ต (แสดงบนหน้ารายการ)</label>
+          <textarea
+            id="tx-note"
+            rows={2}
+            placeholder="เช่น กาแฟ Café Amazon, ค่าไฟ PEA, ข้าวมันไก่, ยิงแอด Meta"
+            value={note}
+            onChange={(e) => {
+              const v = e.target.value;
+              setNote(v);
+              if (merchantCode === '__NONE__' && !v.trim()) setMerchantCode('');
+            }}
+          />
+        </div>
+
+        {/* Real Item Photo / Slip Attachment — becomes #1 real thumbnail on TxRow! */}
+        <div className="field">
+          <div className="between">
+            <span className="label">รูปจริงของรายการ / รูปสลิป (แสดงเป็นภาพประจำรายการทันที)</span>
+          </div>
+          <input ref={fileRef} type="file" accept="image/jpeg,image/png,image/webp" hidden onChange={onFile} />
+          <input ref={camRef} type="file" accept="image/jpeg,image/png,image/webp" capture="environment" hidden onChange={onFile} />
+          {slipPreview ? (
+            <div className="stack" style={{ gap: 8 }}>
+              <div style={{ position: 'relative' }}>
+                <img
+                  className="slip-prev"
+                  src={slipPreview}
+                  alt="รูปจริงของรายการ"
+                  style={{ cursor: 'zoom-in' }}
+                  onClick={() => openSlip({ src: slipPreview, caption: 'รูปจริงของรายการ / สลิป' })}
+                />
+                <button
+                  type="button"
+                  className="slip-pill"
+                  style={{ position: 'absolute', right: 8, bottom: 8, background: 'rgba(7,8,12,0.82)' }}
+                  onClick={() => openSlip({ src: slipPreview, caption: 'รูปจริงของรายการ / สลิป' })}
+                >
+                  <Maximize2 size={14} strokeWidth={STROKE} /> ขยายเต็มจอ
+                </button>
+              </div>
+              <div className="row">
+                <button type="button" className="btn-ghost grow" onClick={() => camRef.current.click()}><Camera size={17} strokeWidth={STROKE} /> ถ่ายใหม่</button>
+                <button type="button" className="btn-ghost grow" onClick={() => fileRef.current.click()}><ImagePlus size={17} strokeWidth={STROKE} /> เลือกรูป</button>
+                <button type="button" className="btn-ghost" style={{ color: '#ff8a95', borderColor: 'rgba(255,92,108,.35)', background: 'rgba(255,92,108,.06)' }} onClick={() => { setSlipFile(null); setSlipPreview(null); }}>
+                  <Trash2 size={17} strokeWidth={STROKE} />
+                </button>
+              </div>
+            </div>
+          ) : (
+            <div className="row" style={{ gap: 8 }}>
+              <button
+                id="tx-camera"
+                type="button"
+                className="btn-ghost grow"
+                style={{ minHeight: 50 }}
+                onClick={() => camRef.current.click()}
+              >
+                <Camera size={19} strokeWidth={STROKE} /> ถ่ายรูปของจริง
+              </button>
+              <button
+                id="tx-slip"
+                type="button"
+                className="btn-ghost grow"
+                style={{ minHeight: 50 }}
+                onClick={() => fileRef.current.click()}
+              >
+                <ImagePlus size={19} strokeWidth={STROKE} /> แนบรูป / สลิป
+              </button>
+            </div>
+          )}
+        </div>
 
         <div className="field">
           <label className="label" htmlFor="tx-date"><CalendarClock size={14} strokeWidth={STROKE} style={{ verticalAlign: -2 }} /> วันที่-เวลา</label>
@@ -505,48 +682,6 @@ export function TxForm({ initial, defaultType, onClose, onAddWallet }) {
           <input id="tx-ref" placeholder="เช่น 202611250001 หรือรหัสอ้างอิง" value={reference} onChange={(e) => setReference(e.target.value)} />
         </div>
 
-        <div className="field">
-          <label className="label" htmlFor="tx-note"><StickyNote size={14} strokeWidth={STROKE} style={{ verticalAlign: -2 }} /> โน้ต / รายละเอียด (ไม่บังคับ)</label>
-          <textarea id="tx-note" rows={2} placeholder="รายละเอียดเพิ่มเติม" value={note} onChange={(e) => setNote(e.target.value)} />
-        </div>
-
-        <div className="field">
-          <span className="label">แนบสลิป (JPG/PNG ไม่เกิน 5MB)</span>
-          <input ref={fileRef} type="file" accept="image/jpeg,image/png" hidden onChange={onFile} />
-          {slipPreview ? (
-            <div className="stack" style={{ gap: 8 }}>
-              <div style={{ position: 'relative' }}>
-                <img
-                  className="slip-prev"
-                  src={slipPreview}
-                  alt="ตัวอย่างสลิป"
-                  style={{ cursor: 'zoom-in' }}
-                  onClick={() => openSlip({ src: slipPreview, caption: 'ตัวอย่างสลิปก่อนบันทึก' })}
-                />
-                <button
-                  type="button"
-                  className="slip-pill"
-                  style={{ position: 'absolute', right: 8, bottom: 8, background: 'rgba(7,8,12,0.82)' }}
-                  onClick={() => openSlip({ src: slipPreview, caption: 'ตัวอย่างสลิปก่อนบันทึก' })}
-                >
-                  <Maximize2 size={14} strokeWidth={STROKE} /> ขยายเต็มจอ
-                </button>
-              </div>
-              <div className="row">
-                <button type="button" className="btn-ghost grow" onClick={() => fileRef.current.click()}><ImagePlus size={18} strokeWidth={STROKE} /> เปลี่ยนรูป</button>
-                <button type="button" className="btn-ghost grow" style={{ color: '#ff8a95', borderColor: 'rgba(255,92,108,.35)', background: 'rgba(255,92,108,.06)' }} onClick={() => { setSlipFile(null); setSlipPreview(null); }}>
-                  <Trash2 size={18} strokeWidth={STROKE} /> เอาออก
-                </button>
-              </div>
-            </div>
-          ) : (
-            <button id="tx-slip" type="button" className="empty" style={{ padding: 18, width: '100%' }} onClick={() => fileRef.current.click()}>
-              <ImagePlus size={22} strokeWidth={STROKE} className="gold" />
-              แตะเพื่อเลือกรูปสลิป (แสดงตัวอย่างก่อนบันทึก)
-            </button>
-          )}
-        </div>
-
         <button id="tx-save" className="btn-gold" disabled={!valid || saving} onClick={save}>
           {saving ? 'กำลังบันทึก…' : 'บันทึกรายการ'}
         </button>
@@ -585,6 +720,69 @@ export function TxForm({ initial, defaultType, onClose, onAddWallet }) {
           }}
         />
       )}
+
+      {merchantSheet && (
+        <MerchantPickerSheet
+          categoryId={categoryId}
+          value={effectiveMerchantCode}
+          onClose={() => setMerchantSheet(false)}
+          onSelect={(m) => {
+            if (!m) {
+              setMerchantCode('__NONE__');
+            } else {
+              setMerchantCode(m.code);
+              if (!note.trim()) setNote(m.name);
+            }
+            setMerchantSheet(false);
+          }}
+        />
+      )}
+    </Sheet>
+  );
+}
+
+function MerchantPickerSheet({ categoryId, value, onClose, onSelect }) {
+  const [q, setQ] = useState('');
+  const list = useMemo(() => {
+    const all = merchantsForCategory(categoryId);
+    const s = q.trim().toLowerCase();
+    if (!s) return all;
+    return all.filter((m) => m.name.toLowerCase().includes(s) || m.code.toLowerCase().includes(s));
+  }, [categoryId, q]);
+
+  return (
+    <Sheet title="เลือกร้านค้า / แบรนด์ของจริง" onClose={onClose}>
+      <div className="stack">
+        <div style={{ position: 'relative' }}>
+          <Search size={18} strokeWidth={STROKE} style={{ position: 'absolute', left: 14, top: 15, color: 'var(--text-3)' }} />
+          <input
+            placeholder="ค้นหา เช่น 7-Eleven, Grab, PEA, Shopee, Meta..."
+            value={q}
+            onChange={(e) => setQ(e.target.value)}
+            style={{ paddingLeft: 42 }}
+          />
+        </div>
+        <div className="list">
+          <button type="button" className="item" onClick={() => onSelect(null)}>
+            <span className="logo-fallback" style={{ width: 38, height: 38 }}>—</span>
+            <div className="col grow" style={{ gap: 0 }}>
+              <span>ไม่ระบุแบรนด์ร้านค้า</span>
+              <span className="label-xs">ใช้รูปสลิป/รูปถ่ายจริง หรือโลโก้บัญชีธนาคารแทน</span>
+            </div>
+            {!value && <Check size={20} strokeWidth={STROKE} className="gold" />}
+          </button>
+          {list.map((m) => (
+            <button key={m.code} type="button" className="item" onClick={() => onSelect(m)}>
+              <MerchantLogo code={m.code} size={38} rounded={10} />
+              <div className="col grow" style={{ gap: 0 }}>
+                <span style={{ fontWeight: 500 }}>{m.name}</span>
+                <span className="label-xs num">{m.code}</span>
+              </div>
+              {value === m.code && <Check size={20} strokeWidth={STROKE} className="gold" />}
+            </button>
+          ))}
+        </div>
+      </div>
     </Sheet>
   );
 }
@@ -602,6 +800,7 @@ export function TxDetail({ tx, onClose, onEdit }) {
   const wallet = wallets.find((w) => w.id === tx.walletId);
   const toWallet = tx.toWalletId ? wallets.find((w) => w.id === tx.toWalletId) : null;
   const ch = channelInfo(tx.channel || inferChannelFromWallet(wallet));
+  const merchant = resolveTxMerchant(tx);
 
   useEffect(() => {
     let url;
@@ -624,16 +823,18 @@ export function TxDetail({ tx, onClose, onEdit }) {
     onClose();
   };
 
-  const caption = `${isTransfer ? 'โอนเงิน' : cat?.name || ''} · ${fmtCurrency(tx.amount, tx.currency)}${tx.reference ? ` · #${tx.reference}` : ''}`;
+  const caption = `${isTransfer ? 'โอนเงิน' : tx.note || merchant?.name || cat?.name || ''} · ${fmtCurrency(tx.amount, tx.currency)}${tx.reference ? ` · #${tx.reference}` : ''}`;
   const actionLabel = { create: 'สร้างรายการ', update: 'แก้ไขข้อมูล', delete: 'ย้ายไปถังขยะ', restore: 'กู้คืนรายการ' };
 
   return (
     <Sheet title="รายละเอียดรายการ" onClose={onClose}>
       <div className="stack">
         <div className="col" style={{ alignItems: 'center', gap: 8, padding: '6px 0 4px' }}>
-          <CategoryIcon cat={cat} transfer={isTransfer} size={56} />
+          <TxRealAvatar tx={tx} size={58} interactivePhoto />
           <span className="label">
-            {isTransfer ? 'โอนระหว่างวอลเล็ท' : `${tx.type === 'income' ? 'รายรับ' : 'รายจ่าย'} · ${cat?.name}`}
+            {isTransfer
+              ? 'โอนระหว่างวอลเล็ท'
+              : `${tx.type === 'income' ? 'รายรับ' : 'รายจ่าย'} · ${merchant ? `${merchant.name} · ` : ''}${cat?.name || ''}`}
           </span>
           <span className={`num-xl ${tx.type}`}>{fmtCurrency(tx.amount, tx.currency)}</span>
           {tx.currency === 'USDT' && (
@@ -653,6 +854,14 @@ export function TxDetail({ tx, onClose, onEdit }) {
             </>
           ) : (
             <>
+              {merchant && (
+                <Row label="ร้านค้า / แบรนด์">
+                  <span className="row" style={{ gap: 8 }}>
+                    <MerchantLogo code={merchant.code} size={24} rounded={6} />
+                    <span>{merchant.name}</span>
+                  </span>
+                </Row>
+              )}
               <Row label="ช่องทาง"><span className="ch-tag">{ch.label}</span></Row>
               <Row label="บัญชี / วอลเล็ท">
                 <span className="row" style={{ gap: 8 }}>
@@ -680,12 +889,12 @@ export function TxDetail({ tx, onClose, onEdit }) {
         {slip && (
           <div className="field">
             <div className="between">
-              <span className="label">สลิปแนบ (ส่วนตัว)</span>
+              <span className="label">รูปจริงของรายการ / สลิปแนบ (ส่วนตัว)</span>
               <button type="button" id="btn-expand-slip" className="slip-pill" onClick={() => openSlip({ src: slip, caption })}>
-                <Maximize2 size={14} strokeWidth={STROKE} /> ดูสลิปเต็มจอ
+                <Maximize2 size={14} strokeWidth={STROKE} /> ดูรูปเต็มจอ
               </button>
             </div>
-            <img className="slip-prev" src={slip} alt="สลิปที่แนบ" style={{ cursor: 'zoom-in' }} onClick={() => openSlip({ src: slip, caption })} />
+            <img className="slip-prev" src={slip} alt="รูปจริงของรายการ" style={{ cursor: 'zoom-in' }} onClick={() => openSlip({ src: slip, caption })} />
           </div>
         )}
 

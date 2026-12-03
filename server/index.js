@@ -167,6 +167,13 @@ function detectImageMime(buf) {
   ) {
     return 'image/png';
   }
+  if (
+    buf.length >= 12 &&
+    buf[0] === 0x52 && buf[1] === 0x49 && buf[2] === 0x46 && buf[3] === 0x46 &&
+    buf[8] === 0x57 && buf[9] === 0x45 && buf[10] === 0x42 && buf[11] === 0x50
+  ) {
+    return 'image/webp';
+  }
   return null;
 }
 
@@ -363,10 +370,10 @@ async function handleApi(req, res, url) {
     if (imgBuf.length > MAX_SLIP_BYTES) return sendJson(res, 413, { error: 'ไฟล์สลิปต้องมีขนาดไม่เกิน 5MB' });
 
     const mime = detectImageMime(imgBuf);
-    if (!mime) return sendJson(res, 400, { error: 'รองรับเฉพาะไฟล์รูปภาพ JPG หรือ PNG เท่านั้น' });
+    if (!mime) return sendJson(res, 400, { error: 'รองรับเฉพาะไฟล์รูปภาพ JPG, PNG หรือ WEBP เท่านั้น' });
 
     const slipId = uid();
-    const ext = mime === 'image/png' ? 'png' : 'jpg';
+    const ext = mime === 'image/png' ? 'png' : mime === 'image/webp' ? 'webp' : 'jpg';
     const { safe, dir } = safeUserDir(user.id);
     const filename = `${slipId}.${ext}`;
     fs.writeFileSync(path.join(dir, filename), imgBuf, { mode: 0o600 });
@@ -445,6 +452,7 @@ async function handleApi(req, res, url) {
     const now = new Date().toISOString();
     const prev = db.prepare('SELECT * FROM transactions WHERE user_id = ? AND id = ?').get(user.id, id);
     const channel = ['BANK', 'TRUEMONEY', 'USDT', 'CASH'].includes(body.channel) ? body.channel : currency === 'USDT' ? 'USDT' : 'CASH';
+    const merchantCode = body.merchantCode ? String(body.merchantCode).replace(/[^A-Za-z0-9_-]/g, '').slice(0, 32) : null;
     const txDate = body.date ? new Date(body.date).toISOString() : now;
     const reference = String(body.reference || '').trim().slice(0, 160);
     const note = String(body.note || '').trim().slice(0, 500);
@@ -458,8 +466,8 @@ async function handleApi(req, res, url) {
       `INSERT INTO transactions (
          user_id, id, type, amount, currency, fx_rate, amount_thb,
          category_id, wallet_id, to_wallet_id, to_amount, fee,
-         channel, tx_date, reference, note, slip_id, tags_json, deleted_at, created_at, updated_at
-       ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL, ?, ?)
+         channel, merchant_code, tx_date, reference, note, slip_id, tags_json, deleted_at, created_at, updated_at
+       ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL, ?, ?)
        ON CONFLICT(user_id, id) DO UPDATE SET
          type = excluded.type,
          amount = excluded.amount,
@@ -472,6 +480,7 @@ async function handleApi(req, res, url) {
          to_amount = excluded.to_amount,
          fee = excluded.fee,
          channel = excluded.channel,
+         merchant_code = excluded.merchant_code,
          tx_date = excluded.tx_date,
          reference = excluded.reference,
          note = excluded.note,
@@ -493,6 +502,7 @@ async function handleApi(req, res, url) {
       toAmount,
       fee,
       channel,
+      merchantCode,
       txDate,
       reference,
       note,
@@ -693,8 +703,8 @@ async function handleApi(req, res, url) {
       `INSERT INTO transactions (
          user_id, id, type, amount, currency, fx_rate, amount_thb,
          category_id, wallet_id, to_wallet_id, to_amount, fee,
-         channel, tx_date, reference, note, slip_id, tags_json, deleted_at, created_at, updated_at
-       ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?, ?, ?, NULL, ?, NULL, ?, ?)`,
+         channel, merchant_code, tx_date, reference, note, slip_id, tags_json, deleted_at, created_at, updated_at
+       ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?, ?, ?, ?, NULL, ?, NULL, ?, ?)`,
     ).run(
       user.id,
       txId,
@@ -708,6 +718,7 @@ async function handleApi(req, res, url) {
       rule.to_wallet_id || null,
       rule.type === 'transfer' ? rule.amount : null,
       rule.channel || 'CASH',
+      rule.merchant_code || null,
       now,
       rule.reference || '',
       rule.note ? `[รายการประจำ] ${rule.note}` : '[รายการประจำ]',
@@ -731,18 +742,19 @@ async function handleApi(req, res, url) {
     const nextRun = /^\d{4}-\d{2}-\d{2}$/.test(body.nextRunDate || '')
       ? body.nextRunDate
       : new Date().toISOString().slice(0, 10);
+    const recMerchant = body.merchantCode ? String(body.merchantCode).replace(/[^A-Za-z0-9_-]/g, '').slice(0, 32) : null;
     const now = new Date().toISOString();
     const prev = db.prepare('SELECT created_at FROM recurring_rules WHERE user_id = ? AND id = ?').get(user.id, id);
 
     db.prepare(
       `INSERT INTO recurring_rules (
          user_id, id, type, amount, currency, fx_rate, category_id, wallet_id, to_wallet_id,
-         channel, frequency, next_run_date, reference, note, tags_json, active, deleted_at, created_at, updated_at
-       ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL, ?, ?)
+         channel, merchant_code, frequency, next_run_date, reference, note, tags_json, active, deleted_at, created_at, updated_at
+       ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL, ?, ?)
        ON CONFLICT(user_id, id) DO UPDATE SET
          type = excluded.type, amount = excluded.amount, currency = excluded.currency, fx_rate = excluded.fx_rate,
          category_id = excluded.category_id, wallet_id = excluded.wallet_id, to_wallet_id = excluded.to_wallet_id,
-         channel = excluded.channel, frequency = excluded.frequency, next_run_date = excluded.next_run_date,
+         channel = excluded.channel, merchant_code = excluded.merchant_code, frequency = excluded.frequency, next_run_date = excluded.next_run_date,
          reference = excluded.reference, note = excluded.note, tags_json = excluded.tags_json,
          active = excluded.active, deleted_at = NULL, updated_at = excluded.updated_at`,
     ).run(
@@ -756,6 +768,7 @@ async function handleApi(req, res, url) {
       String(body.walletId || 'w-cash-default'),
       type === 'transfer' ? String(body.toWalletId || '') : null,
       String(body.channel || 'CASH'),
+      recMerchant,
       freq,
       nextRun,
       String(body.reference || '').slice(0, 160),

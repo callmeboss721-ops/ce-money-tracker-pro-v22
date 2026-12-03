@@ -34,7 +34,7 @@ const TABLES = [
     cols: [
       'user_id', 'id', 'type', 'amount', 'currency', 'fx_rate', 'amount_thb',
       'category_id', 'wallet_id', 'to_wallet_id', 'to_amount', 'fee',
-      'channel', 'tx_date', 'reference', 'note', 'slip_id', 'tags_json',
+      'channel', 'merchant_code', 'tx_date', 'reference', 'note', 'slip_id', 'tags_json',
       'deleted_at', 'created_at', 'updated_at',
     ],
     pk: ['user_id', 'id'],
@@ -53,7 +53,7 @@ const TABLES = [
     name: 'recurring_rules',
     cols: [
       'user_id', 'id', 'type', 'amount', 'currency', 'fx_rate', 'category_id',
-      'wallet_id', 'to_wallet_id', 'channel', 'frequency', 'next_run_date',
+      'wallet_id', 'to_wallet_id', 'channel', 'merchant_code', 'frequency', 'next_run_date',
       'reference', 'note', 'tags_json', 'active', 'deleted_at', 'created_at', 'updated_at',
     ],
     pk: ['user_id', 'id'],

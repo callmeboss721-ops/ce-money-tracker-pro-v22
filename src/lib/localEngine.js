@@ -187,6 +187,7 @@ function runDueRecurringLocal(st) {
         toAmount: r.type === 'transfer' ? r.amount : null,
         fee: 0,
         channel: r.channel || 'CASH',
+        merchantCode: r.merchantCode || null,
         date: txIso,
         reference: r.reference || '',
         note: r.note ? `[รายการประจำ] ${r.note}` : '[รายการประจำ]',

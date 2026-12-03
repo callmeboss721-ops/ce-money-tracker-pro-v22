@@ -681,18 +681,13 @@ body::after {
   border-radius: inherit;
   z-index: 0;
 }
-.hero-caustics img.caustics-bg {
+.hero-caustics::before {
+  content: '';
   position: absolute;
-  right: -10%;
-  top: -18%;
-  width: 96%;
-  height: 132%;
-  object-fit: cover;
-  opacity: 0.48;
-  mix-blend-mode: screen;
-  filter: saturate(0.95) contrast(1.08);
-  -webkit-mask-image: radial-gradient(95% 90% at 78% 36%, #000 22%, rgba(0, 0, 0, 0.55) 58%, transparent 92%);
-  mask-image: radial-gradient(95% 90% at 78% 36%, #000 22%, rgba(0, 0, 0, 0.55) 58%, transparent 92%);
+  inset: 0;
+  background:
+    radial-gradient(110% 85% at 88% -5%, rgba(244, 228, 189, 0.16) 0%, rgba(228, 201, 139, 0.04) 45%, transparent 72%),
+    radial-gradient(80% 60% at 10% 100%, rgba(255, 255, 255, 0.03) 0%, transparent 65%);
 }
 .hero-caustics img.spec-rim {
   position: absolute;
@@ -799,7 +794,7 @@ body::after {
   opacity: 0.58;
 }
 
-/* ---------- Bespoke 2026 3D Smoked-Glass Empty & Vault Sculptures ---------- */
+/* ---------- Minimalist Vector Empty State ---------- */
 .empty-3d {
   display: flex;
   flex-direction: column;
@@ -809,19 +804,126 @@ body::after {
   gap: 8px;
   padding: 20px 16px 22px;
   border-radius: 18px;
-  background: radial-gradient(80% 70% at 50% 25%, rgba(228, 201, 139, 0.06), rgba(255, 255, 255, 0.015));
+  background: radial-gradient(80% 70% at 50% 25%, rgba(228, 201, 139, 0.05), rgba(255, 255, 255, 0.015));
   border: 1px solid var(--line-2);
 }
-.empty-3d img.sculpture {
-  width: 112px;
-  height: 112px;
-  object-fit: contain;
-  filter: drop-shadow(0 14px 24px rgba(0, 0, 0, 0.65));
-  animation: ceFloatSlow 5.6s ease-in-out infinite;
+.empty-vec-ic {
+  width: 46px;
+  height: 46px;
+  border-radius: 15px;
+  display: grid;
+  place-items: center;
+  color: var(--gold);
+  background: rgba(228, 201, 139, 0.09);
+  border: 1px solid var(--line);
 }
-.empty-3d.compact img.sculpture {
-  width: 84px;
-  height: 84px;
+
+/* ---------- Real Transaction Visuals (Real Item Photo / Official Merchant Logo / Dual Transfer) ---------- */
+.tx-real-wrap {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+.tx-real-photo {
+  object-fit: cover;
+  display: block;
+  background: #141720;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45), inset 0 0 0 1px rgba(255, 255, 255, 0.22);
+}
+.merchant-box {
+  display: inline-grid;
+  place-items: center;
+  overflow: hidden;
+  background: #ffffff;
+  flex-shrink: 0;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.38), inset 0 0 0 1px rgba(255, 255, 255, 0.18);
+}
+.merchant-box img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.merchant-box.pad-mark img {
+  width: 78%;
+  height: 78%;
+  object-fit: contain;
+}
+.mini-cat-dot {
+  position: absolute;
+  right: -3px;
+  bottom: -3px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  color: #fff;
+  box-shadow: 0 0 0 2px var(--bg);
+}
+.tx-transfer-pair {
+  position: relative;
+  display: inline-block;
+  flex-shrink: 0;
+}
+.tx-transfer-pair .from-w {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 1;
+}
+.tx-transfer-pair .to-w {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  z-index: 2;
+  border-radius: 50%;
+  box-shadow: 0 0 0 2px var(--bg);
+}
+.tx-transfer-pair .arr-w {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 3;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--gold);
+  color: #141109;
+  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.55);
+}
+
+/* ---------- 1-Tap Official Merchant Quick Strip ---------- */
+.merchant-strip {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  margin: 0 -4px;
+  padding: 2px 4px 4px;
+}
+.merchant-strip::-webkit-scrollbar { display: none; }
+.m-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 38px;
+  padding: 4px 11px 4px 6px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid var(--line-2);
+  font-size: 13px;
+  color: var(--text-2);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.m-chip.on {
+  background: rgba(228, 201, 139, 0.14);
+  border-color: var(--gold);
+  color: var(--text);
+  font-weight: 600;
 }
 
 /* ---------- Framer Motion-Grade Micro-Physics & Staggered Reveal ---------- */

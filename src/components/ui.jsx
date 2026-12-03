@@ -1,7 +1,23 @@
 import { createContext, useCallback, useContext, useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { X, ChevronLeft, Landmark, Smartphone, Bitcoin, Wallet, Repeat, ZoomIn, ZoomOut, Download } from 'lucide-react';
+import {
+  X,
+  ChevronLeft,
+  Landmark,
+  Smartphone,
+  Bitcoin,
+  Wallet,
+  Repeat,
+  ZoomIn,
+  ZoomOut,
+  Download,
+  Receipt,
+  Target,
+  ShieldCheck,
+  ArrowRight,
+} from 'lucide-react';
 import { logoUrl, ceBrandUrl, findProvider } from '../lib/logos';
+import { findMerchant, resolveTxMerchant } from '../lib/merchants';
 import { uiAssetUrl, UI_ASSETS } from '../lib/uiAssets';
 import { fmtCurrency, fmtTHB, maskLast4, HIDDEN } from '../lib/format';
 import { ICON_MAP } from '../lib/iconSet';
@@ -59,32 +75,26 @@ export function BrandMark({ size = 44, rounded = 14 }) {
   );
 }
 
-/** 2026 Tesla × Mercury volumetric caustics & specular rim beam for Hero card. */
+/** Pure vector & CSS optical specular rim beam for Hero card (zero synthetic raster filler). */
 export function HeroCaustics() {
-  const caustics = uiAssetUrl(UI_ASSETS.heroCaustics);
   const spec = uiAssetUrl(UI_ASSETS.specularArc);
-  if (!caustics && !spec) return null;
   return (
     <div className="hero-caustics" aria-hidden="true">
-      {caustics && <img className="caustics-bg" src={caustics} alt="" />}
       {spec && <img className="spec-rim" src={spec} alt="" />}
     </div>
   );
 }
 
-/** Bespoke 2026 3D Smoked-Glass & Brushed-Titanium sculpture empty/vault illustration. */
+/** Honest minimalist vector empty state — zero fake/random decorative photos ("ห้ามใช้ภาพมั่ว"). */
 export function EmptyVisual({ kind = 'ledger', title, subtitle, compact = false, children }) {
-  const map = {
-    ledger: UI_ASSETS.emptyLedger,
-    budget: UI_ASSETS.budgetRing,
-    shield: UI_ASSETS.vaultShield,
-  };
-  const src = uiAssetUrl(map[kind] || UI_ASSETS.emptyLedger);
+  const IconCmp = kind === 'budget' ? Target : kind === 'shield' ? ShieldCheck : Receipt;
   return (
     <div className={`empty-3d ${compact ? 'compact' : ''}`}>
-      {src && <img className="sculpture" src={src} alt="" />}
+      <span className="empty-vec-ic" aria-hidden="true">
+        <IconCmp size={compact ? 22 : 26} strokeWidth={1.65} />
+      </span>
       {title && <span style={{ fontWeight: 500, fontSize: 15, color: 'var(--text)' }}>{title}</span>}
-      {subtitle && <span className="label-xs" style={{ maxWidth: 260, lineHeight: 1.45 }}>{subtitle}</span>}
+      {subtitle && <span className="label-xs" style={{ maxWidth: 270, lineHeight: 1.45 }}>{subtitle}</span>}
       {children}
     </div>
   );
@@ -187,6 +197,28 @@ export function WalletLogo({ code, mini = false, size }) {
   return mini ? <span className="mini-logo">{inner}</span> : inner;
 }
 
+/** 100% Genuine Official Merchant / Brand Logo (`public/assets/logos/merchants/*` or provider). */
+export function MerchantLogo({ code, size = 42, rounded = 12 }) {
+  const m = findMerchant(code);
+  const [failed, setFailed] = useState(false);
+  useEffect(() => setFailed(false), [code]);
+  if (!m?.url || failed) return null;
+  const padBg = PAD_MARK_BG[m.code];
+  return (
+    <span
+      className={`merchant-box ${padBg ? 'pad-mark' : ''}`}
+      style={{
+        width: size,
+        height: size,
+        borderRadius: rounded,
+        ...(padBg ? { background: padBg } : null),
+      }}
+    >
+      <img src={m.url} alt={m.name} loading="lazy" onError={() => setFailed(true)} />
+    </span>
+  );
+}
+
 export function CategoryIcon({ cat, transfer, walletCode, size = 40 }) {
   const style = { width: size, height: size, background: transfer ? undefined : cat?.color || '#7A8497' };
   return (
@@ -195,6 +227,152 @@ export function CategoryIcon({ cat, transfer, walletCode, size = 40 }) {
       {walletCode && <WalletLogo code={walletCode} mini />}
     </span>
   );
+}
+
+// Persistent session cache for real transaction photos/slips so scrolling never flickers
+const slipThumbCache = new Map();
+
+export function invalidateSlipThumb(slipId) {
+  if (slipId) slipThumbCache.delete(slipId);
+}
+
+/**
+ * Real Transaction Visual (`TxRealAvatar`) — STRICT "ภาพของจริงของรายการนั้น ห้ามใช้ภาพมั่ว"
+ * Hierarchy:
+ * 1. Real attached photo / slip of that exact transaction (`tx.slipId`) -> actual photo thumbnail!
+ * 2. Real transfer pair (`tx.type === 'transfer'`) -> both real official wallet logos (`from` -> `to`)!
+ * 3. Real official merchant / biller / platform logo (`tx.merchantCode` or unambiguous brand in note/tags)!
+ * 4. Real paying Bank / E-Wallet / Crypto official logo + mini category badge (or clean CategoryIcon for plain cash)!
+ */
+export function TxRealAvatar({ tx, size = 44, interactivePhoto = false }) {
+  const { categories, wallets, getSlipUrl } = useStore();
+  const { openSlip } = useUi();
+  const [photoUrl, setPhotoUrl] = useState(() => (tx?.slipId ? slipThumbCache.get(tx.slipId) || null : null));
+  const [mFailed, setMFailed] = useState(false);
+
+  useEffect(() => {
+    setMFailed(false);
+  }, [tx?.merchantCode, tx?.note]);
+
+  useEffect(() => {
+    let alive = true;
+    if (!tx?.slipId) {
+      setPhotoUrl(null);
+      return;
+    }
+    if (slipThumbCache.has(tx.slipId)) {
+      setPhotoUrl(slipThumbCache.get(tx.slipId));
+      return;
+    }
+    getSlipUrl(tx.slipId)
+      .then((u) => {
+        if (!alive || !u) return;
+        slipThumbCache.set(tx.slipId, u);
+        setPhotoUrl(u);
+      })
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, [tx?.slipId, getSlipUrl]);
+
+  if (!tx) return null;
+  const isTransfer = tx.type === 'transfer';
+  const cat = categories.find((c) => c.id === tx.categoryId);
+  const wallet = wallets.find((w) => w.id === tx.walletId);
+  const toWallet = tx.toWalletId ? wallets.find((w) => w.id === tx.toWalletId) : null;
+
+  // 1. Real attached photo / slip of THIS transaction
+  if (tx.slipId && photoUrl) {
+    const rounded = Math.round(size * 0.28);
+    const inner = (
+      <span className="tx-real-wrap" style={{ width: size, height: size }}>
+        <img
+          src={photoUrl}
+          alt={tx.note || cat?.name || 'รูปจริงของรายการ'}
+          className="tx-real-photo"
+          style={{ width: size, height: size, borderRadius: rounded }}
+        />
+        {wallet?.providerCode && <WalletLogo code={wallet.providerCode} mini />}
+      </span>
+    );
+    if (interactivePhoto) {
+      return (
+        <button
+          type="button"
+          style={{ padding: 0, flexShrink: 0 }}
+          onClick={(e) => {
+            e.stopPropagation();
+            openSlip({
+              src: photoUrl,
+              slipId: tx.slipId,
+              caption: `${tx.note || cat?.name || 'รายการ'} · ${fmtCurrency(tx.amount, tx.currency)}`,
+            });
+          }}
+          aria-label="แตะดูรูปจริงเต็มจอ"
+        >
+          {inner}
+        </button>
+      );
+    }
+    return inner;
+  }
+
+  // 2. Real Transfer Pair: From Official Wallet Logo -> To Official Wallet Logo
+  if (isTransfer) {
+    const subSz = Math.round(size * 0.66);
+    return (
+      <span className="tx-transfer-pair" style={{ width: size, height: size }} aria-label="โอนระหว่างวอลเล็ท">
+        <span className="from-w">
+          <WalletLogo code={wallet?.providerCode || 'CASH'} size={subSz} />
+        </span>
+        <span className="to-w">
+          <WalletLogo code={toWallet?.providerCode || 'CASH'} size={subSz} />
+        </span>
+        <span className="arr-w" aria-hidden="true">
+          <ArrowRight size={10} strokeWidth={2.5} />
+        </span>
+      </span>
+    );
+  }
+
+  // 3. Real Official Merchant / Brand / Biller Logo
+  const merchant = resolveTxMerchant(tx);
+  if (merchant?.url && !mFailed) {
+    const rounded = Math.round(size * 0.28);
+    const padBg = PAD_MARK_BG[merchant.code];
+    return (
+      <span className="tx-real-wrap" style={{ width: size, height: size }}>
+        <span
+          className={`merchant-box ${padBg ? 'pad-mark' : ''}`}
+          style={{ width: size, height: size, borderRadius: rounded, ...(padBg ? { background: padBg } : null) }}
+        >
+          <img src={merchant.url} alt={merchant.name} loading="lazy" onError={() => setMFailed(true)} />
+        </span>
+        {wallet?.providerCode && <WalletLogo code={wallet.providerCode} mini />}
+      </span>
+    );
+  }
+
+  // 4. Real Paying Bank / E-Wallet / Crypto Official Logo (with mini category indicator), or CategoryIcon for plain cash
+  const prov = findProvider(wallet?.providerCode);
+  if (prov?.file) {
+    const miniSz = Math.max(17, Math.round(size * 0.41));
+    return (
+      <span className="tx-real-wrap" style={{ width: size, height: size }}>
+        <WalletLogo code={wallet.providerCode} size={size} />
+        <span
+          className="mini-cat-dot"
+          style={{ width: miniSz, height: miniSz, background: cat?.color || '#7A8497' }}
+          title={cat?.name || ''}
+        >
+          <Icon name={cat?.icon || 'ellipsis'} size={Math.round(miniSz * 0.58)} />
+        </span>
+      </span>
+    );
+  }
+
+  return <CategoryIcon cat={cat} transfer={false} size={size} />;
 }
 
 let sheetSeq = 60;

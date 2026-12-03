@@ -3,6 +3,7 @@ import { PieChart, ReceiptText, Plus, Wallet, SlidersHorizontal, Search, BellOff
 import { useStore } from './lib/store';
 import { fmtCurrency, dateTimeLabel } from './lib/format';
 import { channelInfo, inferChannelFromWallet } from './lib/channels';
+import { resolveTxMerchant } from './lib/merchants';
 import { Sheet, STROKE } from './components/ui';
 import { TxForm, TxDetail, WalletForm } from './components/forms';
 import Overview from './screens/Overview';
@@ -156,9 +157,12 @@ function SearchSheet({ onClose, openTx }) {
         const w = wallets.find((x) => x.id === t.walletId);
         const toW = t.toWalletId ? wallets.find((x) => x.id === t.toWalletId) : null;
         const ch = channelInfo(t.channel || inferChannelFromWallet(w)).label;
+        const merch = resolveTxMerchant(t);
         return [
           t.reference,
           t.note,
+          merch?.name,
+          merch?.code,
           cat?.name,
           w?.name,
           toW?.name,

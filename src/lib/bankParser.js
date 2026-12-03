@@ -25,6 +25,8 @@ const CATEGORY_HINTS = [
   { id: 'exp-health', rx: /โรงพยาบาล|คลินิก|ร้านยา|pharmacy|watsons|boots/i },
 ];
 
+import { detectMerchantCode } from './merchantRules.js';
+
 export function parseBankNotification(rawText) {
   const text = String(rawText || '').trim();
   if (!text) return null;
@@ -43,7 +45,6 @@ export function parseBankNotification(rawText) {
   const type = isIncome ? 'income' : 'expense';
 
   // 3. Detect Currency & Amount
-  // Examples: "455.00 บาท", "THB 1,250.50", "USD 19.99", "2,500 JPY", "฿350.00"
   let currency = 'THB';
   let amount = 0;
 
@@ -83,7 +84,7 @@ export function parseBankNotification(rawText) {
   const maskedAcct = text.match(/[xX*•-]{3,}(\d{4})(?!\d)/);
   if (maskedAcct) last4 = maskedAcct[1];
 
-  // 6. Auto-suggest category
+  // 6. Auto-suggest category + official merchant brand (only if unambiguous)
   let categoryId = type === 'income' ? 'inc-sales' : 'exp-other';
   if (type === 'expense') {
     for (const h of CATEGORY_HINTS) {
@@ -93,9 +94,11 @@ export function parseBankNotification(rawText) {
       }
     }
   }
+  const merchantCode = detectMerchantCode(note) || detectMerchantCode(text);
 
   return {
     providerCode: providerCode || 'OTHER_BANK',
+    merchantCode: merchantCode || null,
     type,
     amount,
     currency,

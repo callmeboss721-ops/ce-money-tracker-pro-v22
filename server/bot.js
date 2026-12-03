@@ -1,6 +1,7 @@
 import crypto from 'node:crypto';
 import { db, ensureUserSeeded, getUserBootstrap, processDueRecurring, recordTxHistory, roundAmount, DEFAULT_BOT_PREFS } from './db.js';
 import { parseBankNotification } from '../src/lib/bankParser.js';
+import { detectMerchantCode } from '../src/lib/merchantRules.js';
 import { logger } from './logger.js';
 
 /**
@@ -189,12 +190,13 @@ export async function handleTelegramUpdate(update) {
       db.prepare("SELECT id FROM wallets WHERE user_id = ? AND deleted_at IS NULL ORDER BY sort_order ASC LIMIT 1").get(user.id) ||
       { id: 'w-cash-default' };
 
+    const detectedMerch = detectMerchantCode(note);
     db.prepare(
       `INSERT INTO transactions (
          user_id, id, type, amount, currency, fx_rate, amount_thb,
-         category_id, wallet_id, channel, tx_date, reference, note, tags_json, created_at, updated_at
-       ) VALUES (?, ?, ?, ?, 'THB', 1, ?, ?, ?, 'CASH', ?, '', ?, '[]', ?, ?)`,
-    ).run(user.id, txId, isIncome ? 'income' : 'expense', amt, amt, catId, walletRow.id, now, note, now, now);
+         category_id, wallet_id, channel, merchant_code, tx_date, reference, note, tags_json, created_at, updated_at
+       ) VALUES (?, ?, ?, ?, 'THB', 1, ?, ?, ?, 'CASH', ?, ?, '', ?, '[]', ?, ?)`,
+    ).run(user.id, txId, isIncome ? 'income' : 'expense', amt, amt, catId, walletRow.id, detectedMerch || null, now, note, now, now);
 
     recordTxHistory(user.id, txId, 'create', 'บันทึกด่วนผ่าน Telegram Bot', {
       type: isIncome ? 'income' : 'expense',
@@ -229,8 +231,8 @@ export async function handleTelegramUpdate(update) {
     db.prepare(
       `INSERT INTO transactions (
          user_id, id, type, amount, currency, fx_rate, amount_thb,
-         category_id, wallet_id, channel, tx_date, reference, note, tags_json, created_at, updated_at
-       ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'BANK', ?, '', ?, '[]', ?, ?)`,
+         category_id, wallet_id, channel, merchant_code, tx_date, reference, note, tags_json, created_at, updated_at
+       ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'BANK', ?, ?, '', ?, '[]', ?, ?)`,
     ).run(
       user.id,
       txId,
@@ -241,6 +243,7 @@ export async function handleTelegramUpdate(update) {
       amtThb,
       parsed.categoryId,
       walletRow.id,
+      parsed.merchantCode || null,
       now,
       parsed.note,
       now,

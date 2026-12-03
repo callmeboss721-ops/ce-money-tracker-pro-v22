@@ -168,6 +168,8 @@ addColumnIfMissing('transactions', 'amount_thb', 'REAL');
 addColumnIfMissing('transactions', 'to_wallet_id', 'TEXT');
 addColumnIfMissing('transactions', 'to_amount', 'REAL');
 addColumnIfMissing('transactions', 'fee', 'REAL NOT NULL DEFAULT 0');
+addColumnIfMissing('transactions', 'merchant_code', 'TEXT');
+addColumnIfMissing('recurring_rules', 'merchant_code', 'TEXT');
 addColumnIfMissing('slips', 'data_b64', 'TEXT');
 
 // Backfill amount_thb on legacy rows where NULL
@@ -253,8 +255,8 @@ export function processDueRecurring(userId) {
         `INSERT INTO transactions (
            user_id, id, type, amount, currency, fx_rate, amount_thb,
            category_id, wallet_id, to_wallet_id, to_amount, fee,
-           channel, tx_date, reference, note, slip_id, tags_json, deleted_at, created_at, updated_at
-         ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?, ?, ?, NULL, ?, NULL, ?, ?)`,
+           channel, merchant_code, tx_date, reference, note, slip_id, tags_json, deleted_at, created_at, updated_at
+         ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?, ?, ?, ?, NULL, ?, NULL, ?, ?)`,
       ).run(
         userId,
         txId,
@@ -268,6 +270,7 @@ export function processDueRecurring(userId) {
         rule.to_wallet_id || null,
         rule.type === 'transfer' ? rule.amount : null,
         rule.channel || 'CASH',
+        rule.merchant_code || null,
         txIso,
         rule.reference || '',
         rule.note ? `[รายการประจำ] ${rule.note}` : '[รายการประจำ]',
@@ -434,6 +437,7 @@ export function getUserBootstrap(userId) {
         toAmount: r.to_amount != null ? Number(r.to_amount) : null,
         fee: Number(r.fee || 0),
         channel: r.channel || 'CASH',
+        merchantCode: r.merchant_code || null,
         date: r.tx_date,
         reference: r.reference || '',
         note: r.note || '',
@@ -471,6 +475,7 @@ export function getUserBootstrap(userId) {
       walletId: r.wallet_id,
       toWalletId: r.to_wallet_id || null,
       channel: r.channel || 'CASH',
+      merchantCode: r.merchant_code || null,
       frequency: r.frequency || 'monthly',
       nextRunDate: r.next_run_date,
       reference: r.reference || '',
