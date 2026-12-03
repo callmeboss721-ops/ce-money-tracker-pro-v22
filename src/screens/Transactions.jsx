@@ -7,6 +7,7 @@ import {
   CalendarDays,
   Check,
   Image as ImageIc,
+  Store,
   X,
   Filter,
   Tag,
@@ -36,8 +37,8 @@ import {
   round2,
 } from '../lib/format';
 import { CHANNELS, channelInfo, inferChannelFromWallet } from '../lib/channels';
-import { resolveTxMerchant } from '../lib/merchants';
-import { CategoryIcon, WalletLogo, TxRealAvatar, EmptyVisual, Sheet, useUi, STROKE } from '../components/ui';
+import { resolveTxMerchant, findMerchant } from '../lib/merchants';
+import { CategoryIcon, WalletLogo, MerchantLogo, TxRealAvatar, EmptyVisual, Sheet, useUi, STROKE } from '../components/ui';
 
 export function TxRow({ tx, onClick, showDate }) {
   const { categories, wallets, settings } = useStore();
@@ -126,21 +127,39 @@ export default function Transactions({ openTx, openQuickAdd }) {
   const [typeFilter, setTypeFilter] = useState('all'); // 'all' | 'expense' | 'income' | 'transfer'
   const [catFilter, setCatFilter] = useState('all');
   const [chFilter, setChFilter] = useState('all');
+  const [merchantFilter, setMerchantFilter] = useState('all');
+  const [slipOnly, setSlipOnly] = useState(false);
   const [tagFilter, setTagFilter] = useState('all');
   const [dayFilter, setDayFilter] = useState('');
 
   const [pickCat, setPickCat] = useState(false);
   const [pickCh, setPickCh] = useState(false);
+  const [pickMerch, setPickMerch] = useState(false);
   const [pickTag, setPickTag] = useState(false);
   const [showCal, setShowCal] = useState(false);
 
   const hide = settings.hideBalance;
   const yf = settings.yearFormat;
 
+  const fxMap = useMemo(() => ({ USDT: usdtRate || 34.5, ...(settings?.fxRates || {}) }), [usdtRate, settings]);
   const allTags = useMemo(() => collectAllTags(activeTx), [activeTx]);
   const scopeWallets = scope === 'all' ? activeWallets : activeWallets.filter((w) => w.id === scope);
   const scopeIds = new Set(scopeWallets.map((w) => w.id));
   const scoped = activeTx.filter((t) => scopeIds.has(t.walletId) || (t.toWalletId && scopeIds.has(t.toWalletId)));
+
+  // Distinct official brands present in user's transactions (with count & total THB)
+  const usedMerchants = useMemo(() => {
+    const map = new Map();
+    for (const t of scoped) {
+      const m = resolveTxMerchant(t);
+      if (!m) continue;
+      const cur = map.get(m.code) || { code: m.code, name: m.name, count: 0, total: 0 };
+      cur.count += 1;
+      cur.total = round2(cur.total + txTHB(t, fxMap));
+      map.set(m.code, cur);
+    }
+    return [...map.values()].sort((a, b) => b.total - a.total);
+  }, [scoped, fxMap]);
 
   const filteredTx = useMemo(() => {
     const s = q.trim().toLowerCase();
@@ -152,6 +171,11 @@ export default function Transactions({ openTx, openQuickAdd }) {
       }
       if (typeFilter !== 'all' && t.type !== typeFilter) return false;
       if (catFilter !== 'all' && t.categoryId !== catFilter) return false;
+      if (slipOnly && !t.slipId) return false;
+      if (merchantFilter !== 'all') {
+        const m = resolveTxMerchant(t);
+        if (m?.code !== merchantFilter) return false;
+      }
       if (tagFilter !== 'all' && !(t.tags || []).includes(tagFilter)) return false;
       const w = activeWallets.find((x) => x.id === t.walletId);
       const ch = t.channel || inferChannelFromWallet(w);
@@ -178,9 +202,7 @@ export default function Transactions({ openTx, openQuickAdd }) {
       }
       return true;
     });
-  }, [scoped, dayFilter, period, anchor, typeFilter, catFilter, tagFilter, chFilter, q, activeWallets, categories]);
-
-  const fxMap = useMemo(() => ({ USDT: usdtRate || 34.5, ...(settings?.fxRates || {}) }), [usdtRate, settings]);
+  }, [scoped, dayFilter, period, anchor, typeFilter, catFilter, slipOnly, merchantFilter, tagFilter, chFilter, q, activeWallets, categories]);
 
   // Expense Donut Breakdown matching Ref Image 2 (reactive to current filters!)
   const breakdown = useMemo(() => {
@@ -240,6 +262,8 @@ export default function Transactions({ openTx, openQuickAdd }) {
     (typeFilter !== 'all' ? 1 : 0) +
     (catFilter !== 'all' ? 1 : 0) +
     (chFilter !== 'all' ? 1 : 0) +
+    (merchantFilter !== 'all' ? 1 : 0) +
+    (slipOnly ? 1 : 0) +
     (tagFilter !== 'all' ? 1 : 0) +
     (dayFilter ? 1 : 0);
 
@@ -248,11 +272,14 @@ export default function Transactions({ openTx, openQuickAdd }) {
     setTypeFilter('all');
     setCatFilter('all');
     setChFilter('all');
+    setMerchantFilter('all');
+    setSlipOnly(false);
     setTagFilter('all');
     setDayFilter('');
   };
 
   const selectedCatObj = categories.find((c) => c.id === catFilter);
+  const selectedMerchObj = merchantFilter !== 'all' ? findMerchant(merchantFilter) : null;
   const periodLabel = dayFilter
     ? dayFilter
     : period === 'all'
@@ -362,6 +389,19 @@ export default function Transactions({ openTx, openQuickAdd }) {
           <Filter size={14} strokeWidth={STROKE} />
           <span>{selectedCatObj ? selectedCatObj.name : 'หมวดหมู่'}</span>
           <ChevronDown size={14} strokeWidth={STROKE} />
+        </button>
+
+        {(usedMerchants.length > 0 || merchantFilter !== 'all') && (
+          <button id="filter-merch" className={`f-chip ${merchantFilter !== 'all' ? 'on' : ''}`} onClick={() => setPickMerch(true)}>
+            {selectedMerchObj ? <MerchantLogo code={selectedMerchObj.code} size={18} rounded={5} /> : <Store size={14} strokeWidth={STROKE} />}
+            <span>{selectedMerchObj ? selectedMerchObj.name : 'ร้านค้า/แบรนด์'}</span>
+            <ChevronDown size={14} strokeWidth={STROKE} />
+          </button>
+        )}
+
+        <button id="filter-slip" className={`f-chip ${slipOnly ? 'on' : ''}`} onClick={() => setSlipOnly((v) => !v)}>
+          <ImageIc size={14} strokeWidth={STROKE} />
+          <span>มีรูปจริง</span>
         </button>
 
         <button id="filter-ch" className={`f-chip ${chFilter !== 'all' ? 'on' : ''}`} onClick={() => setPickCh(true)}>
@@ -533,6 +573,27 @@ export default function Transactions({ openTx, openQuickAdd }) {
               <button key={ch.code} className="item" onClick={() => { setChFilter(ch.code); setPickCh(false); }}>
                 <span className="grow">{ch.label}</span>
                 {chFilter === ch.code && <Check size={20} strokeWidth={STROKE} className="gold" />}
+              </button>
+            ))}
+          </div>
+        </Sheet>
+      )}
+
+      {pickMerch && (
+        <Sheet title="กรองตามร้านค้า / แบรนด์จริง" onClose={() => setPickMerch(false)}>
+          <div className="list">
+            <button className="item" onClick={() => { setMerchantFilter('all'); setPickMerch(false); }}>
+              <span className="grow">ทุกร้านค้า / แบรนด์</span>
+              {merchantFilter === 'all' && <Check size={20} strokeWidth={STROKE} className="gold" />}
+            </button>
+            {usedMerchants.map((m) => (
+              <button key={m.code} className="item" onClick={() => { setMerchantFilter(m.code); setPickMerch(false); }}>
+                <MerchantLogo code={m.code} size={38} rounded={10} />
+                <div className="col grow" style={{ gap: 0 }}>
+                  <span style={{ fontWeight: 500 }}>{m.name}</span>
+                  <span className="label-xs">{m.count} รายการ · {hide ? '••••' : fmtTHB(m.total)}</span>
+                </div>
+                {merchantFilter === m.code && <Check size={20} strokeWidth={STROKE} className="gold" />}
               </button>
             ))}
           </div>

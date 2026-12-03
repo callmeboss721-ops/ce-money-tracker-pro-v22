@@ -1,8 +1,78 @@
+import fs from 'node:fs';
+import path from 'node:path';
 import crypto from 'node:crypto';
-import { db, ensureUserSeeded, getUserBootstrap, processDueRecurring, recordTxHistory, roundAmount, DEFAULT_BOT_PREFS } from './db.js';
+import { db, SLIPS_DIR, ensureUserSeeded, getUserBootstrap, processDueRecurring, recordTxHistory, roundAmount, DEFAULT_BOT_PREFS } from './db.js';
 import { parseBankNotification } from '../src/lib/bankParser.js';
-import { detectMerchantCode } from '../src/lib/merchantRules.js';
+import { detectMerchantCode, merchantNameByCode } from '../src/lib/merchantRules.js';
 import { logger } from './logger.js';
+
+const MAX_BOT_SLIP_BYTES = 5 * 1024 * 1024;
+
+function telegramFileBase() {
+  const token = process.env.BOT_TOKEN;
+  if (!token) return null;
+  const root = process.env.TELEGRAM_API_ROOT || 'https://api.telegram.org';
+  return `${root.replace(/\/$/, '')}/file/bot${token}`;
+}
+
+function detectBotImageMime(buf) {
+  if (buf.length >= 3 && buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff) return 'image/jpeg';
+  if (buf.length >= 8 && buf[0] === 0x89 && buf[1] === 0x50 && buf[2] === 0x4e && buf[3] === 0x47) return 'image/png';
+  if (buf.length >= 12 && buf[0] === 0x52 && buf[1] === 0x49 && buf[2] === 0x46 && buf[3] === 0x46 && buf[8] === 0x57 && buf[9] === 0x45) return 'image/webp';
+  return null;
+}
+
+async function downloadAndSaveTelegramPhoto(userId, msg) {
+  const apiBase = telegramApiBase();
+  const fileBase = telegramFileBase();
+  if (!apiBase || !fileBase) return null;
+
+  let fileId = null;
+  if (Array.isArray(msg.photo) && msg.photo.length > 0) {
+    const candidates = msg.photo.filter((p) => !p.file_size || p.file_size <= MAX_BOT_SLIP_BYTES);
+    const picked = candidates[candidates.length - 1] || msg.photo[msg.photo.length - 1];
+    fileId = picked?.file_id || null;
+  } else if (msg.document?.file_id && /^image\/(jpeg|png|webp)$/i.test(msg.document.mime_type || '')) {
+    if (!msg.document.file_size || msg.document.file_size <= MAX_BOT_SLIP_BYTES) {
+      fileId = msg.document.file_id;
+    }
+  }
+  if (!fileId) return null;
+
+  try {
+    const infoRes = await fetch(`${apiBase}/getFile?file_id=${encodeURIComponent(fileId)}`);
+    const infoJson = await infoRes.json().catch(() => null);
+    const filePath = infoJson?.result?.file_path;
+    if (!infoRes.ok || !infoJson?.ok || !filePath) return null;
+
+    const dlRes = await fetch(`${fileBase}/${filePath}`);
+    if (!dlRes.ok) return null;
+    const imgBuf = Buffer.from(await dlRes.arrayBuffer());
+    if (!imgBuf.length || imgBuf.length > MAX_BOT_SLIP_BYTES) return null;
+
+    const mime = detectBotImageMime(imgBuf);
+    if (!mime) return null;
+
+    const slipId = crypto.randomUUID();
+    const ext = mime === 'image/png' ? 'png' : mime === 'image/webp' ? 'webp' : 'jpg';
+    const safeUser = String(userId).replace(/[^a-zA-Z0-9_-]/g, '_');
+    const dir = path.join(SLIPS_DIR, safeUser);
+    fs.mkdirSync(dir, { recursive: true });
+    const filename = `${slipId}.${ext}`;
+    fs.writeFileSync(path.join(dir, filename), imgBuf, { mode: 0o600 });
+
+    const inlineB64 = imgBuf.length <= 2 * 1024 * 1024 ? imgBuf.toString('base64') : null;
+    db.prepare(
+      `INSERT INTO slips (user_id, id, mime_type, size_bytes, rel_path, orig_name, data_b64, created_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+    ).run(userId, slipId, mime, imgBuf.length, `${safeUser}/${filename}`, `tg_${filename}`, inlineB64, new Date().toISOString());
+
+    return slipId;
+  } catch (err) {
+    logger.warn(`Telegram photo slip download error: ${err.message}`);
+    return null;
+  }
+}
 
 /**
  * Phase 4: Telegram Notification & Quick-Entry Bot
@@ -130,7 +200,13 @@ export function getEffectiveWebhookSecret() {
 /** Handle incoming Telegram update (from webhook or polling). */
 export async function handleTelegramUpdate(update) {
   const msg = update?.message;
-  if (!msg?.text || !msg?.from?.id) return;
+  if (!msg?.from?.id) return;
+
+  const hasPhoto =
+    (Array.isArray(msg.photo) && msg.photo.length > 0) ||
+    Boolean(msg.document?.file_id && /^image\/(jpeg|png|webp)$/i.test(msg.document.mime_type || ''));
+  const rawText = String(msg.text || msg.caption || '').trim();
+  if (!rawText && !hasPhoto) return;
 
   if (process.env.OWNER_TELEGRAM_ID && String(msg.from.id) !== String(process.env.OWNER_TELEGRAM_ID)) {
     await sendTelegramMessage(msg.chat.id, '⛔ บอทนี้จำกัดสิทธิ์เฉพาะเจ้าของบัญชีเท่านั้น');
@@ -147,7 +223,7 @@ export async function handleTelegramUpdate(update) {
   };
   ensureUserSeeded(user);
 
-  const text = msg.text.trim();
+  const text = rawText;
   const appUrl = resolvePublicOrigin();
   const replyMarkup = appUrl
     ? { inline_keyboard: [[{ text: '💰 เปิด CE Money Tracker Pro', web_app: { url: appUrl } }]] }
@@ -159,7 +235,8 @@ export async function handleTelegramUpdate(update) {
       `<b>ยินดีต้อนรับสู่ CE Money Tracker Pro</b> ✨\n\n` +
         `คำสั่งด่วนผ่านแชท (ทำงานตลอด 24 ชม.):\n` +
         `• <code>/summary</code> — ดูยอดคงเหลือและสรุปเดือนนี้\n` +
-        `• <code>/out 120 ข้าวเที่ยง</code> — บันทึกรายจ่ายด่วน\n` +
+        `• <b>ส่งรูปถ่ายจริง/รูปสลิป</b> พร้อมพิมพ์ยอดใน Caption เช่น <code>85 ข้าวมันไก่</code> หรือ <code>+5000 ขายของ</code> — บันทึกพร้อมแนบรูปจริงทันที\n` +
+        `• <code>/out 120 กาแฟ Café Amazon</code> — บันทึกรายจ่ายด่วนพร้อมโลโก้แบรนด์จริง\n` +
         `• <code>/in 5000 ขายสินค้า</code> — บันทึกรายรับด่วน\n` +
         `• ส่งต่อข้อความแจ้งเตือนธนาคาร (K PLUS / SCB / MAKE / KTC / TrueMoney) เพื่อบันทึกอัตโนมัติ`,
       replyMarkup ? { reply_markup: replyMarkup } : {},
@@ -172,10 +249,17 @@ export async function handleTelegramUpdate(update) {
     return;
   }
 
-  const quickMatch = text.match(/^\/(in|out|รับ|จ่าย)\s+([\d,.]+)(?:\s+(.+))?$/i);
+  // Download attached real photo/slip if present
+  const slipId = hasPhoto ? await downloadAndSaveTelegramPhoto(user.id, msg) : null;
+
+  // 1. Explicit slash command (/out 150 ..., /in 5000 ...) OR natural photo caption ("85 ข้าวมันไก่", "+5000 ขายของ")
+  const quickMatch =
+    text.match(/^\/(in|out|รับ|จ่าย)\s+([\d,.]+)(?:\s+(.+))?$/i) ||
+    (hasPhoto ? text.match(/^(\+|รับ|จ่าย|-)?\s*([\d,]+(?:\.\d{1,2})?)(?:\s*(?:บาท|บ\.|thb))?(?:\s+(.+))?$/i) : null);
+
   if (quickMatch) {
-    const cmd = quickMatch[1].toLowerCase();
-    const isIncome = cmd === 'in' || cmd === 'รับ';
+    const prefix = (quickMatch[1] || '').toLowerCase();
+    const isIncome = prefix === 'in' || prefix === 'รับ' || prefix === '+';
     const amt = roundAmount(parseFloat(quickMatch[2].replace(/,/g, '')), 'THB');
     const note = (quickMatch[3] || '').trim();
     if (!(amt > 0)) {
@@ -185,35 +269,40 @@ export async function handleTelegramUpdate(update) {
 
     const txId = crypto.randomUUID();
     const now = new Date().toISOString();
-    const catId = isIncome ? 'inc-other' : 'exp-other';
+    const parsedHint = note ? parseBankNotification(`${amt} บาท ${note}`) : null;
+    const catId = isIncome ? 'inc-other' : parsedHint?.categoryId || 'exp-other';
     const walletRow =
-      db.prepare("SELECT id FROM wallets WHERE user_id = ? AND deleted_at IS NULL ORDER BY sort_order ASC LIMIT 1").get(user.id) ||
+      db.prepare('SELECT id FROM wallets WHERE user_id = ? AND deleted_at IS NULL ORDER BY sort_order ASC LIMIT 1').get(user.id) ||
       { id: 'w-cash-default' };
 
     const detectedMerch = detectMerchantCode(note);
     db.prepare(
       `INSERT INTO transactions (
          user_id, id, type, amount, currency, fx_rate, amount_thb,
-         category_id, wallet_id, channel, merchant_code, tx_date, reference, note, tags_json, created_at, updated_at
-       ) VALUES (?, ?, ?, ?, 'THB', 1, ?, ?, ?, 'CASH', ?, ?, '', ?, '[]', ?, ?)`,
-    ).run(user.id, txId, isIncome ? 'income' : 'expense', amt, amt, catId, walletRow.id, detectedMerch || null, now, note, now, now);
+         category_id, wallet_id, channel, merchant_code, tx_date, reference, note, slip_id, tags_json, created_at, updated_at
+       ) VALUES (?, ?, ?, ?, 'THB', 1, ?, ?, ?, 'CASH', ?, ?, '', ?, ?, '[]', ?, ?)`,
+    ).run(user.id, txId, isIncome ? 'income' : 'expense', amt, amt, catId, walletRow.id, detectedMerch || null, now, note, slipId, now, now);
 
-    recordTxHistory(user.id, txId, 'create', 'บันทึกด่วนผ่าน Telegram Bot', {
+    recordTxHistory(user.id, txId, 'create', slipId ? 'บันทึกพร้อมรูปจริงผ่าน Telegram Bot' : 'บันทึกด่วนผ่าน Telegram Bot', {
       type: isIncome ? 'income' : 'expense',
       amount: amt,
       note,
+      slipId,
     });
 
+    const merchLabel = detectedMerch ? ` · แบรนด์: <b>${merchantNameByCode(detectedMerch)}</b>` : '';
+    const photoLabel = slipId ? '\n📸 <i>แนบรูปจริงประจำรายการแล้ว</i>' : '';
     await sendTelegramMessage(
       msg.chat.id,
-      `✅ บันทึก${isIncome ? 'รายรับ' : 'รายจ่าย'} <b>${fmtMoney(amt)}</b> ${note ? `(${note}) ` : ''}เรียบร้อยแล้ว\n\n` +
+      `✅ บันทึก${isIncome ? 'รายรับ' : 'รายจ่าย'} <b>${fmtMoney(amt)}</b> ${note ? `(${note})` : ''}${merchLabel}${photoLabel}\n\n` +
         buildUserSummaryText(user.id),
+      replyMarkup ? { reply_markup: replyMarkup } : {},
     );
     return;
   }
 
-  // Auto-parse forwarded/pasted Thai bank & LINE notifications (K PLUS, MAKE, KTC, SCB Connect, BBL, KTB, Krungsri, TTB, TrueMoney)
-  const parsed = parseBankNotification(text);
+  // 2. Auto-parse forwarded/pasted Thai bank & LINE notifications (text or photo caption)
+  const parsed = text ? parseBankNotification(text) : null;
   if (parsed) {
     const userRow = db.prepare('SELECT settings_json, usdt_rate FROM users WHERE id = ?').get(user.id);
     const settings = JSON.parse(userRow?.settings_json || '{}');
@@ -231,8 +320,8 @@ export async function handleTelegramUpdate(update) {
     db.prepare(
       `INSERT INTO transactions (
          user_id, id, type, amount, currency, fx_rate, amount_thb,
-         category_id, wallet_id, channel, merchant_code, tx_date, reference, note, tags_json, created_at, updated_at
-       ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'BANK', ?, ?, '', ?, '[]', ?, ?)`,
+         category_id, wallet_id, channel, merchant_code, tx_date, reference, note, slip_id, tags_json, created_at, updated_at
+       ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'BANK', ?, ?, '', ?, ?, '[]', ?, ?)`,
     ).run(
       user.id,
       txId,
@@ -246,17 +335,36 @@ export async function handleTelegramUpdate(update) {
       parsed.merchantCode || null,
       now,
       parsed.note,
+      slipId,
       now,
       now,
     );
 
-    recordTxHistory(user.id, txId, 'create', `บันทึกอัตโนมัติจากข้อความแจ้งเตือน (${parsed.providerCode})`, parsed);
+    recordTxHistory(user.id, txId, 'create', `บันทึกอัตโนมัติจากข้อความแจ้งเตือน (${parsed.providerCode})`, { ...parsed, slipId });
     await sendTelegramMessage(
       msg.chat.id,
       `🤖 <b>ตรวจพบแจ้งเตือน ${parsed.providerCode} — บันทึกอัตโนมัติสำเร็จ!</b>\n` +
         `ประเภท: ${parsed.type === 'income' ? 'รายรับ' : 'รายจ่าย'}\n` +
         `ยอดเงิน: <b>${parsed.amount} ${parsed.currency}</b>${amtThb == null ? ' <i>(ยังไม่ได้ตั้งเรท — ไม่นับรวมในยอดบาท)</i>' : ''}\n` +
-        `รายการ: ${parsed.note}`,
+        `รายการ: ${parsed.note}` +
+        (parsed.merchantCode ? `\nแบรนด์: <b>${merchantNameByCode(parsed.merchantCode)}</b>` : '') +
+        (slipId ? '\n📸 <i>แนบรูปสลิปจริงเข้ากับรายการแล้ว</i>' : ''),
+      replyMarkup ? { reply_markup: replyMarkup } : {},
+    );
+    return;
+  }
+
+  // 3. Photo sent with no recognizable amount in caption
+  if (hasPhoto) {
+    await sendTelegramMessage(
+      msg.chat.id,
+      `📸 <b>ส่งรูปพร้อมพิมพ์ยอดเงินในคำบรรยายภาพ (Caption) ได้เลยครับ</b>\n` +
+        `ตัวอย่าง:\n` +
+        `• <code>85 ข้าวมันไก่พิเศษ</code>\n` +
+        `• <code>2450 ค่าไฟ PEA</code>\n` +
+        `• <code>+5000 ลูกค้าโอนค่าสินค้า</code>\n` +
+        `ระบบจะบันทึกรายการพร้อมใช้รูปถ่ายนี้เป็นภาพจริงประจำรายการทันที!`,
+      replyMarkup ? { reply_markup: replyMarkup } : {},
     );
   }
 }

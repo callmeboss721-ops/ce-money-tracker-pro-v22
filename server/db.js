@@ -327,7 +327,7 @@ export function ensureUserSeeded(user) {
       user.lastName,
       user.username,
       user.photoUrl,
-      JSON.stringify({ hideBalance: false, yearFormat: 'BE', theme: 'lavender' }),
+      JSON.stringify({ hideBalance: false, yearFormat: 'BE', theme: 'titanium' }),
       JSON.stringify({ budgetAlerts: true, recurringAlerts: true, dailySummary: false, dailyHour: 20 }),
       now,
       now,
@@ -510,7 +510,7 @@ export function getUserBootstrap(userId) {
       changedAt: r.changed_at,
     }));
 
-  let settings = { hideBalance: false, yearFormat: 'BE', theme: 'lavender' };
+  let settings = { hideBalance: false, yearFormat: 'BE', theme: 'titanium' };
   try {
     settings = { ...settings, ...JSON.parse(userRow?.settings_json || '{}') };
   } catch {

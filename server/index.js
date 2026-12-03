@@ -4,6 +4,7 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { authenticateRequest, signSlipToken, verifySlipToken } from './auth.js';
+import { detectMerchantCode, merchantNameByCode } from '../src/lib/merchantRules.js';
 import {
   db,
   SLIPS_DIR,
@@ -939,7 +940,7 @@ async function handleApi(req, res, url) {
       ...cur,
       ...(typeof body.hideBalance === 'boolean' ? { hideBalance: body.hideBalance } : {}),
       ...(body.yearFormat === 'BE' || body.yearFormat === 'CE' ? { yearFormat: body.yearFormat } : {}),
-      ...(body.theme === 'lavender' || body.theme === 'gold' ? { theme: body.theme } : {}),
+      ...(['titanium', 'lavender', 'gold'].includes(body.theme) ? { theme: body.theme } : {}),
       ...(body.fxRates && typeof body.fxRates === 'object' ? { fxRates: body.fxRates } : {}),
       ...(Array.isArray(body.trackedSources) ? { trackedSources: body.trackedSources.slice(0, 30) } : {}),
     };
@@ -1020,21 +1021,29 @@ async function handleApi(req, res, url) {
       if (!t?.id) continue;
       const cur = db.prepare('SELECT updated_at FROM transactions WHERE user_id = ? AND id = ?').get(user.id, t.id);
       if (!cur || (t.updatedAt || t.createdAt || '') >= (cur.updated_at || '')) {
-        const curCode = t.currency === 'USDT' ? 'USDT' : 'THB';
-        const fx = Number(t.fxRate || 1);
-        const amt = roundAmount(t.amount, curCode);
-        const amtThb = t.amountTHB != null ? roundAmount(t.amountTHB, 'THB') : roundAmount(amt * fx, 'THB');
+        const curCode = String(t.currency || 'THB').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6) || 'THB';
+        const fx = curCode === 'THB' ? 1 : Number(t.fxRate ?? 0);
+        const amt = roundAmount(t.amount, curCode === 'USDT' ? 'USDT' : 'THB');
+        const amtThb =
+          curCode === 'THB'
+            ? roundAmount(amt, 'THB')
+            : t.amountTHB != null
+              ? roundAmount(t.amountTHB, 'THB')
+              : fx > 0
+                ? roundAmount(amt * fx, 'THB')
+                : null;
+        const mCode = t.merchantCode ? String(t.merchantCode).replace(/[^A-Za-z0-9_-]/g, '').slice(0, 32) : null;
         db.prepare(
           `INSERT INTO transactions (
              user_id, id, type, amount, currency, fx_rate, amount_thb,
              category_id, wallet_id, to_wallet_id, to_amount, fee,
-             channel, tx_date, reference, note, slip_id, tags_json, deleted_at, created_at, updated_at
-           ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+             channel, merchant_code, tx_date, reference, note, slip_id, tags_json, deleted_at, created_at, updated_at
+           ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
            ON CONFLICT(user_id, id) DO UPDATE SET
              type = excluded.type, amount = excluded.amount, currency = excluded.currency,
              fx_rate = excluded.fx_rate, amount_thb = excluded.amount_thb, category_id = excluded.category_id,
              wallet_id = excluded.wallet_id, to_wallet_id = excluded.to_wallet_id, to_amount = excluded.to_amount,
-             fee = excluded.fee, channel = excluded.channel, tx_date = excluded.tx_date,
+             fee = excluded.fee, channel = excluded.channel, merchant_code = excluded.merchant_code, tx_date = excluded.tx_date,
              reference = excluded.reference, note = excluded.note, slip_id = excluded.slip_id,
              tags_json = excluded.tags_json, deleted_at = excluded.deleted_at, updated_at = excluded.updated_at`,
         ).run(
@@ -1051,6 +1060,7 @@ async function handleApi(req, res, url) {
           t.toAmount != null ? Number(t.toAmount) : null,
           Number(t.fee || 0),
           String(t.channel || 'CASH'),
+          mCode,
           t.date || now,
           String(t.reference || '').slice(0, 160),
           String(t.note || '').slice(0, 500),
@@ -1075,6 +1085,49 @@ async function handleApi(req, res, url) {
              category_id = excluded.category_id, amount = excluded.amount,
              deleted_at = excluded.deleted_at, updated_at = excluded.updated_at`,
         ).run(user.id, b.id, String(b.categoryId), roundAmount(b.amount, 'THB'), b.deletedAt || null, b.createdAt || now, b.updatedAt || now);
+        merged++;
+      }
+    }
+
+    for (const r of body.recurring || []) {
+      if (!r?.id) continue;
+      const cur = db.prepare('SELECT updated_at FROM recurring_rules WHERE user_id = ? AND id = ?').get(user.id, r.id);
+      if (!cur || (r.updatedAt || r.createdAt || '') >= (cur.updated_at || '')) {
+        const curCode = r.currency === 'USDT' ? 'USDT' : 'THB';
+        const mCode = r.merchantCode ? String(r.merchantCode).replace(/[^A-Za-z0-9_-]/g, '').slice(0, 32) : null;
+        db.prepare(
+          `INSERT INTO recurring_rules (
+             user_id, id, type, amount, currency, fx_rate, category_id, wallet_id, to_wallet_id,
+             channel, merchant_code, frequency, next_run_date, reference, note, tags_json, active, deleted_at, created_at, updated_at
+           ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+           ON CONFLICT(user_id, id) DO UPDATE SET
+             type = excluded.type, amount = excluded.amount, currency = excluded.currency, fx_rate = excluded.fx_rate,
+             category_id = excluded.category_id, wallet_id = excluded.wallet_id, to_wallet_id = excluded.to_wallet_id,
+             channel = excluded.channel, merchant_code = excluded.merchant_code, frequency = excluded.frequency,
+             next_run_date = excluded.next_run_date, reference = excluded.reference, note = excluded.note,
+             tags_json = excluded.tags_json, active = excluded.active, deleted_at = excluded.deleted_at, updated_at = excluded.updated_at`,
+        ).run(
+          user.id,
+          r.id,
+          ['expense', 'income', 'transfer'].includes(r.type) ? r.type : 'expense',
+          roundAmount(r.amount || 0, curCode),
+          curCode,
+          Number(r.fxRate || 1),
+          String(r.categoryId || 'exp-other'),
+          String(r.walletId || 'w-cash-default'),
+          r.toWalletId || null,
+          String(r.channel || 'CASH'),
+          mCode,
+          String(r.frequency || 'monthly'),
+          String(r.nextRunDate || now.slice(0, 10)),
+          String(r.reference || '').slice(0, 160),
+          String(r.note || '').slice(0, 300),
+          JSON.stringify(r.tags || []),
+          r.active === false ? 0 : 1,
+          r.deletedAt || null,
+          r.createdAt || now,
+          r.updatedAt || now,
+        );
         merged++;
       }
     }
@@ -1117,6 +1170,7 @@ async function handleApi(req, res, url) {
         'เวลา',
         'ประเภท',
         'หมวดหมู่',
+        'ร้านค้า/แบรนด์',
         'ช่องทาง',
         'วอลเล็ทต้นทาง',
         'วอลเล็ทปลายทาง',
@@ -1128,7 +1182,7 @@ async function handleApi(req, res, url) {
         'แท็ก',
         'อ้างอิง',
         'โน้ต',
-        'แนบสลิป',
+        'รูปจริง/สลิป',
       ]
         .map(csvCell)
         .join(','),
@@ -1138,19 +1192,24 @@ async function handleApi(req, res, url) {
       const dt = new Date(t.date);
       const dStr = `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`;
       const tStr = `${String(dt.getHours()).padStart(2, '0')}:${String(dt.getMinutes()).padStart(2, '0')}`;
+      const mCode =
+        t.type === 'transfer' || t.merchantCode === '__NONE__'
+          ? null
+          : t.merchantCode || detectMerchantCode([t.note, ...(t.tags || []), t.reference].filter(Boolean).join(' '));
       lines.push(
         [
           dStr,
           tStr,
           typeMap[t.type] || t.type,
           t.type === 'transfer' ? 'โอนระหว่างวอลเล็ท' : catMap.get(t.categoryId) || '',
+          mCode ? merchantNameByCode(mCode) : '',
           chMap[t.channel] || t.channel,
           walMap.get(t.walletId) || '',
           t.toWalletId ? walMap.get(t.toWalletId) || '' : '',
-          t.currency === 'USDT' ? String(t.amount) : t.amount.toFixed(2),
+          t.currency === 'USDT' ? String(t.amount) : Number(t.amount || 0).toFixed(2),
           t.currency,
           t.fxRate,
-          t.amountTHB.toFixed(2),
+          t.amountTHB != null ? Number(t.amountTHB).toFixed(2) : '',
           t.fee ? String(t.fee) : '0',
           (t.tags || []).map((x) => `#${x}`).join(' '),
           t.reference || '',

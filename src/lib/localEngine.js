@@ -1,5 +1,6 @@
 import { DEFAULT_CATEGORIES } from './categories';
 import { round2, round4 } from './format';
+import { detectMerchantCode, merchantNameByCode } from './merchantRules';
 
 /**
  * Crash-proof local persistence engine (IndexedDB / localStorage / Memory fallback).
@@ -604,7 +605,7 @@ export const localEngine = {
     });
 
     const lines = [
-      ['วันที่', 'เวลา', 'ประเภท', 'หมวดหมู่', 'ช่องทาง', 'วอลเล็ทต้นทาง', 'วอลเล็ทปลายทาง', 'จำนวนเงิน', 'สกุลเงิน', 'เรทแลกเปลี่ยน', 'มูลค่า (THB)', 'ค่าธรรมเนียม', 'แท็ก', 'อ้างอิง', 'โน้ต', 'แนบสลิป']
+      ['วันที่', 'เวลา', 'ประเภท', 'หมวดหมู่', 'ร้านค้า/แบรนด์', 'ช่องทาง', 'วอลเล็ทต้นทาง', 'วอลเล็ทปลายทาง', 'จำนวนเงิน', 'สกุลเงิน', 'เรทแลกเปลี่ยน', 'มูลค่า (THB)', 'ค่าธรรมเนียม', 'แท็ก', 'อ้างอิง', 'โน้ต', 'รูปจริง/สลิป']
         .map(csvCell)
         .join(','),
     ];
@@ -613,12 +614,17 @@ export const localEngine = {
       const dt = new Date(t.date);
       const dStr = `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`;
       const tStr = `${String(dt.getHours()).padStart(2, '0')}:${String(dt.getMinutes()).padStart(2, '0')}`;
+      const mCode =
+        t.type === 'transfer' || t.merchantCode === '__NONE__'
+          ? null
+          : t.merchantCode || detectMerchantCode([t.note, ...(t.tags || []), t.reference].filter(Boolean).join(' '));
       lines.push(
         [
           dStr,
           tStr,
           typeMap[t.type] || t.type,
           t.type === 'transfer' ? 'โอนระหว่างวอลเล็ท' : catMap.get(t.categoryId) || '',
+          mCode ? merchantNameByCode(mCode) : '',
           chMap[t.channel] || t.channel,
           walMap.get(t.walletId) || '',
           t.toWalletId ? walMap.get(t.toWalletId) || '' : '',

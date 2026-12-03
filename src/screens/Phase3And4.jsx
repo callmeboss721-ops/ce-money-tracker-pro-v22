@@ -12,11 +12,14 @@ import {
   BellRing,
   CheckCircle2,
   ShieldCheck,
+  Store,
+  X,
 } from 'lucide-react';
 import { useStore } from '../lib/store';
 import { txTHB, collectAllTags } from '../lib/calc';
 import { fmtTHB, fmtCurrency, dateTimeLabel, round2 } from '../lib/format';
-import { Sheet, CategoryIcon, TxRealAvatar, Switch, useUi, STROKE } from '../components/ui';
+import { findMerchant, detectMerchantCode, merchantsForCategory, resolveTxMerchant } from '../lib/merchants';
+import { Sheet, CategoryIcon, MerchantLogo, TxRealAvatar, Switch, useUi, STROKE } from '../components/ui';
 import { haptic } from '../lib/telegram';
 
 /* ======================= 1. Luxury PIN Lock Screen ======================= */
@@ -195,6 +198,7 @@ function RecurringForm({ initial, onClose }) {
   const [amount, setAmount] = useState(initial ? String(initial.amount) : '');
   const [currency, setCurrency] = useState(initial?.currency || 'THB');
   const [categoryId, setCategoryId] = useState(initial?.categoryId || categories.find((c) => c.type === 'expense' && !c.deletedAt)?.id || '');
+  const [merchantCode, setMerchantCode] = useState(initial?.merchantCode || '');
   const [walletId, setWalletId] = useState(initial?.walletId || activeWallets[0]?.id || '');
   const [frequency, setFrequency] = useState(initial?.frequency || 'monthly');
   const [nextRunDate, setNextRunDate] = useState(initial?.nextRunDate || new Date().toISOString().slice(0, 10));
@@ -202,6 +206,11 @@ function RecurringForm({ initial, onClose }) {
 
   const amt = parseFloat(String(amount).replace(/,/g, '')) || 0;
   const cats = categories.filter((c) => c.type === type && !c.deletedAt);
+  const effCat = categoryId || cats[0]?.id || 'exp-other';
+  const autoMerch = useMemo(() => (merchantCode ? null : detectMerchantCode(note)), [merchantCode, note]);
+  const effectiveMerchant = merchantCode === '__NONE__' ? null : merchantCode || autoMerch || null;
+  const activeMerchObj = effectiveMerchant ? findMerchant(effectiveMerchant) : null;
+  const quickMerchants = useMemo(() => merchantsForCategory(effCat).slice(0, 12), [effCat]);
 
   const save = async () => {
     if (!(amt > 0) || !walletId) return;
@@ -211,7 +220,8 @@ function RecurringForm({ initial, onClose }) {
       amount: amt,
       currency,
       fxRate: currency === 'USDT' ? usdtRate : 1,
-      categoryId: categoryId || cats[0]?.id || 'exp-other',
+      categoryId: effCat,
+      merchantCode: merchantCode === '__NONE__' ? '__NONE__' : effectiveMerchant,
       walletId,
       frequency,
       nextRunDate,
@@ -250,8 +260,54 @@ function RecurringForm({ initial, onClose }) {
         </div>
 
         <div className="field">
+          <label className="label" htmlFor="rec-cat">หมวดหมู่</label>
+          <select id="rec-cat" value={effCat} onChange={(e) => setCategoryId(e.target.value)}>
+            {cats.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+          </select>
+        </div>
+
+        <div className="field">
+          <div className="between">
+            <span className="label"><Store size={14} strokeWidth={STROKE} style={{ verticalAlign: -2 }} /> แบรนด์ / ผู้ให้บริการจริง (ไม่บังคับ)</span>
+            {activeMerchObj && (
+              <button type="button" className="label-xs" style={{ color: '#ff8a95' }} onClick={() => setMerchantCode('__NONE__')}>
+                ล้างโลโก้
+              </button>
+            )}
+          </div>
+          {activeMerchObj && (
+            <div className="row" style={{ gap: 8, padding: '6px 10px', borderRadius: 11, background: 'rgba(228,201,139,0.1)', border: '1px solid var(--line)' }}>
+              <MerchantLogo code={activeMerchObj.code} size={26} rounded={7} />
+              <span className="grow truncate" style={{ fontWeight: 600, fontSize: 13.5 }}>{activeMerchObj.name}</span>
+              <button type="button" className="icon-btn plain" style={{ width: 28, height: 28 }} onClick={() => setMerchantCode('__NONE__')}>
+                <X size={15} strokeWidth={STROKE} />
+              </button>
+            </div>
+          )}
+          <div className="merchant-strip">
+            {quickMerchants.map((m) => {
+              const isOn = effectiveMerchant === m.code;
+              return (
+                <button
+                  key={m.code}
+                  type="button"
+                  className={`m-chip ${isOn ? 'on' : ''}`}
+                  onClick={() => {
+                    setMerchantCode(isOn ? '__NONE__' : m.code);
+                    if (!isOn && !note.trim()) setNote(m.name);
+                  }}
+                >
+                  <MerchantLogo code={m.code} size={22} rounded={6} />
+                  <span>{m.name}</span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        <div className="field">
           <label className="label" htmlFor="rec-note">ชื่อรายการประจำ / โน้ต</label>
-          <input id="rec-note" placeholder="เช่น ค่าเช่าเซิร์ฟเวอร์รายเดือน" value={note} onChange={(e) => setNote(e.target.value)} />
+          <input id="rec-note" placeholder="เช่น ค่าไฟ PEA, Netflix, ChatGPT Plus, ประกันสังคม" value={note} onChange={(e) => setNote(e.target.value)} />
         </div>
 
         <div className="field">
@@ -267,13 +323,6 @@ function RecurringForm({ initial, onClose }) {
         <div className="field">
           <label className="label" htmlFor="rec-next">วันที่เริ่ม / รอบถัดไป</label>
           <input id="rec-next" type="date" value={nextRunDate} onChange={(e) => setNextRunDate(e.target.value)} />
-        </div>
-
-        <div className="field">
-          <label className="label" htmlFor="rec-cat">หมวดหมู่</label>
-          <select id="rec-cat" value={categoryId || cats[0]?.id || ''} onChange={(e) => setCategoryId(e.target.value)}>
-            {cats.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-          </select>
         </div>
 
         <div className="field">
@@ -326,12 +375,20 @@ export function AdvancedReportsPage({ onClose }) {
     let exp = 0;
     const byTag = new Map();
     const byCat = new Map();
+    const byMerch = new Map();
     for (const t of filtered) {
       const v = txTHB(t, fxMap);
       if (t.type === 'income') inc += v;
       else if (t.type === 'expense') {
         exp += v;
         byCat.set(t.categoryId, (byCat.get(t.categoryId) || 0) + v);
+      }
+      const m = resolveTxMerchant(t);
+      if (m && v > 0) {
+        const curM = byMerch.get(m.code) || { code: m.code, name: m.name, count: 0, val: 0 };
+        curM.count += 1;
+        curM.val = round2(curM.val + v);
+        byMerch.set(m.code, curM);
       }
       for (const tg of t.tags || []) {
         byTag.set(tg, (byTag.get(tg) || 0) + (t.type === 'income' ? v : -v));
@@ -344,9 +401,10 @@ export function AdvancedReportsPage({ onClose }) {
       topCats: [...byCat.entries()]
         .map(([id, val]) => ({ cat: categories.find((c) => c.id === id), val: round2(val) }))
         .sort((a, b) => b.val - a.val),
+      topMerchants: [...byMerch.values()].sort((a, b) => b.val - a.val),
       tagRows: [...byTag.entries()].map(([tg, val]) => ({ tag: tg, val: round2(val) })),
     };
-  }, [filtered, usdtRate, categories]);
+  }, [filtered, fxMap, categories]);
 
   const doCsv = async () => {
     await exportCsv({ from, to, type, walletId, tag });
@@ -424,6 +482,24 @@ export function AdvancedReportsPage({ onClose }) {
             <button className="btn-ghost" onClick={doJson}>JSON</button>
           </div>
         </section>
+
+        {stats.topMerchants.length > 0 && (
+          <section className="card stack" style={{ gap: 8 }}>
+            <h3 className="h2">สรุปยอดตามร้านค้า / แบรนด์จริง</h3>
+            <div className="list">
+              {stats.topMerchants.map((m) => (
+                <div key={m.code} className="item" style={{ cursor: 'default' }}>
+                  <MerchantLogo code={m.code} size={38} rounded={10} />
+                  <div className="col grow" style={{ gap: 0 }}>
+                    <span className="truncate" style={{ fontWeight: 500 }}>{m.name}</span>
+                    <span className="label-xs">{m.count} รายการ</span>
+                  </div>
+                  <span className="num-md">{fmtTHB(m.val)}</span>
+                </div>
+              ))}
+            </div>
+          </section>
+        )}
 
         {stats.tagRows.length > 0 && (
           <section className="card stack" style={{ gap: 8 }}>
@@ -786,10 +862,11 @@ export function BotSettingsPage({ onClose }) {
         </section>
 
         <section className="card stack" style={{ gap: 6 }}>
-          <span style={{ fontWeight: 600 }}>คำสั่งด่วนในแชทบอท</span>
-          <span className="label"><code className="num">/summary</code> — ดูยอดรวมทุกวอลเล็ทและสรุปเดือนนี้ทันที</span>
-          <span className="label"><code className="num">/out 150 กาแฟ</code> — บันทึกรายจ่ายด่วนผ่านแชท</span>
-          <span className="label"><code className="num">/in 5000 ขายของ</code> — บันทึกรายรับด่วนผ่านแชท</span>
+          <span style={{ fontWeight: 600 }}>คำสั่งด่วนและแนบรูปจริงในแชทบอท</span>
+          <span className="label">• <b>ส่งรูปถ่ายสินค้า/อาหาร/สลิป</b> พร้อมพิมพ์ยอดใน Caption เช่น <code className="num">85 ข้าวมันไก่</code> หรือ <code className="num">+5000 ขายของ</code> — บันทึกพร้อมใช้รูปนั้นเป็นภาพจริงประจำรายการทันที</span>
+          <span className="label">• <code className="num">/out 150 กาแฟ Café Amazon</code> — บันทึกรายจ่ายด่วนพร้อมโลโก้แบรนด์จริง</span>
+          <span className="label">• <code className="num">/in 5000 ขายของ</code> — บันทึกรายรับด่วนผ่านแชท</span>
+          <span className="label">• <code className="num">/summary</code> — ดูยอดรวมทุกวอลเล็ทและสรุปเดือนนี้ทันที</span>
         </section>
       </div>
     </Sheet>
