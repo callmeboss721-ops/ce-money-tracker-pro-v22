@@ -24,6 +24,8 @@ const GLYPH_ALIASES = {
   'clipboard-paste': 'paste',
   'maximize-2': 'maximize',
   bitcoin: 'coins',
+  'loader-2': 'loader',
+  delete: 'delete-key',
 };
 
 export function pngBadgeUrl(name) {

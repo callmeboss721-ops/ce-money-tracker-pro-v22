@@ -338,9 +338,14 @@ export default function LifeOS({ go }) {
           </div>
           <div className="col" style={{ gap: 1 }}>
             <span className="label-xs">กิจวัตรวันนี้</span>
-            <span className="num-md" style={{ color: 'var(--ok)' }}>
-              {summary.habitsDoneToday}/{summary.habitsTotal}{' '}
-              {summary.bestStreak > 0 ? `🔥${summary.bestStreak}` : ''}
+            <span className="num-md row" style={{ color: 'var(--ok)', gap: 5 }}>
+              <span>{summary.habitsDoneToday}/{summary.habitsTotal}</span>
+              {summary.bestStreak > 0 && (
+                <span className="row" style={{ gap: 2 }}>
+                  <PngIcon name="flame-orange" size={14} />
+                  <span>{summary.bestStreak}</span>
+                </span>
+              )}
             </span>
           </div>
           <div className="col" style={{ gap: 1 }}>
@@ -583,7 +588,9 @@ export default function LifeOS({ go }) {
 
                           {t.notionPageId && (
                             <span
+                              className="row"
                               style={{
+                                gap: 3,
                                 padding: '2px 7px',
                                 borderRadius: 6,
                                 fontSize: 11,
@@ -591,7 +598,7 @@ export default function LifeOS({ go }) {
                                 color: 'var(--text-2)',
                               }}
                             >
-                              Notion ✓
+                              Notion <PngIcon name="check" size={11} />
                             </span>
                           )}
                         </div>
@@ -793,8 +800,8 @@ export default function LifeOS({ go }) {
                             }}
                           >
                             <span style={{ fontSize: 11, opacity: 0.85 }}>{d.dayLabel}</span>
-                            <span className="num" style={{ fontWeight: 700, fontSize: 13.5 }}>
-                              {checked ? '✓' : d.dayNum}
+                            <span className="num" style={{ fontWeight: 700, fontSize: 13.5, display: 'grid', placeItems: 'center', minHeight: 16 }}>
+                              {checked ? <PngIcon name="check" size={14} /> : d.dayNum}
                             </span>
                           </button>
                         );
@@ -1067,8 +1074,8 @@ function TaskFormSheet({ initial, onClose, onSave, onDelete }) {
         >
           <div className="between">
             <div className="col" style={{ gap: 1 }}>
-              <span style={{ fontWeight: 600, fontSize: 14.5, color: 'var(--gold)' }}>
-                ⚡ เชื่อมกับการเงิน (กดเสร็จแล้วลงบัญชีได้ในปุ่มเดียว)
+              <span className="row" style={{ gap: 5, fontWeight: 600, fontSize: 14.5, color: 'var(--gold)' }}>
+                <PngIcon name="zap-gold" size={16} /> เชื่อมกับการเงิน (กดเสร็จแล้วลงบัญชีได้ในปุ่มเดียว)
               </span>
               <span className="label-xs">สำหรับบิลที่ต้องจ่าย หรือรายรับที่ต้องติดตามเรียกเก็บ</span>
             </div>

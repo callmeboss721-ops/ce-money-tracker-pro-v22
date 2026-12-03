@@ -1299,3 +1299,125 @@ button, .item, .w-pill, .f-chip {
   box-shadow: 0 0 12px rgba(228, 201, 139, 0.38);
 }
 
+/* 2026 Liquid-Glass Sheets, Dialogs, Segmented Capsules, Pickers & Tactile Controls */
+.sheet:not(.full) {
+  border-top: 1px solid rgba(244, 228, 189, 0.24);
+  box-shadow:
+    0 -24px 64px rgba(0, 0, 0, 0.88),
+    inset 0 1px 0 rgba(255, 255, 255, 0.16);
+}
+.sheet-grip {
+  width: 44px;
+  height: 4.5px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, rgba(255, 255, 255, 0.16), rgba(244, 228, 189, 0.55), rgba(255, 255, 255, 0.16));
+  box-shadow: 0 0 10px rgba(228, 201, 139, 0.24);
+}
+.dialog {
+  background: linear-gradient(165deg, rgba(26, 30, 42, 0.96) 0%, rgba(11, 13, 19, 0.99) 100%);
+  border: 1px solid rgba(244, 228, 189, 0.24);
+  box-shadow:
+    0 28px 64px rgba(0, 0, 0, 0.88),
+    inset 0 1px 0 rgba(255, 255, 255, 0.2);
+}
+.toast {
+  background: linear-gradient(160deg, rgba(28, 33, 46, 0.94) 0%, rgba(12, 14, 21, 0.97) 100%);
+  backdrop-filter: blur(20px) saturate(160%);
+  -webkit-backdrop-filter: blur(20px) saturate(160%);
+  border: 1px solid rgba(228, 201, 139, 0.36);
+  box-shadow:
+    0 16px 36px rgba(0, 0, 0, 0.78),
+    inset 0 1px 0 rgba(255, 255, 255, 0.18);
+}
+
+.seg {
+  background: rgba(8, 10, 15, 0.65);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.48);
+}
+.seg button.on {
+  background: linear-gradient(155deg, rgba(244, 228, 189, 0.24) 0%, rgba(212, 175, 55, 0.1) 100%);
+  box-shadow:
+    0 4px 12px -4px rgba(0, 0, 0, 0.55),
+    inset 0 1px 0 rgba(244, 228, 189, 0.42),
+    inset 0 0 0 1px rgba(228, 201, 139, 0.34);
+}
+.seg button.on.t-expense {
+  background: linear-gradient(155deg, rgba(255, 100, 114, 0.26) 0%, rgba(225, 29, 72, 0.1) 100%);
+  box-shadow:
+    0 4px 12px -4px rgba(255, 92, 108, 0.3),
+    inset 0 1px 0 rgba(255, 164, 175, 0.42),
+    inset 0 0 0 1px rgba(255, 100, 114, 0.42);
+}
+.seg button.on.t-income {
+  background: linear-gradient(155deg, rgba(52, 211, 153, 0.24) 0%, rgba(16, 185, 129, 0.1) 100%);
+  box-shadow:
+    0 4px 12px -4px rgba(52, 211, 153, 0.28),
+    inset 0 1px 0 rgba(167, 243, 208, 0.4),
+    inset 0 0 0 1px rgba(52, 211, 153, 0.42);
+}
+
+.pick-btn, .ch-btn {
+  background: linear-gradient(160deg, rgba(30, 35, 48, 0.65) 0%, rgba(14, 17, 24, 0.85) 100%);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  box-shadow:
+    0 8px 18px -10px rgba(0, 0, 0, 0.6),
+    inset 0 1px 0 rgba(255, 255, 255, 0.12);
+}
+.pick-btn:hover, .ch-btn:hover {
+  border-color: rgba(228, 201, 139, 0.35);
+}
+.ch-btn.on {
+  background:
+    radial-gradient(90% 120% at 0% 0%, rgba(244, 228, 189, 0.2) 0%, transparent 65%),
+    linear-gradient(160deg, rgba(44, 38, 24, 0.88) 0%, rgba(18, 16, 12, 0.94) 100%);
+  border-color: rgba(228, 201, 139, 0.56);
+  box-shadow:
+    0 8px 20px -8px rgba(212, 175, 55, 0.35),
+    inset 0 1px 0 rgba(255, 243, 209, 0.35);
+}
+
+.grid-cats button.on {
+  background: radial-gradient(90% 90% at 50% 15%, rgba(244, 228, 189, 0.18) 0%, rgba(212, 175, 55, 0.06) 100%);
+  box-shadow:
+    0 8px 18px -8px rgba(212, 175, 55, 0.32),
+    inset 0 1px 0 rgba(255, 243, 209, 0.36),
+    inset 0 0 0 1px rgba(228, 201, 139, 0.48);
+}
+
+.f-chip {
+  background: linear-gradient(165deg, rgba(32, 36, 48, 0.62) 0%, rgba(14, 17, 24, 0.82) 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1);
+}
+.f-chip.on {
+  background: linear-gradient(145deg, rgba(244, 228, 189, 0.22) 0%, rgba(212, 175, 55, 0.1) 100%);
+  border-color: rgba(228, 201, 139, 0.55);
+  box-shadow:
+    0 6px 16px -6px rgba(212, 175, 55, 0.35),
+    inset 0 1px 0 rgba(255, 243, 209, 0.35);
+}
+
+.btn-danger {
+  border-radius: 16px;
+  background: linear-gradient(160deg, rgba(56, 20, 28, 0.86) 0%, rgba(24, 10, 15, 0.94) 100%);
+  border: 1px solid rgba(255, 100, 114, 0.44);
+  box-shadow:
+    0 10px 24px -10px rgba(225, 29, 72, 0.42),
+    inset 0 1px 0 rgba(255, 180, 190, 0.22);
+}
+.btn-danger:active {
+  transform: scale(0.972);
+}
+
+.pin-key {
+  background: linear-gradient(155deg, rgba(38, 43, 58, 0.72) 0%, rgba(15, 18, 26, 0.9) 100%);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  box-shadow:
+    0 10px 22px -8px rgba(0, 0, 0, 0.68),
+    inset 0 1px 0 rgba(255, 255, 255, 0.2);
+}
+.pin-key:hover {
+  border-color: rgba(228, 201, 139, 0.4);
+}
+
+

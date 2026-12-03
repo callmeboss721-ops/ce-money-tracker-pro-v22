@@ -1,22 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import {
-  Images,
-  CheckCircle2,
-  AlertTriangle,
-  Sparkles,
-  Trash2,
-  Plus,
-  Maximize2,
-  Check,
-  Loader2,
-} from 'lucide-react';
 import { useStore } from '../lib/store';
 import { findSlipDuplicate } from '../lib/slipIntelligence';
 import { fmtTHB, round2 } from '../lib/format';
 import { findMerchant } from '../lib/merchants';
 import { inferChannelFromWallet } from '../lib/channels';
 import { haptic } from '../lib/telegram';
-import { Sheet, WalletLogo, MerchantLogo, CategoryIcon, useUi, STROKE } from './ui';
+import { Sheet, WalletLogo, MerchantLogo, CategoryIcon, PngBadge, PngIcon, useUi } from './ui';
 
 const MAX_SLIP = 5 * 1024 * 1024;
 
@@ -263,10 +252,8 @@ export default function BatchSlipSheet({ onClose }) {
             border: '1px solid var(--line)',
           }}
         >
-          <div className="row" style={{ gap: 10 }}>
-            <span className="icon-btn" style={{ color: 'var(--gold)', flexShrink: 0 }}>
-              <Sparkles size={20} strokeWidth={STROKE} />
-            </span>
+          <div className="row" style={{ gap: 11 }}>
+            <PngBadge name="act-ai-scan" size={44} />
             <div className="col grow" style={{ gap: 2 }}>
               <span style={{ fontWeight: 600, fontSize: 15 }}>อ่านยอด · แยกประเภท · กันสลิปซ้ำอัตโนมัติ</span>
               <span className="label-xs" style={{ lineHeight: 1.45 }}>
@@ -293,12 +280,12 @@ export default function BatchSlipSheet({ onClose }) {
           >
             {scanning ? (
               <>
-                <Loader2 size={18} strokeWidth={STROKE} className="spin" />
+                <PngIcon name="loader-dark" size={18} className="spin" />
                 กำลังสแกนอ่านสลิป {progress.done}/{progress.total} ใบ…
               </>
             ) : (
               <>
-                <Images size={19} strokeWidth={STROKE} />
+                <PngIcon name="images-dark" size={19} />
                 {rows.length > 0 ? 'เลือกรูปสลิปเพิ่มจากคลังภาพ' : 'เลือกรูปสลิปหลายใบจากคลังภาพ'}
               </>
             )}
@@ -327,10 +314,12 @@ export default function BatchSlipSheet({ onClose }) {
                 background: 'rgba(39,209,142,0.12)',
                 borderColor: 'rgba(39,209,142,0.35)',
                 color: 'var(--ok)',
+                display: 'inline-flex',
+                alignItems: 'center',
                 gap: 5,
               }}
             >
-              <CheckCircle2 size={14} strokeWidth={STROKE} /> พร้อมบันทึก {readyItems.length} ใบ
+              <PngIcon name="check-circle" size={14} /> พร้อมบันทึก {readyItems.length} ใบ
             </span>
             {dupCount > 0 && (
               <span
@@ -341,10 +330,12 @@ export default function BatchSlipSheet({ onClose }) {
                   background: 'rgba(255,176,32,0.13)',
                   borderColor: 'rgba(255,176,32,0.4)',
                   color: 'var(--warn)',
+                  display: 'inline-flex',
+                  alignItems: 'center',
                   gap: 5,
                 }}
               >
-                <AlertTriangle size={14} strokeWidth={STROKE} /> ข้ามสลิปซ้ำอัตโนมัติ {dupCount} ใบ
+                <PngIcon name="alert" size={14} /> ข้ามสลิปซ้ำอัตโนมัติ {dupCount} ใบ
               </span>
             )}
             {missingAmtCount > 0 && (
@@ -399,7 +390,7 @@ export default function BatchSlipSheet({ onClose }) {
                       color: r.selected ? '#090B10' : 'transparent',
                     }}
                   >
-                    <Check size={16} strokeWidth={2.6} />
+                    {r.selected && <PngIcon name="check-dark" size={16} />}
                   </button>
 
                   {/* Real Slip Thumbnail (click to inspect full screen) */}
@@ -437,7 +428,7 @@ export default function BatchSlipSheet({ onClose }) {
                         color: '#fff',
                       }}
                     >
-                      <Maximize2 size={11} strokeWidth={2} />
+                      <PngIcon name="maximize" size={11} />
                     </span>
                   </button>
 
@@ -445,7 +436,9 @@ export default function BatchSlipSheet({ onClose }) {
                   <div className="col grow" style={{ gap: 7, minWidth: 0 }}>
                     {r.duplicate && (
                       <div
+                        className="row"
                         style={{
+                          gap: 5,
                           fontSize: 12,
                           fontWeight: 600,
                           color: 'var(--warn)',
@@ -454,7 +447,8 @@ export default function BatchSlipSheet({ onClose }) {
                           borderRadius: 7,
                         }}
                       >
-                        ⚠️ ข้ามอัตโนมัติ: {r.duplicateReason || 'สลิปซ้ำในระบบ'}
+                        <PngIcon name="alert" size={13} />
+                        <span>ข้ามอัตโนมัติ: {r.duplicateReason || 'สลิปซ้ำในระบบ'}</span>
                       </div>
                     )}
 
@@ -493,7 +487,7 @@ export default function BatchSlipSheet({ onClose }) {
                         onClick={() => removeRow(r.uid)}
                         aria-label="เอาออกจากรายการนำเข้า"
                       >
-                        <Trash2 size={15} strokeWidth={STROKE} />
+                        <PngIcon name="trash" size={15} />
                       </button>
                     </div>
 
@@ -544,7 +538,7 @@ export default function BatchSlipSheet({ onClose }) {
 
                       {r.type === 'transfer' ? (
                         <div className="row" style={{ gap: 5, flex: 1, minWidth: 125 }}>
-                          <span className="label-xs">→</span>
+                          <PngIcon name="arrow-right-gold" size={13} />
                           {toW && <WalletLogo code={toW.providerCode} size={22} />}
                           <select
                             aria-label="วอลเล็ทปลายทาง"
@@ -606,8 +600,9 @@ export default function BatchSlipSheet({ onClose }) {
                     {(r.reference || r.matchedMemory) && (
                       <div className="row" style={{ flexWrap: 'wrap', gap: 6 }}>
                         {r.reference && (
-                          <span className="label-xs num" style={{ fontSize: 11 }}>
-                            {r.qrDetected ? '✓ Mini-QR ' : ''}#{r.reference.slice(0, 22)}
+                          <span className="label-xs num row" style={{ fontSize: 11, gap: 4 }}>
+                            {r.qrDetected && <PngIcon name="check" size={12} />}
+                            {r.qrDetected ? 'Mini-QR ' : ''}#{r.reference.slice(0, 22)}
                           </span>
                         )}
                         {r.matchedMemory && (
@@ -643,7 +638,7 @@ export default function BatchSlipSheet({ onClose }) {
               disabled={readyItems.length === 0 || saving || scanning}
               onClick={handleSaveAll}
             >
-              <Plus size={19} strokeWidth={2.3} />
+              <PngIcon name="plus-dark" size={19} />
               {saving
                 ? `กำลังบันทึก ${readyItems.length} รายการ…`
                 : `บันทึกทั้งหมด ${readyItems.length} รายการ (${fmtTHB(readyTotalThb)})`}

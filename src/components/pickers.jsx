@@ -1,12 +1,11 @@
 import { useMemo, useState } from 'react';
-import { Search, Check, Plus } from 'lucide-react';
 import { GROUPS, getProviders } from '../lib/logos';
 import { CATEGORY_COLORS } from '../lib/categories';
 import { ICON_NAMES } from '../lib/iconSet';
 import { useStore } from '../lib/store';
 import { walletBalance } from '../lib/calc';
 import { fmtCurrency, maskLast4, HIDDEN } from '../lib/format';
-import { Sheet, WalletLogo, CategoryIcon, Icon, STROKE } from './ui';
+import { Sheet, WalletLogo, CategoryIcon, Icon, PngIcon } from './ui';
 
 /** Choose a provider (bank / e-wallet / crypto / cash) from logos.json. */
 export function ProviderPicker({ value, onPick, onClose }) {
@@ -30,7 +29,7 @@ export function ProviderPicker({ value, onPick, onClose }) {
           ))}
         </div>
         <div style={{ position: 'relative' }}>
-          <Search size={18} strokeWidth={STROKE} style={{ position: 'absolute', left: 14, top: 15, color: 'var(--text-3)' }} />
+          <PngIcon name="search" size={18} style={{ position: 'absolute', left: 14, top: 15, pointerEvents: 'none' }} />
           <input id="provider-search" placeholder="ค้นหาธนาคาร / วอลเล็ท" value={q} onChange={(e) => setQ(e.target.value)} style={{ paddingLeft: 42 }} />
         </div>
         <div className="grid-providers">
@@ -63,13 +62,13 @@ export function WalletSelect({ value, excludeId, title = 'เลือกวอ�
               <span className="label-xs num">{w.currency || 'THB'}{w.last4 ? ` · ${maskLast4(w.last4)}` : ''}</span>
             </div>
             <span className="num-md">{settings.hideBalance ? HIDDEN : fmtCurrency(walletBalance(w, transactions), w.currency)}</span>
-            {value === w.id && <Check size={20} strokeWidth={STROKE} className="gold" />}
+            {value === w.id && <PngIcon name="check" size={20} />}
           </button>
         ))}
       </div>
       {onAdd && (
         <button className="btn-ghost" style={{ width: '100%', marginTop: 12 }} onClick={onAdd}>
-          <Plus size={18} strokeWidth={STROKE} /> เพิ่มวอลเล็ทใหม่
+          <PngIcon name="plus" size={18} /> เพิ่มวอลเล็ทใหม่
         </button>
       )}
     </Sheet>

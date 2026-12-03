@@ -1,25 +1,9 @@
 import { useMemo, useState } from 'react';
-import {
-  Lock,
-  Delete,
-  Plus,
-  Play,
-  Trash2,
-  RotateCcw,
-  History,
-  Download,
-  Send,
-  BellRing,
-  CheckCircle2,
-  ShieldCheck,
-  Store,
-  X,
-} from 'lucide-react';
 import { useStore } from '../lib/store';
 import { txTHB, collectAllTags } from '../lib/calc';
 import { fmtTHB, fmtCurrency, dateTimeLabel, round2 } from '../lib/format';
 import { findMerchant, detectMerchantCode, merchantsForCategory, resolveTxMerchant } from '../lib/merchants';
-import { Sheet, CategoryIcon, MerchantLogo, TxRealAvatar, Switch, useUi, STROKE } from '../components/ui';
+import { Sheet, CategoryIcon, MerchantLogo, TxRealAvatar, Switch, PngBadge, PngIcon, useUi } from '../components/ui';
 import { haptic } from '../lib/telegram';
 
 /* ======================= 1. Luxury PIN Lock Screen ======================= */
@@ -54,9 +38,7 @@ export function PinLockScreen() {
 
   return (
     <div className="pin-screen">
-      <span className="icon-btn" style={{ width: 56, height: 56, borderRadius: '50%', color: 'var(--gold)' }}>
-        <Lock size={26} strokeWidth={STROKE} />
-      </span>
+      <PngBadge name="act-pin-lock" size={62} className="empty-float-badge" />
       <div className="col" style={{ alignItems: 'center', gap: 4 }}>
         <span className="en gold" style={{ fontWeight: 600, fontSize: 14, letterSpacing: '0.14em' }}>CE MONEY TRACKER PRO</span>
         <h1 className="h1">กรอกรหัส PIN เพื่อปลดล็อก</h1>
@@ -94,7 +76,7 @@ export function PinLockScreen() {
           aria-label="ลบตัวเลข"
           onClick={() => setPin((p) => p.slice(0, -1))}
         >
-          <Delete size={22} strokeWidth={STROKE} />
+          <PngIcon name="delete-key" size={22} />
         </button>
       </div>
 
@@ -133,7 +115,7 @@ export function RecurringPage({ onClose }) {
       full
       right={
         <button id="btn-add-recurring" className="icon-btn" onClick={() => setForm({})} aria-label="เพิ่มรายการประจำ">
-          <Plus size={20} strokeWidth={STROKE} />
+          <PngIcon name="plus" size={20} />
         </button>
       }
     >
@@ -144,9 +126,10 @@ export function RecurringPage({ onClose }) {
 
         {activeRecurring.length === 0 ? (
           <div className="empty">
+            <PngBadge name="menu-recurring" size={50} className="empty-float-badge" />
             ยังไม่มีรายการประจำ (เช่น ค่าเช่า ค่าเซิร์ฟเวอร์ เงินเดือน)
             <button className="btn-gold" style={{ maxWidth: 240 }} onClick={() => setForm({})}>
-              <Plus size={18} strokeWidth={STROKE} /> เพิ่มรายการประจำ
+              <PngIcon name="plus-dark" size={18} /> เพิ่มรายการประจำ
             </button>
           </div>
         ) : (
@@ -177,7 +160,7 @@ export function RecurringPage({ onClose }) {
                     <span className="label-xs">{r.active ? 'ทำงานอัตโนมัติ' : 'หยุดชั่วคราว'}</span>
                   </div>
                   <button type="button" className="btn-ghost" style={{ minHeight: 36, padding: '0 12px' }} onClick={() => handleRunNow(r)}>
-                    <Play size={14} strokeWidth={STROKE} /> บันทึกตอนนี้
+                    <PngIcon name="play" size={14} /> บันทึกตอนนี้
                   </button>
                 </div>
               </div>
@@ -268,7 +251,7 @@ function RecurringForm({ initial, onClose }) {
 
         <div className="field">
           <div className="between">
-            <span className="label"><Store size={14} strokeWidth={STROKE} style={{ verticalAlign: -2 }} /> แบรนด์ / ผู้ให้บริการจริง (ไม่บังคับ)</span>
+            <span className="label row" style={{ gap: 5 }}><PngIcon name="store-gold" size={15} /> แบรนด์ / ผู้ให้บริการจริง (ไม่บังคับ)</span>
             {activeMerchObj && (
               <button type="button" className="label-xs" style={{ color: '#ff8a95' }} onClick={() => setMerchantCode('__NONE__')}>
                 ล้างโลโก้
@@ -280,7 +263,7 @@ function RecurringForm({ initial, onClose }) {
               <MerchantLogo code={activeMerchObj.code} size={26} rounded={7} />
               <span className="grow truncate" style={{ fontWeight: 600, fontSize: 13.5 }}>{activeMerchObj.name}</span>
               <button type="button" className="icon-btn plain" style={{ width: 28, height: 28 }} onClick={() => setMerchantCode('__NONE__')}>
-                <X size={15} strokeWidth={STROKE} />
+                <PngIcon name="x" size={15} />
               </button>
             </div>
           )}
@@ -333,7 +316,7 @@ function RecurringForm({ initial, onClose }) {
         </div>
 
         <button id="rec-save" className="btn-gold" disabled={!(amt > 0)} onClick={save}>บันทึก</button>
-        {initial && <button className="btn-danger" onClick={del}><Trash2 size={18} strokeWidth={STROKE} /> ลบรายการประจำ</button>}
+        {initial && <button className="btn-danger" onClick={del}><PngIcon name="trash" size={18} /> ลบรายการประจำ</button>}
       </div>
     </Sheet>
   );
@@ -477,7 +460,7 @@ export function AdvancedReportsPage({ onClose }) {
           </div>
           <div className="row" style={{ gap: 10, marginTop: 6 }}>
             <button id="btn-adv-csv" className="btn-gold grow" onClick={doCsv}>
-              <Download size={18} strokeWidth={STROKE} /> ส่งออก CSV ตามตัวกรอง
+              <PngIcon name="download-dark" size={18} /> ส่งออก CSV ตามตัวกรอง
             </button>
             <button className="btn-ghost" onClick={doJson}>JSON</button>
           </div>
@@ -579,8 +562,8 @@ export function SecurityPinPage({ onClose }) {
       <div className="stack">
         <section className="card stack" style={{ gap: 10 }}>
           <div className="between">
-            <div className="row" style={{ gap: 10 }}>
-              <ShieldCheck size={22} strokeWidth={STROKE} className="gold" />
+            <div className="row" style={{ gap: 11 }}>
+              <PngBadge name="menu-security" size={44} />
               <div className="col" style={{ gap: 0 }}>
                 <span style={{ fontWeight: 600 }}>ล็อกแอปด้วยรหัส PIN</span>
                 <span className="label-xs">{hasPin ? 'เปิดใช้งานอยู่ (เข้ารหัสแบบ Scrypt)' : 'ยังไม่ได้ตั้งรหัส PIN'}</span>
@@ -593,7 +576,7 @@ export function SecurityPinPage({ onClose }) {
                 className="btn-ghost"
                 onClick={() => { onClose(); lockNow(); }}
               >
-                <Lock size={16} strokeWidth={STROKE} /> ล็อกทันที
+                <PngIcon name="lock" size={16} /> ล็อกทันที
               </button>
             )}
           </div>
@@ -715,7 +698,10 @@ export function TrashAndHistoryPage({ onClose }) {
 
         {tab === 'trash' ? (
           deletedItems.length === 0 ? (
-            <div className="empty">ไม่มีรายการในถังขยะ (ข้อมูลทุกรายการที่ลบจะถูกเก็บไว้ที่นี่เพื่อกู้คืนได้เสมอ)</div>
+            <div className="empty">
+              <PngBadge name="menu-trash" size={48} className="empty-float-badge" />
+              ไม่มีรายการในถังขยะ (ข้อมูลทุกรายการที่ลบจะถูกเก็บไว้ที่นี่เพื่อกู้คืนได้เสมอ)
+            </div>
           ) : (
             <section className="card" style={{ padding: '6px 12px' }}>
               <div className="list">
@@ -731,7 +717,7 @@ export function TrashAndHistoryPage({ onClose }) {
                       style={{ minHeight: 38, padding: '0 12px' }}
                       onClick={() => handleRestore(it)}
                     >
-                      <RotateCcw size={15} strokeWidth={STROKE} /> กู้คืน
+                      <PngIcon name="rotate-ccw" size={15} /> กู้คืน
                     </button>
                   </div>
                 ))}
@@ -739,7 +725,7 @@ export function TrashAndHistoryPage({ onClose }) {
             </section>
           )
         ) : history.length === 0 ? (
-          <div className="empty"><History size={22} strokeWidth={STROKE} />ยังไม่มีประวัติการแก้ไข</div>
+          <div className="empty"><PngIcon name="history" size={24} />ยังไม่มีประวัติการแก้ไข</div>
         ) : (
           <section className="card" style={{ padding: '6px 12px' }}>
             <div className="list">
@@ -807,13 +793,13 @@ export function BotSettingsPage({ onClose }) {
       <div className="stack">
         <section className="card stack" style={{ gap: 10 }}>
           <div className="row" style={{ gap: 12 }}>
-            <BellRing size={24} strokeWidth={STROKE} className={botConfigured ? 'income' : 'gold'} />
+            <PngBadge name={botConfigured ? 'act-bot-online' : 'menu-bot'} size={44} />
             <div className="col grow" style={{ gap: 2 }}>
               <div className="row" style={{ gap: 6 }}>
                 <span style={{ fontWeight: 600 }}>
                   {botMeta?.botUsername ? `@${botMeta.botUsername}` : 'สถานะ BOT_TOKEN (Serverless 24 ชม.)'}
                 </span>
-                {botConfigured && <CheckCircle2 size={16} strokeWidth={STROKE} className="income" />}
+                {botConfigured && <PngIcon name="check-circle" size={16} />}
               </div>
               <span className="label-xs">
                 {botConfigured
@@ -826,7 +812,7 @@ export function BotSettingsPage({ onClose }) {
           </div>
           {botConfigured && (
             <button type="button" className="btn-ghost" disabled={syncingWh} onClick={handleSetupWebhook} style={{ minHeight: 42 }}>
-              <RotateCcw size={16} strokeWidth={STROKE} />{' '}
+              <PngIcon name="rotate-ccw" size={16} className={syncingWh ? 'spin' : ''} />{' '}
               {syncingWh ? 'กำลังซิงก์ Webhook…' : 'เชื่อมต่อ / รีเฟรช Webhook & ปุ่มเปิดแอปอัตโนมัติ'}
             </button>
           )}
@@ -878,7 +864,7 @@ export function BotSettingsPage({ onClose }) {
             </div>
           )}
           <button id="btn-bot-test" className="btn-gold" disabled={sending} onClick={handleTest}>
-            <Send size={18} strokeWidth={STROKE} /> {sending ? 'กำลังส่ง…' : 'ส่งสรุปเข้า Telegram ตอนนี้'}
+            <PngIcon name="send-dark" size={18} /> {sending ? 'กำลังส่ง…' : 'ส่งสรุปเข้า Telegram ตอนนี้'}
           </button>
         </section>
 

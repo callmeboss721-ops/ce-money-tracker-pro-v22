@@ -1,28 +1,4 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import {
-  ChevronRight,
-  ImagePlus,
-  Camera,
-  Store,
-  Search,
-  Check,
-  Trash2,
-  Pencil,
-  CalendarClock,
-  StickyNote,
-  Hash,
-  Maximize2,
-  Plus,
-  RefreshCw,
-  ArrowDown,
-  Tag,
-  X,
-  History,
-  ClipboardPaste,
-  Sparkles,
-  AlertTriangle,
-  Loader2,
-} from 'lucide-react';
 import { useStore } from '../lib/store';
 import { findDuplicate, walletBalance, collectAllTags, txTHB } from '../lib/calc';
 import { fmtTHB, fmtCurrency, toLocalInput, dateTimeLabel, maskLast4, round2, round4 } from '../lib/format';
@@ -31,7 +7,7 @@ import { findMerchant, detectMerchantCode, merchantsForCategory, resolveTxMercha
 import { CHANNELS, channelInfo, inferChannelFromWallet } from '../lib/channels';
 import { parseBankNotification } from '../lib/bankParser';
 import { haptic } from '../lib/telegram';
-import { Sheet, WalletLogo, MerchantLogo, CategoryIcon, TxRealAvatar, useUi, STROKE, Icon } from './ui';
+import { Sheet, WalletLogo, MerchantLogo, CategoryIcon, TxRealAvatar, useUi, Icon, PngIcon } from './ui';
 import { CategoryGrid, WalletSelect, ProviderPicker, IconPicker, ColorPicker } from './pickers';
 
 const MAX_SLIP = 5 * 1024 * 1024;
@@ -364,11 +340,11 @@ export function TxForm({ initial, defaultType, onClose, onAddWallet }) {
               >
                 {scanningSlip ? (
                   <>
-                    <Loader2 size={17} strokeWidth={STROKE} className="spin" /> กำลังสแกนอ่านสลิป…
+                    <PngIcon name="loader-dark" size={17} className="spin" /> กำลังสแกนอ่านสลิป…
                   </>
                 ) : (
                   <>
-                    <Sparkles size={17} strokeWidth={STROKE} /> สแกนสลิป / ใบเสร็จอัตโนมัติ
+                    <PngIcon name="sparkles-dark" size={17} /> สแกนสลิป / ใบเสร็จอัตโนมัติ
                   </>
                 )}
               </button>
@@ -379,7 +355,7 @@ export function TxForm({ initial, defaultType, onClose, onAddWallet }) {
                 style={{ minHeight: 46, padding: '0 12px', fontSize: 13.5 }}
                 onClick={() => setParseOpen((o) => !o)}
               >
-                <ClipboardPaste size={16} strokeWidth={STROKE} /> วางแจ้งเตือน
+                <PngIcon name="paste" size={16} /> วางแจ้งเตือน
               </button>
             </div>
 
@@ -398,7 +374,7 @@ export function TxForm({ initial, defaultType, onClose, onAddWallet }) {
                   fontWeight: 600,
                 }}
               >
-                <AlertTriangle size={17} strokeWidth={STROKE} style={{ flexShrink: 0 }} />
+                <PngIcon name="alert" size={17} />
                 <span>สลิปซ้ำ: {slipDupWarn}</span>
               </div>
             )}
@@ -418,7 +394,7 @@ export function TxForm({ initial, defaultType, onClose, onAddWallet }) {
                   fontWeight: 500,
                 }}
               >
-                <Check size={16} strokeWidth={2.4} style={{ flexShrink: 0 }} />
+                <PngIcon name="check" size={16} />
                 <span>อ่านสลิปสำเร็จ: {slipScanBadge}</span>
               </div>
             )}
@@ -492,7 +468,7 @@ export function TxForm({ initial, defaultType, onClose, onAddWallet }) {
               <label className="label" htmlFor="tx-fx-rate">เรทแลกเปลี่ยน (บาท / 1 {currency === 'THB' ? destCur : currency})</label>
               {currency === 'USDT' && (
                 <button type="button" className="link" style={{ minHeight: 32 }} onClick={handleRefreshRate} disabled={fetchingRate}>
-                  <RefreshCw size={14} strokeWidth={STROKE} /> {fetchingRate ? 'กำลังดึง…' : 'ดึงเรทล่าสุด'}
+                  <PngIcon name="refresh" size={14} className={fetchingRate ? 'spin' : ''} /> {fetchingRate ? 'กำลังดึง…' : 'ดึงเรทล่าสุด'}
                 </button>
               )}
             </div>
@@ -517,13 +493,13 @@ export function TxForm({ initial, defaultType, onClose, onAddWallet }) {
                   <span className="truncate">{wallet?.name || 'เลือกวอลเล็ทต้นทาง'}</span>
                   <span className="label-xs num">{wallet?.currency || 'THB'}{wallet?.last4 ? ` · ${maskLast4(wallet.last4)}` : ''}</span>
                 </span>
-                <ChevronRight size={20} strokeWidth={STROKE} className="chev" />
+                <PngIcon name="chevron-right" size={18} />
               </button>
             </div>
 
             <div className="row" style={{ justifyContent: 'center' }}>
               <span className="icon-btn" style={{ width: 36, height: 36, borderRadius: '50%', color: 'var(--gold)' }}>
-                <ArrowDown size={18} strokeWidth={STROKE} />
+                <PngIcon name="arrow-down" size={18} />
               </span>
             </div>
 
@@ -535,13 +511,13 @@ export function TxForm({ initial, defaultType, onClose, onAddWallet }) {
                   <span className="truncate">{toWallet?.name || 'เลือกวอลเล็ทปลายทาง'}</span>
                   <span className="label-xs num">{toWallet?.currency || 'THB'}{toWallet?.last4 ? ` · ${maskLast4(toWallet.last4)}` : ''}</span>
                 </span>
-                <ChevronRight size={20} strokeWidth={STROKE} className="chev" />
+                <PngIcon name="chevron-right" size={18} />
               </button>
             </div>
 
             {activeWallets.length < 2 && (
               <button type="button" className="btn-ghost" onClick={onAddWallet}>
-                <Plus size={18} strokeWidth={STROKE} /> เพิ่มวอลเล็ทที่สองเพื่อโอนเงิน
+                <PngIcon name="plus" size={18} /> เพิ่มวอลเล็ทที่สองเพื่อโอนเงิน
               </button>
             )}
 
@@ -571,7 +547,7 @@ export function TxForm({ initial, defaultType, onClose, onAddWallet }) {
               <div className="between">
                 <span className="label">หมวดหมู่</span>
                 <button type="button" className="link" style={{ minHeight: 34 }} onClick={() => setCatModal(true)}>
-                  <Plus size={15} strokeWidth={STROKE} /> เพิ่มหมวด
+                  <PngIcon name="plus" size={15} /> เพิ่มหมวด
                 </button>
               </div>
               <CategoryGrid type={type} value={categoryId} onPick={(c) => setCategoryId(c.id)} />
@@ -580,8 +556,8 @@ export function TxForm({ initial, defaultType, onClose, onAddWallet }) {
             {/* Official Merchant / Brand Logo Quick Selector ("ใช้ภาพของจริงของรายการนั้น ห้ามใช้ภาพมั่ว") */}
             <div className="field">
               <div className="between">
-                <span className="label">
-                  <Store size={14} strokeWidth={STROKE} style={{ verticalAlign: -2 }} /> ร้านค้า / แบรนด์จริง (ไม่บังคับ)
+                <span className="label row" style={{ gap: 5 }}>
+                  <PngIcon name="store-gold" size={15} /> ร้านค้า / แบรนด์จริง (ไม่บังคับ)
                 </span>
                 <div className="row" style={{ gap: 8 }}>
                   {activeMerchantObj && (
@@ -634,7 +610,7 @@ export function TxForm({ initial, defaultType, onClose, onAddWallet }) {
                     onClick={() => setMerchantCode('__NONE__')}
                     aria-label="ล้างโลโก้ร้านค้า"
                   >
-                    <X size={16} strokeWidth={STROKE} />
+                    <PngIcon name="x" size={16} />
                   </button>
                 </div>
               )}
@@ -688,14 +664,14 @@ export function TxForm({ initial, defaultType, onClose, onAddWallet }) {
                   <span className="truncate">{wallet?.name || 'เลือกวอลเล็ท'}</span>
                   <span className="label-xs num">{wallet?.currency || 'THB'}{wallet?.last4 ? ` · ${maskLast4(wallet.last4)}` : ''}</span>
                 </span>
-                <ChevronRight size={20} strokeWidth={STROKE} className="chev" />
+                <PngIcon name="chevron-right" size={18} />
               </button>
             </div>
           </>
         )}
 
         <div className="field">
-          <label className="label" htmlFor="tx-note"><StickyNote size={14} strokeWidth={STROKE} style={{ verticalAlign: -2 }} /> ชื่อรายการ / โน้ต (แสดงบนหน้ารายการ)</label>
+          <label className="label row" style={{ gap: 5 }} htmlFor="tx-note"><PngIcon name="sticky-note" size={15} /> ชื่อรายการ / โน้ต (แสดงบนหน้ารายการ)</label>
           <textarea
             id="tx-note"
             rows={2}
@@ -732,14 +708,14 @@ export function TxForm({ initial, defaultType, onClose, onAddWallet }) {
                   style={{ position: 'absolute', right: 8, bottom: 8, background: 'rgba(7,8,12,0.82)' }}
                   onClick={() => openSlip({ src: slipPreview, caption: 'รูปจริงของรายการ / สลิป' })}
                 >
-                  <Maximize2 size={14} strokeWidth={STROKE} /> ขยายเต็มจอ
+                  <PngIcon name="maximize" size={14} /> ขยายเต็มจอ
                 </button>
               </div>
               <div className="row">
-                <button type="button" className="btn-ghost grow" onClick={() => camRef.current.click()}><Camera size={17} strokeWidth={STROKE} /> ถ่ายใหม่</button>
-                <button type="button" className="btn-ghost grow" onClick={() => fileRef.current.click()}><ImagePlus size={17} strokeWidth={STROKE} /> เลือกรูป</button>
+                <button type="button" className="btn-ghost grow" onClick={() => camRef.current.click()}><PngIcon name="camera" size={17} /> ถ่ายใหม่</button>
+                <button type="button" className="btn-ghost grow" onClick={() => fileRef.current.click()}><PngIcon name="image-plus" size={17} /> เลือกรูป</button>
                 <button type="button" className="btn-ghost" style={{ color: '#ff8a95', borderColor: 'rgba(255,92,108,.35)', background: 'rgba(255,92,108,.06)' }} onClick={() => { setSlipFile(null); setSlipPreview(null); }}>
-                  <Trash2 size={17} strokeWidth={STROKE} />
+                  <PngIcon name="trash" size={17} />
                 </button>
               </div>
             </div>
@@ -752,7 +728,7 @@ export function TxForm({ initial, defaultType, onClose, onAddWallet }) {
                 style={{ minHeight: 50 }}
                 onClick={() => camRef.current.click()}
               >
-                <Camera size={19} strokeWidth={STROKE} /> ถ่ายรูปของจริง
+                <PngIcon name="camera" size={19} /> ถ่ายรูปของจริง
               </button>
               <button
                 id="tx-slip"
@@ -761,20 +737,20 @@ export function TxForm({ initial, defaultType, onClose, onAddWallet }) {
                 style={{ minHeight: 50 }}
                 onClick={() => fileRef.current.click()}
               >
-                <ImagePlus size={19} strokeWidth={STROKE} /> แนบรูป / สลิป
+                <PngIcon name="image-plus" size={19} /> แนบรูป / สลิป
               </button>
             </div>
           )}
         </div>
 
         <div className="field">
-          <label className="label" htmlFor="tx-date"><CalendarClock size={14} strokeWidth={STROKE} style={{ verticalAlign: -2 }} /> วันที่-เวลา</label>
+          <label className="label row" style={{ gap: 5 }} htmlFor="tx-date"><PngIcon name="calendar-clock" size={15} /> วันที่-เวลา</label>
           <input id="tx-date" type="datetime-local" value={date} onChange={(e) => setDate(e.target.value)} />
         </div>
 
         {/* Phase 2: Tags */}
         <div className="field">
-          <label className="label" htmlFor="tx-tags"><Tag size={14} strokeWidth={STROKE} style={{ verticalAlign: -2 }} /> แท็ก (ไม่บังคับ)</label>
+          <label className="label row" style={{ gap: 5 }} htmlFor="tx-tags"><PngIcon name="tag" size={15} /> แท็ก (ไม่บังคับ)</label>
           <div className="row" style={{ gap: 8 }}>
             <input
               id="tx-tags"
@@ -796,7 +772,7 @@ export function TxForm({ initial, defaultType, onClose, onAddWallet }) {
                 <span key={tg} className="tag-chip">
                   #{tg}
                   <button type="button" onClick={() => setTags(tags.filter((x) => x !== tg))} aria-label={`ลบแท็ก ${tg}`} style={{ display: 'grid', placeItems: 'center' }}>
-                    <X size={14} strokeWidth={STROKE} />
+                    <PngIcon name="x" size={13} />
                   </button>
                 </span>
               ))}
@@ -817,7 +793,7 @@ export function TxForm({ initial, defaultType, onClose, onAddWallet }) {
         </div>
 
         <div className="field">
-          <label className="label" htmlFor="tx-ref"><Hash size={14} strokeWidth={STROKE} style={{ verticalAlign: -2 }} /> อ้างอิง / เลขที่สลิป (ไม่บังคับ)</label>
+          <label className="label row" style={{ gap: 5 }} htmlFor="tx-ref"><PngIcon name="hash" size={15} /> อ้างอิง / เลขที่สลิป (ไม่บังคับ)</label>
           <input id="tx-ref" placeholder="เช่น 202611250001 หรือรหัสอ้างอิง" value={reference} onChange={(e) => setReference(e.target.value)} />
         </div>
 
@@ -893,7 +869,7 @@ function MerchantPickerSheet({ categoryId, value, onClose, onSelect }) {
     <Sheet title="เลือกร้านค้า / แบรนด์ของจริง" onClose={onClose}>
       <div className="stack">
         <div style={{ position: 'relative' }}>
-          <Search size={18} strokeWidth={STROKE} style={{ position: 'absolute', left: 14, top: 15, color: 'var(--text-3)' }} />
+          <PngIcon name="search" size={18} style={{ position: 'absolute', left: 14, top: 15, pointerEvents: 'none' }} />
           <input
             placeholder="ค้นหา เช่น 7-Eleven, Grab, PEA, Shopee, Meta..."
             value={q}
@@ -908,7 +884,7 @@ function MerchantPickerSheet({ categoryId, value, onClose, onSelect }) {
               <span>ไม่ระบุแบรนด์ร้านค้า</span>
               <span className="label-xs">ใช้รูปสลิป/รูปถ่ายจริง หรือโลโก้บัญชีธนาคารแทน</span>
             </div>
-            {!value && <Check size={20} strokeWidth={STROKE} className="gold" />}
+            {!value && <PngIcon name="check" size={20} />}
           </button>
           {list.map((m) => (
             <button key={m.code} type="button" className="item" onClick={() => onSelect(m)}>
@@ -917,7 +893,7 @@ function MerchantPickerSheet({ categoryId, value, onClose, onSelect }) {
                 <span style={{ fontWeight: 500 }}>{m.name}</span>
                 <span className="label-xs num">{m.code}</span>
               </div>
-              {value === m.code && <Check size={20} strokeWidth={STROKE} className="gold" />}
+              {value === m.code && <PngIcon name="check" size={20} />}
             </button>
           ))}
         </div>
@@ -1030,7 +1006,7 @@ export function TxDetail({ tx, onClose, onEdit }) {
             <div className="between">
               <span className="label">รูปจริงของรายการ / สลิปแนบ (ส่วนตัว)</span>
               <button type="button" id="btn-expand-slip" className="slip-pill" onClick={() => openSlip({ src: slip, caption })}>
-                <Maximize2 size={14} strokeWidth={STROKE} /> ดูรูปเต็มจอ
+                <PngIcon name="maximize" size={14} /> ดูรูปเต็มจอ
               </button>
             </div>
             <img className="slip-prev" src={slip} alt="รูปจริงของรายการ" style={{ cursor: 'zoom-in' }} onClick={() => openSlip({ src: slip, caption })} />
@@ -1042,7 +1018,7 @@ export function TxDetail({ tx, onClose, onEdit }) {
           <div className="card" style={{ padding: '10px 14px' }}>
             <button type="button" className="between" style={{ width: '100%', minHeight: 36 }} onClick={() => setShowHist((s) => !s)}>
               <span className="row" style={{ gap: 8 }}>
-                <History size={16} strokeWidth={STROKE} className="gold" />
+                <PngIcon name="history" size={16} />
                 <span className="label">ประวัติการแก้ไข ({hist.length})</span>
               </span>
               <span className="label-xs gold">{showHist ? 'ซ่อน' : 'ดูประวัติ'}</span>
@@ -1064,8 +1040,8 @@ export function TxDetail({ tx, onClose, onEdit }) {
         )}
 
         <div className="row">
-          <button id="btn-tx-delete" className="btn-danger grow" onClick={del}><Trash2 size={18} strokeWidth={STROKE} /> ลบ</button>
-          <button id="btn-tx-edit" className="btn-gold grow" onClick={onEdit}><Pencil size={18} strokeWidth={STROKE} /> แก้ไข</button>
+          <button id="btn-tx-delete" className="btn-danger grow" onClick={del}><PngIcon name="trash" size={18} /> ลบ</button>
+          <button id="btn-tx-edit" className="btn-gold grow" onClick={onEdit}><PngIcon name="pencil-dark" size={18} /> แก้ไข</button>
         </div>
       </div>
     </Sheet>
@@ -1125,7 +1101,7 @@ export function WalletForm({ initial, onClose }) {
             <span>{p?.th || 'เลือกธนาคาร / วอลเล็ท'}</span>
             {p && <span className="label-xs num">{p.code}</span>}
           </span>
-          <ChevronRight size={20} strokeWidth={STROKE} className="chev" />
+          <PngIcon name="chevron-right" size={18} />
         </button>
 
         <div className="field">
@@ -1160,7 +1136,7 @@ export function WalletForm({ initial, onClose }) {
           {initial && <span className="label-xs">ยอดปัจจุบัน {fmtCurrency(walletBalance({ ...initial, currency, initialBalance: parseFloat(initBal) || 0 }, transactions), currency)}</span>}
         </div>
         <button className="btn-gold" disabled={!code} onClick={save}>บันทึก</button>
-        {initial && <button className="btn-danger" onClick={del}><Trash2 size={18} strokeWidth={STROKE} /> ลบวอลเล็ท</button>}
+        {initial && <button className="btn-danger" onClick={del}><PngIcon name="trash" size={18} /> ลบวอลเล็ท</button>}
       </div>
       {picker && (
         <ProviderPicker
@@ -1221,7 +1197,7 @@ export function CategoryForm({ initial, type, onClose, onSaved }) {
           <IconPicker value={icon} onPick={setIcon} />
         </div>
         <button className="btn-gold" disabled={!name.trim()} onClick={save}>บันทึก</button>
-        {initial && <button className="btn-danger" onClick={del}><Trash2 size={18} strokeWidth={STROKE} /> ลบหมวดหมู่</button>}
+        {initial && <button className="btn-danger" onClick={del}><PngIcon name="trash" size={18} /> ลบหมวดหมู่</button>}
       </div>
     </Sheet>
   );
@@ -1280,7 +1256,7 @@ export function BudgetForm({ initial, onClose }) {
           )}
         </div>
         <button className="btn-gold" disabled={!(amt > 0) || !categoryId} onClick={save}>บันทึก</button>
-        {initial && <button className="btn-danger" onClick={del}><Trash2 size={18} strokeWidth={STROKE} /> ลบงบประมาณ</button>}
+        {initial && <button className="btn-danger" onClick={del}><PngIcon name="trash" size={18} /> ลบงบประมาณ</button>}
       </div>
     </Sheet>
   );
