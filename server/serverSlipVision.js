@@ -161,32 +161,59 @@ Rules:
 }
 
 let tesseractAvailable = null;
+let wasmWorkerPromise = null;
 
-/** Fast local Thai+English OCR via native `tesseract` CLI (zero external network needed). */
-async function extractWithLocalTesseract(imgBuf, mime) {
-  if (tesseractAvailable === false) return null;
-  const ext = mime === 'image/png' ? 'png' : mime === 'image/webp' ? 'webp' : 'jpg';
-  const tmpFile = path.join(os.tmpdir(), `ce-slip-${crypto.randomUUID()}.${ext}`);
+async function extractWithWasmTesseract(imgBuf) {
   try {
-    fs.writeFileSync(tmpFile, imgBuf, { mode: 0o600 });
-    const { stdout } = await execFileAsync('tesseract', [tmpFile, 'stdout', '-l', 'tha+eng', '--psm', '6'], {
-      timeout: 18000,
-      maxBuffer: 2 * 1024 * 1024,
-      env: { ...process.env, OMP_THREAD_LIMIT: '1' },
-    });
-    tesseractAvailable = true;
-    const parsed = parseSlipOcrText(stdout);
-    return { ...parsed, rawOcrText: stdout, visionSource: 'tesseract' };
+    if (!wasmWorkerPromise) {
+      wasmWorkerPromise = (async () => {
+        const mod = await import('tesseract.js');
+        const createWorker = mod.createWorker || mod.default?.createWorker;
+        return createWorker('tha+eng', 1, { cachePath: os.tmpdir() });
+      })().catch((err) => {
+        wasmWorkerPromise = null;
+        throw err;
+      });
+    }
+    const worker = await wasmWorkerPromise;
+    const { data } = await worker.recognize(imgBuf);
+    const text = String(data?.text || '');
+    if (!text.trim()) return null;
+    const parsed = parseSlipOcrText(text);
+    return { ...parsed, rawOcrText: text, visionSource: 'tesseract_wasm' };
   } catch (err) {
-    if (err.code === 'ENOENT') tesseractAvailable = false;
+    logger.warn(`WASM Tesseract OCR fallback warning: ${err.message}`);
     return null;
-  } finally {
+  }
+}
+
+/** Fast local Thai+English OCR via native `tesseract` CLI, falling back to Node WASM `tesseract.js` on Vercel Serverless. */
+async function extractWithLocalTesseract(imgBuf, mime) {
+  if (tesseractAvailable !== false) {
+    const ext = mime === 'image/png' ? 'png' : mime === 'image/webp' ? 'webp' : 'jpg';
+    const tmpFile = path.join(os.tmpdir(), `ce-slip-${crypto.randomUUID()}.${ext}`);
     try {
-      if (fs.existsSync(tmpFile)) fs.unlinkSync(tmpFile);
-    } catch {
-      /* ignore */
+      fs.writeFileSync(tmpFile, imgBuf, { mode: 0o600 });
+      const { stdout } = await execFileAsync('tesseract', [tmpFile, 'stdout', '-l', 'tha+eng', '--psm', '6'], {
+        timeout: 18000,
+        maxBuffer: 2 * 1024 * 1024,
+        env: { ...process.env, OMP_THREAD_LIMIT: '1' },
+      });
+      tesseractAvailable = true;
+      const parsed = parseSlipOcrText(stdout);
+      return { ...parsed, rawOcrText: stdout, visionSource: 'tesseract' };
+    } catch (err) {
+      if (err.code === 'ENOENT') tesseractAvailable = false;
+      else return null;
+    } finally {
+      try {
+        if (fs.existsSync(tmpFile)) fs.unlinkSync(tmpFile);
+      } catch {
+        /* ignore */
+      }
     }
   }
+  return extractWithWasmTesseract(imgBuf);
 }
 
 /**
