@@ -10,11 +10,33 @@ import { useStore } from '../lib/store';
 export const ICON_SIZE = 20;
 export const STROKE = 1.75;
 
-/** 3D Sculpted Metallic & Pearl-Chrome PNG Glyph (`public/assets/ui/png/glyph/*.png`). */
+const KEEP_TONE_GLYPHS = new Set([
+  'sun',
+  'moon',
+  'flame-orange',
+  'check',
+  'check-circle',
+  'alert',
+  'alert-danger',
+  'trash',
+  'play',
+  'file-spreadsheet',
+  'send',
+  'bell-ring-ok',
+  'nav-pie-on',
+  'nav-list-on',
+  'nav-life-ic-on',
+  'nav-wallet-on',
+  'nav-settings-on',
+]);
+
+/** Precision PNG Glyph (`public/assets/ui/png/glyph/*.png`) with automatic Daylight/Slate contrast. */
 export function PngIcon({ name, size = ICON_SIZE, className = '', style, alt = '' }) {
   const [failed, setFailed] = useState(false);
   useEffect(() => setFailed(false), [name]);
-  const src = pngGlyphUrl(name || 'ellipsis');
+  const key = name || 'ellipsis';
+  const src = pngGlyphUrl(key);
+  const keepTone = KEEP_TONE_GLYPHS.has(key) ? 'keep-tone' : '';
   if (src && !failed) {
     return (
       <img
@@ -25,7 +47,7 @@ export function PngIcon({ name, size = ICON_SIZE, className = '', style, alt = '
         aria-hidden={alt ? undefined : 'true'}
         draggable={false}
         onError={() => setFailed(true)}
-        className={`png-ic ${className}`.trim()}
+        className={`png-ic ${keepTone} ${className}`.replace(/\s+/g, ' ').trim()}
         style={{ width: size, height: size, ...style }}
       />
     );
@@ -34,8 +56,8 @@ export function PngIcon({ name, size = ICON_SIZE, className = '', style, alt = '
   return <FallbackCmp size={size} strokeWidth={STROKE} aria-hidden="true" className={className} style={style} />;
 }
 
-/** 3D Frosted Obsidian-Glass & Titanium Squircle PNG Medallion (`public/assets/ui/png/badge/*.png`). */
-export function PngBadge({ name, size = 42, className = '', style, alt = '' }) {
+/** Squircle PNG Medallion (`public/assets/ui/png/badge/*.png`). */
+export function PngBadge({ name, size = 40, className = '', style, alt = '' }) {
   const src = pngBadgeUrl(name);
   if (!src) return null;
   return (
@@ -52,12 +74,12 @@ export function PngBadge({ name, size = 42, className = '', style, alt = '' }) {
   );
 }
 
-/** Category / Habit / Picker Icon — renders 3D sculpted PNG glyph by kebab-case name. */
+/** Category / Habit / Picker Icon — renders PNG glyph by kebab-case name. */
 export function Icon({ name, size = ICON_SIZE, className = '', style }) {
   return <PngIcon name={name} size={size} className={className} style={style} />;
 }
 
-export function BrandMark({ size = 44, rounded = 14 }) {
+export function BrandMark({ size = 40, rounded = 12 }) {
   const [failed, setFailed] = useState(false);
   const src = ceBrandUrl();
   if (!src || failed) {
@@ -69,11 +91,10 @@ export function BrandMark({ size = 44, rounded = 14 }) {
           borderRadius: rounded,
           display: 'grid',
           placeItems: 'center',
-          background: 'linear-gradient(135deg, rgba(242,213,122,0.22), rgba(212,175,55,0.08))',
-          border: '1px solid var(--line)',
-          color: 'var(--gold)',
+          background: 'var(--accent-soft)',
+          color: 'var(--accent)',
           fontWeight: 800,
-          fontSize: Math.round(size * 0.36),
+          fontSize: Math.round(size * 0.38),
           flexShrink: 0,
         }}
       >
@@ -95,73 +116,90 @@ export function BrandMark({ size = 44, rounded = 14 }) {
         borderRadius: rounded,
         objectFit: 'cover',
         flexShrink: 0,
-        boxShadow: '0 4px 14px rgba(0, 0, 0, 0.45), inset 0 0 0 1px rgba(255, 255, 255, 0.14)',
+        boxShadow: '0 2px 8px rgba(15, 23, 42, 0.14)',
       }}
     />
   );
 }
 
-/** Pure optical specular rim beam & volumetric caustics for Hero card. */
 export function HeroCaustics() {
-  const spec = uiAssetUrl(UI_ASSETS.specularArc);
-  return (
-    <div className="hero-caustics" aria-hidden="true">
-      {spec && <img className="spec-rim" src={spec} alt="" />}
-    </div>
-  );
+  return null;
 }
 
-/** Futuristic 3D PNG Medallion Empty State — zero fake/random stock photos. */
+/** Clean Modern Empty State — zero fake/random stock photos, airy & calm. */
 export function EmptyVisual({ kind = 'ledger', title, subtitle, compact = false, children }) {
-  const badgeName =
+  const glyphName =
     kind === 'budget'
-      ? 'menu-reports'
+      ? 'target'
       : kind === 'shield'
-        ? 'menu-security'
-        : 'act-life';
+        ? 'shield-check'
+        : 'receipt';
   return (
     <div className={`empty-3d ${compact ? 'compact' : ''}`}>
-      <PngBadge name={badgeName} size={compact ? 48 : 58} className="empty-float-badge" />
+      <span
+        style={{
+          width: compact ? 42 : 48,
+          height: compact ? 42 : 48,
+          borderRadius: 15,
+          display: 'grid',
+          placeItems: 'center',
+          background: 'var(--accent-soft)',
+        }}
+      >
+        <PngIcon name={glyphName} size={compact ? 20 : 23} />
+      </span>
       {title && <span style={{ fontWeight: 600, fontSize: 15, color: 'var(--text)' }}>{title}</span>}
-      {subtitle && <span className="label-xs" style={{ maxWidth: 280, lineHeight: 1.48 }}>{subtitle}</span>}
+      {subtitle && <span className="label-xs" style={{ maxWidth: 280, lineHeight: 1.5 }}>{subtitle}</span>}
       {children}
     </div>
   );
 }
 
-/** 2026 Executive Metallic Wallet Card (Apple Card × Mercury × Revolut Ultra). */
+const PROVIDER_ACCENTS = {
+  KBANK: '#00A950',
+  MAKE: '#00B894',
+  SCB: '#6C3BAA',
+  KTB: '#00AEEF',
+  BBL: '#1E4598',
+  BAY: '#F5A623',
+  TTB: '#0050F0',
+  GSB: '#EC008C',
+  TRUEMONEY: '#FF6A00',
+  LINEPAY: '#06C755',
+  SHOPEEPAY: '#EE4D2D',
+  USDT: '#26A17B',
+  BINANCE: '#F0B90B',
+  BITKUB: '#00C853',
+  CASH: '#64748B',
+};
+
+/** Clean 2026 Fintech Account Card (Wise × Apple Wallet × Toss). */
 export function ExecutiveWalletCard({ wallet, balance, balanceThb, hide, onClick }) {
-  const chipSrc = uiAssetUrl(UI_ASSETS.emvChip);
-  const nfcSrc = uiAssetUrl(UI_ASSETS.contactless);
-  const guilSrc = uiAssetUrl(UI_ASSETS.guilloche);
   const cur = wallet.currency || 'THB';
+  const accentColor = PROVIDER_ACCENTS[wallet.providerCode] || 'var(--accent)';
   return (
-    <button type="button" className="exec-card" onClick={onClick}>
-      {guilSrc && <img className="guilloche" src={guilSrc} alt="" aria-hidden="true" />}
+    <button type="button" className="wallet-card-modern" onClick={onClick}>
+      <span className="wallet-accent-bar" style={{ background: accentColor }} aria-hidden="true" />
       <div className="between" style={{ width: '100%', alignItems: 'center' }}>
         <div className="row" style={{ gap: 9, minWidth: 0 }}>
           <WalletLogo code={wallet.providerCode} size={34} />
           <div className="col" style={{ gap: 0, minWidth: 0 }}>
             <span className="truncate" style={{ fontWeight: 600, fontSize: 14, color: 'var(--text)' }}>{wallet.name}</span>
             <span className="label-xs num" style={{ fontSize: 11.5 }}>
-              {cur}{wallet.last4 ? ` · ${maskLast4(wallet.last4)}` : ' · ACTIVE'}
+              {cur}{wallet.last4 ? ` · ${maskLast4(wallet.last4)}` : ''}
             </span>
           </div>
         </div>
-        {chipSrc && <img className="exec-chip" src={chipSrc} alt="" aria-hidden="true" />}
       </div>
 
-      <div className="between" style={{ width: '100%', alignItems: 'flex-end', marginTop: 14 }}>
-        <div className="col" style={{ gap: 1 }}>
-          <span className="label-xs" style={{ fontSize: 11 }}>ยอดคงเหลือ</span>
-          <span className="num-md" style={{ fontSize: 17.5, fontWeight: 800, color: balance < 0 ? 'var(--expense)' : 'var(--text)' }}>
-            {hide ? HIDDEN : fmtCurrency(balance, cur)}
-          </span>
-          {cur === 'USDT' && !hide && (
-            <span className="label-xs num" style={{ fontSize: 11 }}>≈ {fmtTHB(balanceThb)}</span>
-          )}
-        </div>
-        {nfcSrc && <img className="exec-nfc" src={nfcSrc} alt="" aria-hidden="true" />}
+      <div className="col" style={{ gap: 1, marginTop: 14, width: '100%' }}>
+        <span className="label-xs" style={{ fontSize: 11 }}>ยอดคงเหลือ</span>
+        <span className="num-lg" style={{ fontSize: 18.5, fontWeight: 800, color: balance < 0 ? 'var(--expense)' : 'var(--text)' }}>
+          {hide ? HIDDEN : fmtCurrency(balance, cur)}
+        </span>
+        {cur === 'USDT' && !hide && (
+          <span className="label-xs num" style={{ fontSize: 11 }}>≈ {fmtTHB(balanceThb)}</span>
+        )}
       </div>
     </button>
   );

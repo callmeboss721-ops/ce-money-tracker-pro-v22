@@ -8,7 +8,7 @@ import { CategoryIcon, WalletLogo, HeroCaustics, ExecutiveWalletCard, EmptyVisua
 import { WalletForm } from '../components/forms';
 import Budgets from './Budgets';
 
-const COLORS = { expense: '#FF5C6C', income: '#19B5FF' };
+const COLORS = { expense: 'var(--expense)', income: 'var(--income)' };
 
 function compact(n) {
   const a = Math.abs(n);
@@ -18,27 +18,27 @@ function compact(n) {
 }
 
 function MonthlyBarChart({ series }) {
-  const W = 320, H = 175, P = { l: 46, r: 8, t: 12, b: 30 };
+  const W = 320, H = 175, P = { l: 44, r: 8, t: 12, b: 30 };
   const max = Math.max(1, ...series.flatMap((m) => [m.income, m.expense])) * 1.12;
   const slot = (W - P.l - P.r) / series.length;
-  const bw = Math.min(15, slot / 2.8);
+  const bw = Math.min(14, slot / 2.8);
   const y = (v) => P.t + (1 - v / max) * (H - P.t - P.b);
 
   return (
     <svg viewBox={`0 0 ${W} ${H}`} width="100%" role="img" aria-label="กราฟรายรับ-รายจ่ายรายเดือน">
       {[0, 0.5, 1].map((f, i) => (
         <g key={i}>
-          <line x1={P.l} x2={W - P.r} y1={y(max * f)} y2={y(max * f)} stroke="rgba(255,255,255,.06)" />
-          <text x={P.l - 6} y={y(max * f) + 4} textAnchor="end" fill="#8F99AB" fontSize="13" fontFamily="JetBrains Mono">{compact(max * f)}</text>
+          <line x1={P.l} x2={W - P.r} y1={y(max * f)} y2={y(max * f)} stroke="var(--line)" strokeDasharray={i === 0 ? undefined : '3 3'} />
+          <text x={P.l - 6} y={y(max * f) + 4} textAnchor="end" fill="var(--text-3)" fontSize="12" fontFamily="var(--f-display)">{compact(max * f)}</text>
         </g>
       ))}
       {series.map((m, i) => {
         const cx = P.l + slot * i + slot / 2;
         return (
           <g key={i}>
-            <rect x={cx - bw - 1.5} y={y(m.income)} width={bw} height={Math.max(0, y(0) - y(m.income))} rx="3.5" fill={COLORS.income} opacity={m.active ? 1 : 0.72} />
-            <rect x={cx + 1.5} y={y(m.expense)} width={bw} height={Math.max(0, y(0) - y(m.expense))} rx="3.5" fill={COLORS.expense} opacity={m.active ? 1 : 0.72} />
-            <text x={cx} y={H - 8} textAnchor="middle" fill={m.active ? 'var(--gold)' : '#8F99AB'} fontWeight={m.active ? '600' : '400'} fontSize="13" fontFamily="IBM Plex Sans Thai">
+            <rect x={cx - bw - 1.5} y={y(m.income)} width={bw} height={Math.max(0, y(0) - y(m.income))} rx="4" fill={COLORS.income} opacity={m.active ? 1 : 0.72} />
+            <rect x={cx + 1.5} y={y(m.expense)} width={bw} height={Math.max(0, y(0) - y(m.expense))} rx="4" fill={COLORS.expense} opacity={m.active ? 1 : 0.72} />
+            <text x={cx} y={H - 8} textAnchor="middle" fill={m.active ? 'var(--accent)' : 'var(--text-3)'} fontWeight={m.active ? '700' : '500'} fontSize="12.5" fontFamily="var(--f-th)">
               {m.label}
             </text>
           </g>
@@ -139,9 +139,9 @@ export default function Summary({ defaultView = 'wallets' }) {
 
   return (
     <main className="screen stack" style={{ gap: 16 }}>
-      <header className="between" style={{ paddingTop: 4 }}>
+      <header className="between">
         <h1 className="h1">
-          {view === 'wallets' ? 'บัญชีวอลเล็ท' : view === 'summary' ? 'สรุปรายเดือน' : 'งบประมาณ'}
+          {view === 'wallets' ? 'บัญชีและวอลเล็ท' : view === 'summary' ? 'สรุปรายเดือน' : 'งบประมาณ'}
         </h1>
         {view === 'wallets' && (
           <button className="btn-ghost" onClick={() => setWForm({})}>
@@ -157,11 +157,10 @@ export default function Summary({ defaultView = 'wallets' }) {
       </div>
 
       {view === 'wallets' ? (
-        <div className="stack" style={{ gap: 14 }}>
-          <section className="card hero-starry" style={{ padding: '18px' }}>
-            <HeroCaustics />
-            <span className="label">ยอดรวมทุกบัญชี (บาท)</span>
-            <div className="num-xl" style={{ marginTop: 4 }}>{hide ? HIDDEN : fmtTHB(grandTotal)}</div>
+        <div className="stack" style={{ gap: 16 }}>
+          <section className="card hero-focal" style={{ padding: '20px 18px' }}>
+            <span className="label">ยอดรวมสุทธิทุกบัญชี (บาท)</span>
+            <div className="num-xl" style={{ marginTop: 6 }}>{hide ? HIDDEN : fmtTHB(grandTotal)}</div>
           </section>
           <div className="exec-deck" role="region" aria-label="การ์ดบัญชีและวอลเล็ท">
             {activeWallets.map((w) => {
@@ -183,17 +182,19 @@ export default function Summary({ defaultView = 'wallets' }) {
             const list = activeWallets.filter((w) => w.group === g.group);
             if (!list.length) return null;
             return (
-              <section key={g.group} className="card" style={{ padding: '10px 12px' }}>
-                <span className="label" style={{ paddingLeft: 4 }}>{g.label}</span>
-                <div className="list">
+              <section key={g.group} className="inset-section">
+                <div className="inset-header">
+                  <span className="label" style={{ fontWeight: 600 }}>{g.label}</span>
+                </div>
+                <div className="inset-group">
                   {list.map((w) => {
                     const b = walletBalance(w, transactions);
                     const bThb = walletBalanceTHB(w, transactions, usdtRate);
                     return (
-                      <button key={w.id} className="item" onClick={() => setWForm(w)}>
+                      <button key={w.id} className="inset-row" onClick={() => setWForm(w)}>
                         <WalletLogo code={w.providerCode} />
                         <div className="col grow" style={{ gap: 0 }}>
-                          <span className="truncate">{w.name}</span>
+                          <span className="truncate" style={{ fontWeight: 500 }}>{w.name}</span>
                           <span className="label-xs num">{w.providerCode} · {w.currency || 'THB'}{w.last4 ? ` · ${maskLast4(w.last4)}` : ''}</span>
                         </div>
                         <div className="col" style={{ alignItems: 'flex-end', gap: 0 }}>
@@ -217,11 +218,11 @@ export default function Summary({ defaultView = 'wallets' }) {
         <>
           <section className="card between" style={{ padding: '10px 12px' }}>
             <button className="icon-btn plain" onClick={() => shiftMonth(-1)} aria-label="เดือนก่อนหน้า">
-              <PngIcon name="chevron-left" size={20} />
+              <PngIcon name="chevron-left" size={19} />
             </button>
-            <span style={{ fontWeight: 600, fontSize: 16 }}>{monthLabel(sel.y, sel.m, yf)}</span>
+            <span style={{ fontWeight: 600, fontSize: 15.5 }}>{monthLabel(sel.y, sel.m, yf)}</span>
             <button className="icon-btn plain" onClick={() => shiftMonth(1)} aria-label="เดือนถัดไป">
-              <PngIcon name="chevron-right" size={20} />
+              <PngIcon name="chevron-right" size={19} />
             </button>
           </section>
 
@@ -277,7 +278,7 @@ export default function Summary({ defaultView = 'wallets' }) {
               <>
                 <div style={{ position: 'relative', width: 164, height: 164, margin: '4px auto' }}>
                   <svg viewBox="0 0 140 140" width="164" height="164" style={{ transform: 'rotate(-90deg)' }} role="img" aria-label="สัดส่วนตามหมวดหมู่">
-                    <circle cx="70" cy="70" r={R} fill="none" stroke="rgba(255,255,255,.06)" strokeWidth="16" />
+                    <circle cx="70" cy="70" r={R} fill="none" stroke="var(--bg-2)" strokeWidth="16" />
                     {catRows.map((r, i) => {
                       const len = (r.v / catTotal) * C;
                       const el = (

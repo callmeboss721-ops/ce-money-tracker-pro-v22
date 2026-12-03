@@ -15,11 +15,8 @@ import { fmtTHB, fmtCurrency, HIDDEN, TH_DAYS, round2 } from '../lib/format';
 import {
   CategoryIcon,
   BrandMark,
-  HeroCaustics,
   ExecutiveWalletCard,
   EmptyVisual,
-  TitaniumCrest,
-  PngBadge,
   PngIcon,
   useUi,
 } from '../components/ui';
@@ -30,12 +27,6 @@ const PERIODS = [
   { id: 'day', label: 'วันนี้' },
   { id: 'week', label: 'สัปดาห์' },
   { id: 'month', label: 'เดือน' },
-];
-
-const THEME_CYCLE = [
-  { id: 'titanium', label: 'TITANIUM' },
-  { id: 'gold', label: 'GOLD' },
-  { id: 'lavender', label: 'PLUM' },
 ];
 
 export default function Overview({ go, openSearch, openNotifications, openTx, openQuickAdd, openBatchSlips }) {
@@ -54,18 +45,18 @@ export default function Overview({ go, openSearch, openNotifications, openTx, op
     completeTaskWithTx,
   } = useStore();
   const { toast } = useUi();
-  const [period, setPeriod] = useState('day');
+  const [period, setPeriod] = useState('month');
   const [anchor, setAnchor] = useState(() => new Date());
 
   const hide = settings.hideBalance;
   const yf = settings.yearFormat;
-  const curTheme = settings.theme || 'titanium';
+  const isDark = settings.theme === 'slate';
   const unread = notifications.filter((n) => !n.read).length;
 
-  const cycleTheme = () => {
-    const idx = THEME_CYCLE.findIndex((t) => t.id === curTheme);
-    const next = THEME_CYCLE[(idx + 1) % THEME_CYCLE.length];
-    updateSettings({ theme: next.id });
+  const toggleTheme = () => {
+    const next = isDark ? 'daylight' : 'slate';
+    updateSettings({ theme: next });
+    toast(next === 'daylight' ? 'สลับเป็นโหมดสว่างสบายตา (Daylight)' : 'สลับเป็นโหมดมืดนุ่มตา (Slate Dark)');
   };
 
   const fxMap = useMemo(() => ({ USDT: usdtRate || 34.5, ...(settings?.fxRates || {}) }), [usdtRate, settings]);
@@ -89,9 +80,14 @@ export default function Overview({ go, openSearch, openNotifications, openTx, op
   }, [activeTx, period, anchor, fxMap, categories]);
 
   const maxBar = Math.max(1, ...week7.days.map((d) => d.expense));
+  const avg7 = round2(week7.total / 7);
   const todayName = TH_DAYS[new Date().getDay()];
   const periodBadge = PERIODS.find((p) => p.id === period)?.label || '';
-  const themeBadge = THEME_CYCLE.find((t) => t.id === curTheme)?.label || 'TITANIUM';
+
+  // Cashflow visual ratio (Income vs Expense)
+  const flowSum = pTotals.income + pTotals.expense;
+  const incPct = flowSum > 0 ? Math.max(6, Math.round((pTotals.income / flowSum) * 100)) : 50;
+  const expPct = flowSum > 0 ? Math.max(6, 100 - incPct) : 50;
 
   const todayYmd = useMemo(() => {
     const d = new Date();
@@ -115,288 +111,144 @@ export default function Overview({ go, openSearch, openNotifications, openTx, op
   );
 
   return (
-    <main className="screen stack" style={{ gap: 15 }}>
-      {/* Header with 3D Smoked-Crystal PNG Action Buttons */}
-      <header className="between" style={{ paddingTop: 4 }}>
-        <div className="row" style={{ gap: 12, minWidth: 0 }}>
-          <BrandMark size={44} rounded={14} />
-          <div className="col" style={{ gap: 1, minWidth: 0 }}>
-            <h1 className="en gold truncate" style={{ margin: 0, fontWeight: 800, fontSize: 15, letterSpacing: '0.12em' }}>
-              CE MONEY TRACKER
+    <main className="screen stack" style={{ gap: 18 }}>
+      {/* Clean Modern Header + 1-Tap Sun/Moon Theme Switcher */}
+      <header className="between">
+        <div className="row" style={{ gap: 11, minWidth: 0 }}>
+          <BrandMark size={38} rounded={12} />
+          <div className="col" style={{ gap: 0, minWidth: 0 }}>
+            <h1 className="en truncate" style={{ margin: 0, fontWeight: 800, fontSize: 16.5, letterSpacing: '-0.02em' }}>
+              CE Money
             </h1>
-            <div className="row" style={{ gap: 6 }}>
-              <span className="label-xs">{todayName}</span>
-              <button
-                id="btn-theme-cycle"
-                type="button"
-                onClick={cycleTheme}
-                title="แตะสลับโทนสี (Titanium / Gold / Plum)"
-                style={{
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: 4,
-                  padding: '2px 7px 2px 4px',
-                  borderRadius: 999,
-                  background: 'rgba(255,255,255,0.05)',
-                  border: '1px solid var(--line)',
-                  fontSize: 10,
-                  fontWeight: 700,
-                  letterSpacing: '0.08em',
-                  color: 'var(--gold)',
-                }}
-              >
-                <TitaniumCrest size={14} />
-                <span className="num">{themeBadge}</span>
-              </button>
-            </div>
+            <span className="label-xs">{todayName}</span>
           </div>
         </div>
-        <div className="row" style={{ gap: 8 }}>
+        <div className="row" style={{ gap: 7 }}>
+          <button
+            id="btn-theme-cycle"
+            type="button"
+            className="icon-btn"
+            onClick={toggleTheme}
+            title={isDark ? 'สลับเป็นโหมดสว่าง (Daylight)' : 'สลับเป็นโหมดมืด (Slate Dark)'}
+            aria-label={isDark ? 'สลับเป็นโหมดสว่าง' : 'สลับเป็นโหมดมืด'}
+          >
+            <PngIcon name={isDark ? 'sun' : 'moon'} size={19} />
+          </button>
           <button id="btn-search" className="icon-btn" onClick={openSearch} aria-label="ค้นหา">
-            <PngIcon name="search" size={21} />
+            <PngIcon name="search" size={19} />
           </button>
           <button id="btn-bell" className="icon-btn" onClick={openNotifications} aria-label={`การแจ้งเตือน ${unread} รายการที่ยังไม่อ่าน`}>
-            <PngIcon name="bell" size={21} />
+            <PngIcon name="bell" size={19} />
             {unread > 0 && <span className="badge">{unread > 99 ? '99+' : unread}</span>}
           </button>
         </div>
       </header>
 
-      {/* Period segmented pills: วันนี้ | สัปดาห์ | เดือน */}
-      <div className="period-seg" role="tablist" aria-label="เลือกช่วงเวลา">
-        {PERIODS.map((p) => (
-          <button
-            key={p.id}
-            id={`ov-period-${p.id}`}
-            role="tab"
-            aria-selected={period === p.id}
-            className={period === p.id ? 'on' : ''}
-            onClick={() => {
-              setPeriod(p.id);
-              setAnchor(new Date());
-            }}
-          >
-            {p.label}
-          </button>
-        ))}
-      </div>
-
-      {/* Date / Week / Month stepper */}
-      <div className="period-nav">
-        <button className="icon-btn plain" onClick={() => setAnchor((a) => stepAnchor(period, a, -1))} aria-label="ย้อนกลับ">
-          <PngIcon name="chevron-left" size={21} />
-        </button>
-        <span className="title">{periodNavigatorLabel(period, anchor, yf)}</span>
-        <button className="icon-btn plain" onClick={() => setAnchor((a) => stepAnchor(period, a, 1))} aria-label="ถัดไป">
-          <PngIcon name="chevron-right" size={21} />
-        </button>
-      </div>
-
-      {/* 2026 Volumetric Caustics Hero Summary Card */}
-      <section className="card hero-starry" style={{ padding: '20px 18px' }}>
-        <HeroCaustics />
+      {/* Focal Net-Worth & Cashflow Hero Card */}
+      <section className="card hero-focal stack" style={{ gap: 14, padding: '20px 18px 18px' }}>
         <div className="between">
-          <span className="label">รายจ่ายรวม</span>
-          <div className="row" style={{ gap: 6 }}>
-            <span
-              style={{
-                padding: '3px 10px',
-                borderRadius: 999,
-                background: 'rgba(255,255,255,0.08)',
-                fontSize: 14,
-                color: 'var(--text-2)',
-              }}
-            >
-              {periodBadge}
-            </span>
-            <button id="btn-eye" className="icon-btn plain" style={{ width: 36, height: 36 }} onClick={() => updateSettings({ hideBalance: !hide })} aria-label={hide ? 'แสดงยอด' : 'ซ่อนยอด'}>
-              <PngIcon name={hide ? 'eye-off' : 'eye'} size={19} />
+          <span className="label" style={{ fontWeight: 500 }}>ทรัพย์สินสุทธิรวมทุกบัญชี</span>
+          <button
+            id="btn-eye"
+            className="icon-btn plain"
+            style={{ width: 34, height: 34 }}
+            onClick={() => updateSettings({ hideBalance: !hide })}
+            aria-label={hide ? 'แสดงยอด' : 'ซ่อนยอด'}
+          >
+            <PngIcon name={hide ? 'eye-off' : 'eye'} size={18} />
+          </button>
+        </div>
+
+        <div id="total-wallet-balance" className="num-xl" style={{ marginTop: -6 }}>
+          {hide ? HIDDEN : fmtTHB(totalWalletTHB)}
+        </div>
+
+        {/* Compact Inline Period Selector + Date Stepper inside Focal Flow Summary */}
+        <div className="period-bar" style={{ paddingTop: 2 }}>
+          <div className="period-seg" role="tablist" aria-label="เลือกช่วงเวลา" style={{ flex: 1 }}>
+            {PERIODS.map((p) => (
+              <button
+                key={p.id}
+                id={`ov-period-${p.id}`}
+                role="tab"
+                aria-selected={period === p.id}
+                className={period === p.id ? 'on' : ''}
+                onClick={() => {
+                  setPeriod(p.id);
+                  setAnchor(new Date());
+                }}
+              >
+                {p.label}
+              </button>
+            ))}
+          </div>
+          <div className="period-stepper">
+            <button className="icon-btn plain" style={{ width: 30, height: 30 }} onClick={() => setAnchor((a) => stepAnchor(period, a, -1))} aria-label="ย้อนกลับ">
+              <PngIcon name="chevron-left" size={17} />
+            </button>
+            <span className="title">{periodNavigatorLabel(period, anchor, yf)}</span>
+            <button className="icon-btn plain" style={{ width: 30, height: 30 }} onClick={() => setAnchor((a) => stepAnchor(period, a, 1))} aria-label="ถัดไป">
+              <PngIcon name="chevron-right" size={17} />
             </button>
           </div>
         </div>
 
-        <div className="num-xl" style={{ marginTop: 6 }}>
-          {hide ? HIDDEN : fmtTHB(pTotals.expense)}
-        </div>
-
-        <div className="hero-split">
-          <div className="col" style={{ gap: 2 }}>
-            <span className="label-xs">รายรับ</span>
-            <span className="num-md" style={{ color: 'var(--ok)' }}>
-              {hide ? '••••' : fmtTHB(pTotals.income)}
-            </span>
+        {/* Visual Cashflow Ratio Bar (Income vs Expense) */}
+        <div className="stack" style={{ gap: 8, paddingTop: 4 }}>
+          <div className="between">
+            <div className="col" style={{ gap: 1 }}>
+              <span className="label-xs">รายรับ ({periodBadge})</span>
+              <span className="num-md income">+{hide ? '••••' : fmtTHB(pTotals.income)}</span>
+            </div>
+            <div className="col" style={{ gap: 1, alignItems: 'center' }}>
+              <span className="label-xs">สุทธิ</span>
+              <span className={`num-md ${pTotals.net >= 0 ? 'income' : 'expense'}`}>
+                {hide ? '••••' : `${pTotals.net < 0 ? '-' : '+'}${fmtTHB(Math.abs(pTotals.net))}`}
+              </span>
+            </div>
+            <div className="col" style={{ gap: 1, alignItems: 'flex-end' }}>
+              <span className="label-xs">รายจ่าย ({periodBadge})</span>
+              <span className="num-md expense">-{hide ? '••••' : fmtTHB(pTotals.expense)}</span>
+            </div>
           </div>
-          <i />
-          <div className="col" style={{ gap: 2 }}>
-            <span className="label-xs">สุทธิ</span>
-            <span className={`num-md ${pTotals.net >= 0 ? 'income' : 'expense'}`}>
-              {hide ? '••••' : `${pTotals.net < 0 ? '-' : '+'}${fmtTHB(pTotals.net)}`}
-            </span>
-          </div>
-        </div>
 
-        <div className="between" style={{ marginTop: 12, paddingTop: 10, borderTop: '1px solid rgba(255,255,255,0.07)' }}>
-          <span className="label-xs">ยอดคงเหลือรวมทุกวอลเล็ท</span>
-          <span id="total-wallet-balance" className="num-md gold">
-            {hide ? HIDDEN : fmtTHB(totalWalletTHB)}
-          </span>
+          <div className="flow-meter" aria-hidden="true">
+            {flowSum > 0 ? (
+              <>
+                {pTotals.income > 0 && <span style={{ width: `${incPct}%`, background: 'var(--income)' }} />}
+                {pTotals.expense > 0 && <span style={{ width: `${expPct}%`, background: 'var(--expense)' }} />}
+              </>
+            ) : (
+              <span style={{ width: '100%', background: 'var(--line)' }} />
+            )}
+          </div>
         </div>
       </section>
 
-      {/* 3D Tactile PNG Action Capsules: + รายรับ | + รายจ่าย | สแกนสลิปหลายใบ */}
-      <div className="stack" style={{ gap: 9 }}>
-        <div className="quick-grid">
-          <button id="btn-quick-income" className="btn-quick inc" onClick={() => openQuickAdd('income')}>
-            <PngBadge name="act-income" size={38} />
-            <span className="q-text">
-              <span>+ รายรับ</span>
-              <span className="q-sub">บันทึกเงินเข้า</span>
-            </span>
-          </button>
-          <button id="btn-quick-expense" className="btn-quick exp" onClick={() => openQuickAdd('expense')}>
-            <PngBadge name="act-expense" size={38} />
-            <span className="q-text">
-              <span>+ รายจ่าย</span>
-              <span className="q-sub">บันทึกค่าใช้จ่าย</span>
-            </span>
-          </button>
-        </div>
+      {/* Single-Row Airy Action Trio: + รายรับ | + รายจ่าย | หลายสลิป */}
+      <div className="action-trio">
+        <button id="btn-quick-income" type="button" className="action-pill inc" onClick={() => openQuickAdd('income')}>
+          <PngIcon name="plus" size={16} />
+          <span>รายรับ</span>
+        </button>
+        <button id="btn-quick-expense" type="button" className="action-pill exp" onClick={() => openQuickAdd('expense')}>
+          <PngIcon name="receipt" size={16} />
+          <span>รายจ่าย</span>
+        </button>
         {openBatchSlips && (
-          <button id="btn-batch-slips" type="button" className="btn-batch-neo" onClick={openBatchSlips}>
-            <div className="row" style={{ gap: 10, minWidth: 0 }}>
-              <PngBadge name="act-batch-slip" size={38} />
-              <div className="col" style={{ gap: 1, textAlign: 'left', minWidth: 0 }}>
-                <span className="truncate" style={{ fontWeight: 600, fontSize: 14.5, color: 'var(--gold)' }}>
-                  สแกนนำเข้าสลิปหลายใบพร้อมกัน
-                </span>
-                <span className="label-xs truncate">อ่านยอด QR/OCR ไทย & ข้ามสลิปซ้ำอัตโนมัติ</span>
-              </div>
-            </div>
-            <PngIcon name="chevron-right" size={18} />
+          <button id="btn-batch-slips" type="button" className="action-pill scan" onClick={openBatchSlips}>
+            <PngIcon name="images" size={16} />
+            <span>หลายสลิป</span>
           </button>
         )}
       </div>
 
-      {/* Executive Life OS Focus Card */}
-      <section className="card stack" style={{ gap: 10 }}>
-        <div className="between">
-          <div className="row" style={{ gap: 9, minWidth: 0 }}>
-            <PngBadge name="act-life" size={34} />
-            <h2 className="h2 truncate" style={{ margin: 0 }}>สิ่งที่ต้องทำ & กิจวัตร</h2>
-            {activeLifeHabits.length > 0 && (
-              <span
-                className="num"
-                style={{
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: 3,
-                  padding: '2px 8px',
-                  borderRadius: 999,
-                  background: 'rgba(52,211,153,0.12)',
-                  color: 'var(--ok)',
-                  fontSize: 11.5,
-                  fontWeight: 600,
-                  flexShrink: 0,
-                }}
-              >
-                {habitsDoneToday}/{activeLifeHabits.length}
-                {bestStreak > 0 && (
-                  <>
-                    <PngIcon name="flame-orange" size={13} style={{ marginLeft: 2 }} />
-                    {bestStreak}
-                  </>
-                )}
-              </span>
-            )}
-          </div>
-          <button id="link-life-os" className="link" style={{ minHeight: 34, whiteSpace: 'nowrap' }} onClick={() => go('life')}>
-            จัดการชีวิต <PngIcon name="chevron-right" size={16} />
-          </button>
-        </div>
-
-        {pendingLifeTasks.length === 0 ? (
-          <button
-            type="button"
-            className="pick-btn between"
-            style={{ minHeight: 48, background: 'rgba(255,255,255,0.025)' }}
-            onClick={() => go('life')}
-          >
-            <span className="label-xs">เพิ่มสิ่งที่ต้องทำ บิลรอจ่าย หรือซิงก์ปฏิทิน iPhone / Google / Notion</span>
-            <PngIcon name="plus" size={18} />
-          </button>
-        ) : (
-          <div className="stack" style={{ gap: 7 }}>
-            {pendingLifeTasks.map((t) => {
-              const ltx = t.linkedTx?.enabled && t.linkedTx?.amount > 0 && !t.linkedTxId ? t.linkedTx : null;
-              return (
-                <div
-                  key={t.id}
-                  className="between"
-                  style={{
-                    padding: '8px 10px',
-                    borderRadius: 12,
-                    background: 'rgba(255,255,255,0.03)',
-                    border: '1px solid var(--line-2)',
-                    gap: 8,
-                  }}
-                >
-                  <button
-                    type="button"
-                    className="row grow"
-                    style={{ gap: 8, minWidth: 0, textAlign: 'left' }}
-                    onClick={async () => {
-                      await saveLifeTask({ ...t, status: 'done' });
-                      toast('ทำเครื่องหมายเสร็จแล้ว ✓');
-                    }}
-                  >
-                    <PngIcon name="circle-outline" size={19} />
-                    <div className="col" style={{ gap: 0, minWidth: 0 }}>
-                      <span className="truncate" style={{ fontSize: 14, fontWeight: 500 }}>{t.title}</span>
-                      {t.dueDate && (
-                        <span className="label-xs num">
-                          {t.dueDate === todayYmd ? 'วันนี้' : t.dueDate}
-                          {t.dueTime ? ` ${t.dueTime}` : ''}
-                        </span>
-                      )}
-                    </div>
-                  </button>
-                  {ltx ? (
-                    <button
-                      type="button"
-                      onClick={async () => {
-                        await completeTaskWithTx(t.id);
-                        toast(`ลงบัญชี ${fmtCurrency(ltx.amount, ltx.currency || 'THB')} แล้ว`);
-                      }}
-                      style={{
-                        display: 'inline-flex',
-                        alignItems: 'center',
-                        gap: 4,
-                        padding: '5px 9px',
-                        borderRadius: 999,
-                        background: 'rgba(228,201,139,0.16)',
-                        border: '1px solid rgba(228,201,139,0.45)',
-                        color: 'var(--gold)',
-                        fontSize: 12,
-                        fontWeight: 600,
-                        flexShrink: 0,
-                      }}
-                    >
-                      <PngIcon name="zap-gold" size={13} /> {fmtCurrency(ltx.amount, ltx.currency || 'THB')}
-                    </button>
-                  ) : null}
-                </div>
-              );
-            })}
-          </div>
-        )}
-      </section>
-
-      {/* Executive Metallic Wallet Card Deck */}
-      <section className="card" style={{ paddingBottom: 14 }}>
-        <div className="card-title" style={{ marginBottom: 8 }}>
+      {/* Horizontal Modern Account Deck (Zero Outer Card Wrapper — No Nested Boxes!) */}
+      <section className="inset-section">
+        <div className="inset-header">
           <h2 className="h2">บัญชีและวอลเล็ท</h2>
           <button id="link-wallets" className="link" onClick={() => go('wallets')}>
-            ดูทั้งหมด <PngIcon name="chevron-right" size={16} />
+            จัดการบัญชี <PngIcon name="chevron-right" size={15} />
           </button>
         </div>
         <div className="exec-deck" role="region" aria-label="การ์ดบัญชีและวอลเล็ท">
@@ -417,15 +269,90 @@ export default function Overview({ go, openSearch, openNotifications, openTx, op
         </div>
       </section>
 
-      {/* 7-Day Capsule Bar Chart Card */}
-      <section className="card">
+      {/* Today's Life Focus (Clean Grouped Inset Section) */}
+      <section className="inset-section">
+        <div className="inset-header">
+          <div className="row" style={{ gap: 8 }}>
+            <h2 className="h2">สิ่งที่ต้องทำ & กิจวัตร</h2>
+            {activeLifeHabits.length > 0 && (
+              <span className="pct-badge" style={{ background: 'var(--income-soft)', color: 'var(--income)' }}>
+                {habitsDoneToday}/{activeLifeHabits.length}
+                {bestStreak > 0 && (
+                  <>
+                    {' '}
+                    <PngIcon name="flame-orange" size={12} /> {bestStreak}
+                  </>
+                )}
+              </span>
+            )}
+          </div>
+          <button id="link-life-os" className="link" onClick={() => go('life')}>
+            เปิดจัดการชีวิต <PngIcon name="chevron-right" size={15} />
+          </button>
+        </div>
+
+        <div className="inset-group">
+          {pendingLifeTasks.length === 0 ? (
+            <button type="button" className="inset-row between" onClick={() => go('life')}>
+              <span className="label" style={{ fontSize: 13.5 }}>เพิ่มสิ่งที่ต้องทำ บิลรอจ่าย หรือซิงก์ปฏิทิน / Notion</span>
+              <PngIcon name="plus" size={17} />
+            </button>
+          ) : (
+            pendingLifeTasks.map((t) => {
+              const ltx = t.linkedTx?.enabled && t.linkedTx?.amount > 0 && !t.linkedTxId ? t.linkedTx : null;
+              return (
+                <div key={t.id} className="inset-row between">
+                  <button
+                    type="button"
+                    className="row grow"
+                    style={{ gap: 10, minWidth: 0, textAlign: 'left' }}
+                    onClick={async () => {
+                      await saveLifeTask({ ...t, status: 'done' });
+                      toast('ทำเครื่องหมายเสร็จแล้ว');
+                    }}
+                  >
+                    <PngIcon name="circle-outline" size={19} />
+                    <div className="col" style={{ gap: 0, minWidth: 0 }}>
+                      <span className="truncate" style={{ fontSize: 14.5, fontWeight: 500 }}>{t.title}</span>
+                      {t.dueDate && (
+                        <span className="label-xs num">
+                          {t.dueDate === todayYmd ? 'ครบกำหนดวันนี้' : t.dueDate}
+                          {t.dueTime ? ` · ${t.dueTime}` : ''}
+                        </span>
+                      )}
+                    </div>
+                  </button>
+                  {ltx && (
+                    <button
+                      type="button"
+                      className="slip-pill"
+                      onClick={async () => {
+                        await completeTaskWithTx(t.id);
+                        toast(`ลงบัญชี ${fmtCurrency(ltx.amount, ltx.currency || 'THB')} แล้ว`);
+                      }}
+                    >
+                      <PngIcon name="zap-gold" size={13} /> {fmtCurrency(ltx.amount, ltx.currency || 'THB')}
+                    </button>
+                  )}
+                </div>
+              );
+            })
+          )}
+        </div>
+      </section>
+
+      {/* Interactive 7-Day Trend + Category Top Breakdown */}
+      <section className="card stack" style={{ gap: 12 }}>
         <div className="between">
-          <h2 className="h2">รายจ่าย 7 วันล่าสุด</h2>
-          <span className="num-md gold">{hide ? '••••' : fmtTHB(week7.total)}</span>
+          <div className="col" style={{ gap: 1 }}>
+            <h2 className="h2">แนวโน้มรายจ่าย 7 วัน</h2>
+            <span className="label-xs">เฉลี่ยวันละ {hide ? '••••' : fmtTHB(avg7)}</span>
+          </div>
+          <span className="num-md expense">{hide ? '••••' : fmtTHB(week7.total)}</span>
         </div>
         <div className="capsule-chart" role="img" aria-label="กราฟรายจ่าย 7 วันล่าสุด">
           {week7.days.map((d) => {
-            const hPct = d.expense > 0 ? Math.max(18, Math.round((d.expense / maxBar) * 92)) : 16;
+            const hPct = d.expense > 0 ? Math.max(16, Math.round((d.expense / maxBar) * 88)) : 10;
             return (
               <button
                 key={d.key}
@@ -438,47 +365,31 @@ export default function Overview({ go, openSearch, openNotifications, openTx, op
                 }}
               >
                 <span className={`cap-bar ${d.isAnchor ? 'active' : ''}`} style={{ height: `${hPct}px` }} />
-                <span className="label-xs" style={{ color: d.isAnchor ? 'var(--gold)' : 'var(--text-3)', fontWeight: d.isAnchor ? 600 : 300 }}>
+                <span className="label-xs" style={{ color: d.isAnchor ? 'var(--accent)' : 'var(--text-3)', fontWeight: d.isAnchor ? 600 : 400 }}>
                   {d.label}
                 </span>
               </button>
             );
           })}
         </div>
-      </section>
 
-      {/* Categories breakdown for selected period */}
-      <section className="card">
-        <div className="card-title">
-          <h2 className="h2">หมวดหมู่ ({periodBadge})</h2>
-          <button className="link" onClick={() => go('summary')}>
-            ดูทั้งหมด <PngIcon name="chevron-right" size={16} />
-          </button>
-        </div>
-        {periodCats.rows.length === 0 ? (
-          <EmptyVisual
-            compact
-            kind="ledger"
-            title={`ยังไม่มีรายจ่ายใน${periodBadge === 'วันนี้' ? 'วันนี้' : `ช่วง${periodBadge}นี้`}`}
-            subtitle="แตะปุ่ม + รายจ่าย เพื่อบันทึกธุรกรรมพร้อมแนบสลิปส่วนตัว"
-          />
-        ) : (
-          <div className="list">
-            {periodCats.rows.slice(0, 5).map((r, idx) => {
+        {periodCats.rows.length > 0 && (
+          <div className="list" style={{ paddingTop: 6, borderTop: '1px solid var(--line-2)' }}>
+            {periodCats.rows.slice(0, 4).map((r, idx) => {
               const pct = periodCats.sum > 0 ? Math.round((r.val / periodCats.sum) * 100) : 0;
               return (
-                <div key={idx} className="item" style={{ cursor: 'default' }}>
-                  <CategoryIcon cat={r.cat} />
-                  <div className="col grow" style={{ gap: 6 }}>
+                <div key={idx} className="item" style={{ cursor: 'default', minHeight: 50 }}>
+                  <CategoryIcon cat={r.cat} size={36} />
+                  <div className="col grow" style={{ gap: 5 }}>
                     <div className="between">
-                      <span className="truncate" style={{ fontWeight: 500 }}>{r.cat?.name || 'อื่นๆ'}</span>
-                      <div className="row" style={{ gap: 8 }}>
-                        <span className="num-md">{hide ? '••••' : fmtTHB(r.val)}</span>
-                        <span className="label-xs num">{pct}%</span>
-                      </div>
+                      <span className="truncate" style={{ fontWeight: 500, fontSize: 14 }}>{r.cat?.name || 'อื่นๆ'}</span>
+                      <span className="num-md" style={{ fontSize: 14.5 }}>
+                        {hide ? '••••' : fmtTHB(r.val)}{' '}
+                        <span className="label-xs num">({pct}%)</span>
+                      </span>
                     </div>
-                    <div className="progress">
-                      <i style={{ width: `${pct}%`, background: r.cat?.color || 'var(--gold)' }} />
+                    <div className="progress" style={{ height: 6 }}>
+                      <i style={{ width: `${pct}%`, background: r.cat?.color || 'var(--accent)' }} />
                     </div>
                   </div>
                 </div>
@@ -488,20 +399,23 @@ export default function Overview({ go, openSearch, openNotifications, openTx, op
         )}
       </section>
 
-      {/* 5 Recent transactions */}
-      <section className="card">
-        <div className="card-title">
-          <h2 className="h2">5 รายการล่าสุด</h2>
+      {/* Recent Transactions (Clean Inset Group) */}
+      <section className="inset-section">
+        <div className="inset-header">
+          <h2 className="h2">รายการล่าสุด</h2>
           <button className="link" onClick={() => go('transactions')}>
-            ดูทั้งหมด <PngIcon name="chevron-right" size={16} />
+            ดูทั้งหมด <PngIcon name="chevron-right" size={15} />
           </button>
         </div>
         {activeTx.length === 0 ? (
-          <div className="empty" style={{ padding: '20px 14px' }}>
-            <span className="label-xs">ยังไม่มีรายการธุรกรรม</span>
-          </div>
+          <EmptyVisual
+            compact
+            kind="ledger"
+            title="ยังไม่มีรายการธุรกรรม"
+            subtitle="แตะปุ่ม + ด้านล่าง หรือนำเข้าสลิปเพื่อให้ระบบลงบัญชีอัตโนมัติ"
+          />
         ) : (
-          <div className="list">
+          <div className="inset-group">
             {activeTx.slice(0, 5).map((t) => (
               <TxRow key={t.id} tx={t} showDate onClick={() => openTx(t)} />
             ))}

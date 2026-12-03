@@ -230,30 +230,27 @@ export default function LifeOS({ go }) {
     (lifeSync?.hasNotionToken && lifeSync?.notionDatabaseId ? 1 : 0) +
     (botConfigured ? 1 : 0);
 
+  const totalMomentumItems = summary.todoCount + summary.doneTodayCount + summary.habitsTotal;
+  const doneMomentumItems = summary.doneTodayCount + summary.habitsDoneToday;
+  const momentumPct = totalMomentumItems > 0 ? Math.round((doneMomentumItems / totalMomentumItems) * 100) : 0;
+  const ringR = 26;
+  const ringC = 2 * Math.PI * ringR;
+  const ringOffset = ringC - (momentumPct / 100) * ringC;
+
   return (
-    <main className="screen stack" style={{ gap: 14 }}>
-      {/* Header */}
-      <header className="between" style={{ paddingTop: 4, gap: 8 }}>
-        <div className="row" style={{ gap: 10, minWidth: 0 }}>
-          <PngBadge name="act-life" size={40} />
-          <div className="col" style={{ gap: 1, minWidth: 0 }}>
-            <h1 className="h1 truncate" style={{ margin: 0, fontSize: 19 }}>จัดการชีวิต</h1>
-            <span className="label-xs truncate">สิ่งที่ต้องทำ · กิจวัตร · เป้าหมาย · ซิงก์จริง</span>
-          </div>
+    <main className="screen stack" style={{ gap: 16 }}>
+      {/* Clean Uncluttered Header */}
+      <header className="between" style={{ gap: 8 }}>
+        <div className="col" style={{ gap: 1, minWidth: 0 }}>
+          <h1 className="h1 truncate">จัดการชีวิต</h1>
+          <span className="label-xs truncate">งาน · กิจวัตร · เป้าหมาย</span>
         </div>
         <div className="row" style={{ gap: 7, flexShrink: 0 }}>
           <button
             id="btn-life-sync"
             type="button"
             className="btn-ghost"
-            style={{
-              minHeight: 40,
-              padding: '0 11px',
-              borderRadius: 12,
-              fontSize: 13,
-              whiteSpace: 'nowrap',
-              position: 'relative',
-            }}
+            style={{ minHeight: 38, padding: '0 11px', borderRadius: 12, fontSize: 13 }}
             onClick={() => setSyncSheet(true)}
           >
             <PngIcon name="refresh" size={15} />
@@ -265,7 +262,6 @@ export default function LifeOS({ go }) {
                   height: 7,
                   borderRadius: '50%',
                   background: 'var(--ok)',
-                  boxShadow: '0 0 8px var(--ok)',
                   flexShrink: 0,
                 }}
               />
@@ -275,48 +271,68 @@ export default function LifeOS({ go }) {
             id="btn-add-life"
             type="button"
             className="btn-gold"
-            style={{ width: 'auto', minHeight: 40, padding: '0 13px', borderRadius: 12, fontSize: 13.5, whiteSpace: 'nowrap' }}
+            style={{ width: 'auto', minHeight: 38, padding: '0 13px', borderRadius: 12, fontSize: 13.5 }}
             onClick={() => {
               if (subTab === 'habits') setHabitModal({});
               else if (subTab === 'goals') setGoalModal({});
               else setTaskModal({});
             }}
           >
-            <PngIcon name="plus-dark" size={16} /> เพิ่ม
+            <PngIcon name="plus" size={16} /> เพิ่ม
           </button>
         </div>
       </header>
 
-      {/* Executive Life Pulse Hero Card */}
-      <section className="card hero-starry" style={{ padding: '16px 16px 14px' }}>
-        <HeroCaustics />
-        <div className="between" style={{ alignItems: 'flex-start', gap: 8 }}>
-          <div className="col" style={{ gap: 2, minWidth: 0 }}>
-            <span className="label-xs">ภาพรวมภารกิจชีวิต</span>
-            <div className="row" style={{ gap: 7, alignItems: 'baseline', marginTop: 2, whiteSpace: 'nowrap' }}>
-              <span className="num-lg">{summary.todoCount}</span>
-              <span className="label" style={{ fontSize: 13.5 }}>งานค้าง · เสร็จวันนี้ {summary.doneTodayCount}</span>
+      {/* Lively Daily Momentum Hero Card with SVG Radial Progress Ring */}
+      <section className="card hero-focal stack" style={{ gap: 14, padding: '18px' }}>
+        <div className="between" style={{ gap: 14 }}>
+          <div className="row" style={{ gap: 14, minWidth: 0 }}>
+            <div style={{ position: 'relative', width: 64, height: 64, flexShrink: 0 }}>
+              <svg viewBox="0 0 64 64" width="64" height="64" style={{ transform: 'rotate(-90deg)' }} aria-hidden="true">
+                <circle cx="32" cy="32" r={ringR} fill="none" stroke="var(--bg-2)" strokeWidth="6" />
+                <circle
+                  cx="32"
+                  cy="32"
+                  r={ringR}
+                  fill="none"
+                  stroke="var(--income)"
+                  strokeWidth="6"
+                  strokeLinecap="round"
+                  strokeDasharray={ringC}
+                  strokeDashoffset={ringOffset}
+                  style={{ transition: 'stroke-dashoffset 0.5s ease' }}
+                />
+              </svg>
+              <span
+                className="num"
+                style={{
+                  position: 'absolute',
+                  inset: 0,
+                  display: 'grid',
+                  placeItems: 'center',
+                  fontSize: 13.5,
+                  fontWeight: 800,
+                }}
+              >
+                {momentumPct}%
+              </span>
+            </div>
+
+            <div className="col" style={{ gap: 2, minWidth: 0 }}>
+              <span className="label-xs">ความคืบหน้าวันนี้</span>
+              <span className="num-lg">{summary.todoCount} งานค้าง</span>
+              <span className="label-xs">สำเร็จแล้ววันนี้ {summary.doneTodayCount} รายการ</span>
             </div>
           </div>
+
           <button
             type="button"
+            className="slip-pill"
             onClick={() => setSyncSheet(true)}
-            style={{
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: 5,
-              padding: '4px 9px',
-              borderRadius: 999,
-              background: 'rgba(255,255,255,0.06)',
-              border: '1px solid var(--line)',
-              fontSize: 11.5,
-              color: 'var(--gold)',
-              whiteSpace: 'nowrap',
-              flexShrink: 0,
-            }}
+            title="ตั้งค่าซิงก์ปฏิทิน Notion และ Telegram"
           >
             <PngIcon name="link" size={13} />
-            <span>Cal · Notion · TG</span>
+            <span>Cal · Notion</span>
           </button>
         </div>
 
@@ -325,9 +341,8 @@ export default function LifeOS({ go }) {
             display: 'grid',
             gridTemplateColumns: 'repeat(3, 1fr)',
             gap: 8,
-            marginTop: 12,
-            paddingTop: 11,
-            borderTop: '1px solid rgba(255,255,255,0.08)',
+            paddingTop: 12,
+            borderTop: '1px solid var(--line-2)',
           }}
         >
           <div className="col" style={{ gap: 1 }}>

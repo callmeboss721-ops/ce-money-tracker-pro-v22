@@ -171,83 +171,118 @@ export default function Account({ go }) {
     }
   };
 
-  const items = [
+  const menuGroups = [
     {
-      id: 'slip_ai',
-      badge: 'menu-slip-ai',
-      label: 'สแกนสลิปอัจฉริยะ & ชื่อเจ้าของบัญชี',
-      hint: settings.ownerAliases ? 'ตั้งชื่อแล้ว' : `${(counterpartyRules || []).length} ผู้รับประจำ`,
-      onClick: () => {
-        setOwnerAliasesDraft(settings.ownerAliases || '');
-        setGeminiKeyDraft(settings.geminiApiKey || '');
-        setSub('slip_ai');
-      },
+      title: 'ระบบอัจฉริยะ & บัญชี',
+      rows: [
+        {
+          id: 'slip_ai',
+          icon: 'sparkles',
+          color: '#2563EB',
+          label: 'สแกนสลิปอัจฉริยะ & ชื่อบัญชี',
+          hint: settings.ownerAliases ? 'ตั้งชื่อแล้ว' : `${(counterpartyRules || []).length} ผู้รับ`,
+          onClick: () => {
+            setOwnerAliasesDraft(settings.ownerAliases || '');
+            setGeminiKeyDraft(settings.geminiApiKey || '');
+            setSub('slip_ai');
+          },
+        },
+        { id: 'wallets', icon: 'wallet', color: '#059669', label: 'จัดการวอลเล็ทและยอดเริ่มต้น', hint: `${activeWallets.length} บัญชี`, onClick: () => go('wallets') },
+        { id: 'categories', icon: 'tag', color: '#D97706', label: 'หมวดหมู่รายรับ-รายจ่าย', hint: `${categories.filter((c) => !c.deletedAt).length} หมวด`, onClick: () => go('categories') },
+        { id: 'recurring', icon: 'repeat', color: '#0284C7', label: 'รายการประจำอัตโนมัติ', hint: `${activeRecurring.length} รายการ`, onClick: () => go('recurring') },
+      ],
     },
-    { id: 'wallets', badge: 'menu-wallets', label: 'จัดการวอลเล็ทและยอดเริ่มต้น', hint: `${activeWallets.length} บัญชี`, onClick: () => go('wallets') },
-    { id: 'categories', badge: 'menu-categories', label: 'หมวดหมู่รายรับ-รายจ่าย', hint: `${categories.filter((c) => !c.deletedAt).length} หมวด`, onClick: () => go('categories') },
-    { id: 'recurring', badge: 'menu-recurring', label: 'รายการประจำ', hint: `${activeRecurring.length} รายการ`, onClick: () => go('recurring') },
-    { id: 'reports', badge: 'menu-reports', label: 'รายงานและส่งออกขั้นสูง', hint: 'CSV / JSON', onClick: () => go('reports') },
-    { id: 'security', badge: 'menu-security', label: 'ความปลอดภัย (รหัส PIN)', hint: hasPin ? 'เปิด PIN' : 'ตั้งรหัส', onClick: () => go('security') },
-    { id: 'trash', badge: 'menu-trash', label: 'ถังขยะและประวัติการแก้ไข', hint: trashCount ? `${trashCount} รายการ` : 'ประวัติ', onClick: () => go('trash') },
-    { id: 'bot', badge: 'menu-bot', label: 'บอทแจ้งเตือน Telegram', hint: botConfigured ? 'เชื่อมต่อแล้ว' : 'ตั้งค่า', onClick: () => go('bot') },
     {
-      id: 'display',
-      badge: 'menu-display',
-      label: 'การแสดงผลและโทนสี',
-      hint: `${{ titanium: 'Titanium', gold: 'Gold', lavender: 'Plum' }[settings.theme || 'titanium'] || 'Titanium'} · ${settings.yearFormat === 'BE' ? 'พ.ศ.' : 'ค.ศ.'}`,
-      onClick: () => setSub('display'),
+      title: 'รายงาน & แจ้งเตือน',
+      rows: [
+        { id: 'reports', icon: 'file-spreadsheet', color: '#059669', label: 'รายงานและส่งออกขั้นสูง', hint: 'CSV / JSON', onClick: () => go('reports') },
+        { id: 'bot', icon: 'send', color: '#0EA5E9', label: 'บอทแจ้งเตือน Telegram', hint: botConfigured ? 'เชื่อมต่อแล้ว' : 'ตั้งค่า', onClick: () => go('bot') },
+        {
+          id: 'display',
+          icon: settings.theme === 'slate' ? 'moon' : 'sun',
+          color: '#6366F1',
+          label: 'การแสดงผลและโทนสี',
+          hint: `${settings.theme === 'slate' ? 'Slate Dark' : 'Daylight'} · ${settings.yearFormat === 'BE' ? 'พ.ศ.' : 'ค.ศ.'}`,
+          onClick: () => setSub('display'),
+        },
+      ],
     },
-    { id: 'backup', badge: 'menu-backup', label: 'สำรองและกู้คืนข้อมูล', onClick: () => setSub('backup') },
-    { id: 'privacy', badge: 'menu-privacy', label: 'นโยบายความเป็นส่วนตัว', onClick: () => setSub('privacy') },
+    {
+      title: 'ความปลอดภัย & ข้อมูล',
+      rows: [
+        { id: 'security', icon: 'shield-check', color: '#10B981', label: 'ความปลอดภัย (รหัส PIN)', hint: hasPin ? 'เปิด PIN' : 'ตั้งรหัส', onClick: () => go('security') },
+        { id: 'trash', icon: 'trash', color: '#E11D48', label: 'ถังขยะและประวัติการแก้ไข', hint: trashCount ? `${trashCount} รายการ` : 'ประวัติ', onClick: () => go('trash') },
+        { id: 'backup', icon: 'upload', color: '#475569', label: 'สำรองและกู้คืนข้อมูล', onClick: () => setSub('backup') },
+        { id: 'privacy', icon: 'lock', color: '#64748B', label: 'นโยบายความเป็นส่วนตัว', onClick: () => setSub('privacy') },
+      ],
+    },
   ];
 
   return (
-    <main className="screen stack" style={{ gap: 16 }}>
-      <h1 className="h1" style={{ paddingTop: 8 }}>ตั้งค่าและบัญชี</h1>
+    <main className="screen stack" style={{ gap: 18 }}>
+      <h1 className="h1">ตั้งค่าและบัญชี</h1>
 
       {/* 1. โปรไฟล์ */}
       <section className="card stack" style={{ gap: 12 }}>
         <div className="row" style={{ gap: 14 }}>
           {photo ? (
-            <img src={photo} alt="" width="56" height="56" style={{ borderRadius: '50%', border: '1px solid var(--line)' }} />
+            <img src={photo} alt="" width="52" height="52" style={{ borderRadius: '50%', border: '1px solid var(--line)' }} />
           ) : (
-            <BrandMark size={56} rounded={18} />
+            <BrandMark size={52} rounded={16} />
           )}
           <div className="col grow" style={{ gap: 2 }}>
             <span className="label-xs">โปรไฟล์ส่วนตัว</span>
             <div className="row" style={{ gap: 6 }}>
-              <span style={{ fontWeight: 600, fontSize: 17 }} className="truncate">{fullName}</span>
-              {isTelegramVerified && <PngIcon name="check-circle" size={17} />}
+              <span style={{ fontWeight: 600, fontSize: 16.5 }} className="truncate">{fullName}</span>
+              {isTelegramVerified && <PngIcon name="check-circle" size={16} />}
             </div>
             <span className="label-xs truncate">
-              {username ? `@${username}` : isTelegramVerified ? `Telegram ID: ${serverUser?.telegramId}` : 'เปิดผ่าน Telegram หรือติดตั้งลงหน้าจอหลักได้ทันที'}
+              {username ? `@${username}` : isTelegramVerified ? `Telegram ID: ${serverUser?.telegramId}` : 'ข้อมูลส่วนตัวสำหรับคุณคนเดียว'}
             </span>
           </div>
         </div>
         {canInstall && (
-          <button type="button" className="btn-gold" onClick={installPwa} style={{ minHeight: 46 }}>
-            <PngIcon name="smartphone" size={18} /> ติดตั้งแอป CE Money ลงหน้าจอหลัก
+          <button type="button" className="btn-gold" onClick={installPwa} style={{ minHeight: 44 }}>
+            <PngIcon name="smartphone" size={17} /> ติดตั้งแอปลงหน้าจอหลัก
           </button>
         )}
       </section>
 
-      {/* 2. แหล่งที่ติดตาม (Tracked Sources Card — Ref Image 3) */}
-      <section className="card stack" style={{ gap: 10 }}>
-        <div className="between">
-          <h2 className="h2">แหล่งที่ติดตาม</h2>
-          <span className="pct-badge" style={{ padding: '0 10px', color: 'var(--gold)' }}>ไม่จำกัด</span>
+      {/* 2. Grouped Inset Menus (Clean iOS / Wise / Revolut Settings) */}
+      {menuGroups.map((grp) => (
+        <section key={grp.title} className="inset-section">
+          <div className="inset-header">
+            <span className="label-xs" style={{ fontWeight: 600 }}>{grp.title}</span>
+          </div>
+          <div className="inset-group">
+            {grp.rows.map((it) => (
+              <button key={it.id} id={`menu-${it.id}`} className="inset-row" onClick={it.onClick}>
+                <span className="cat-ic" style={{ width: 34, height: 34, borderRadius: 10, background: it.color }}>
+                  <PngIcon name={it.icon} size={18} />
+                </span>
+                <span className="grow" style={{ fontWeight: 500, fontSize: 14.5 }}>{it.label}</span>
+                {it.hint && <span className="menu-hint-pill">{it.hint}</span>}
+                <PngIcon name="chevron-right" size={16} />
+              </button>
+            ))}
+          </div>
+        </section>
+      ))}
+
+      {/* 3. แหล่งที่ติดตาม */}
+      <section className="inset-section">
+        <div className="inset-header">
+          <span className="label-xs" style={{ fontWeight: 600 }}>แหล่งบัญชีที่ติดตามด่วน</span>
+          <span className="pct-badge" style={{ color: 'var(--accent)' }}>ไม่จำกัด</span>
         </div>
-        <span className="label-xs" style={{ marginTop: -4 }}>
-          Pro ใช้ได้ทุกแหล่ง — เปิดหรือปิดได้ตามต้องการ
-        </span>
-        <div className="list">
+        <div className="inset-group">
           {QUICK_SOURCES.map((src) => {
             const isOn = activeWallets.some((w) => w.providerCode === src.code);
             return (
-              <div key={src.code} className="item" style={{ cursor: 'default', minHeight: 56 }}>
+              <div key={src.code} className="inset-row" style={{ cursor: 'default' }}>
                 <WalletLogo code={src.code} />
                 <div className="col grow" style={{ gap: 0 }}>
-                  <span className="truncate" style={{ fontWeight: 600 }}>{src.label}</span>
+                  <span className="truncate" style={{ fontWeight: 600, fontSize: 14.5 }}>{src.label}</span>
                   <span className="label-xs">{isOn ? 'กำลังติดตามอัตโนมัติ' : 'ปิดการติดตามชั่วคราว'}</span>
                 </div>
                 <Switch on={isOn} onChange={(v) => toggleSource(src, v)} label={`สลับ ${src.label}`} />
@@ -257,59 +292,53 @@ export default function Account({ go }) {
         </div>
       </section>
 
-      {/* 3. อัตราแลกเปลี่ยน (+ เพิ่มเรท — Ref Image 3) */}
-      <section className="card stack" style={{ gap: 10 }}>
-        <div className="between">
-          <div className="row" style={{ gap: 8 }}>
-            <PngIcon name="coins" size={19} />
-            <h2 className="h2">อัตราแลกเปลี่ยน</h2>
-          </div>
+      {/* 4. อัตราแลกเปลี่ยน */}
+      <section className="inset-section">
+        <div className="inset-header">
+          <span className="label-xs" style={{ fontWeight: 600 }}>อัตราแลกเปลี่ยนสกุลเงิน</span>
           <button
             id="btn-add-fx"
             type="button"
             className="link"
-            style={{ minHeight: 34 }}
+            style={{ minHeight: 30 }}
             onClick={() => { setFxCode('USD'); setFxVal('34.50'); setSub('fx'); }}
           >
-            <PngIcon name="plus" size={16} /> เพิ่มเรท
+            <PngIcon name="plus" size={15} /> เพิ่มเรท
           </button>
         </div>
-        <span className="label-xs" style={{ marginTop: -4, lineHeight: 1.5 }}>
-          ตั้งเรทเองเพื่อแปลงรายการบัตร/สกุลต่างประเทศ รายการที่ยังไม่มีเรทจะแสดงยอดเดิมและไม่ถูกนับในยอดรวม
-        </span>
-        <div className="list">
+        <div className="inset-group">
           {Object.entries(fxRates).map(([code, rate]) => (
-            <div key={code} className="item" style={{ cursor: 'default', minHeight: 48 }}>
-              <span className="num" style={{ fontWeight: 700, minWidth: 56 }}>{code}</span>
-              <span className="label grow num">1 {code} = ฿ {Number(rate).toFixed(2)}</span>
+            <div key={code} className="inset-row" style={{ cursor: 'default' }}>
+              <span className="num" style={{ fontWeight: 700, minWidth: 52 }}>{code}</span>
+              <span className="label grow num" style={{ fontSize: 14 }}>1 {code} = ฿{Number(rate).toFixed(2)}</span>
               {code === 'USDT' ? (
                 <button
                   type="button"
                   className="btn-ghost"
-                  style={{ minHeight: 34, padding: '0 10px' }}
+                  style={{ minHeight: 32, padding: '0 10px', fontSize: 13 }}
                   onClick={async () => {
                     const r = await refreshRate();
                     await updateSettings({ fxRates: { ...fxRates, USDT: r.rate } });
                     toast(`อัปเดตเรท 1 USDT = ${r.rate} บาท`);
                   }}
                 >
-                  <PngIcon name="refresh" size={14} /> อัปเดต
+                  <PngIcon name="refresh" size={13} /> อัปเดต
                 </button>
               ) : (
                 <button
                   type="button"
                   className="icon-btn plain"
-                  style={{ width: 34, height: 34 }}
+                  style={{ width: 32, height: 32 }}
                   onClick={() => removeCustomFx(code)}
                   aria-label={`ลบเรท ${code}`}
                 >
-                  <PngIcon name="trash" size={16} />
+                  <PngIcon name="trash" size={15} />
                 </button>
               )}
               <button
                 type="button"
                 className="btn-ghost"
-                style={{ minHeight: 34, padding: '0 10px' }}
+                style={{ minHeight: 32, padding: '0 10px', fontSize: 13 }}
                 onClick={() => { setFxCode(code); setFxVal(String(rate)); setSub('fx'); }}
               >
                 แก้เรท
@@ -319,23 +348,8 @@ export default function Account({ go }) {
         </div>
       </section>
 
-      {/* 4. Futuristic 3D PNG Executive System Menus */}
-      <section className="stack" style={{ gap: 8 }}>
-        <span className="label-xs" style={{ paddingLeft: 4 }}>เมนูระบบและการจัดการ</span>
-        <div className="menu-list-neo">
-          {items.map((it) => (
-            <button key={it.id} id={`menu-${it.id}`} className="menu-item-neo" onClick={it.onClick}>
-              <PngBadge name={it.badge} size={42} />
-              <span className="grow truncate" style={{ fontWeight: 500, fontSize: 14.5 }}>{it.label}</span>
-              {it.hint && <span className="menu-hint-pill">{it.hint}</span>}
-              <PngIcon name="chevron-right" size={18} />
-            </button>
-          ))}
-        </div>
-      </section>
-
       <p className="disclaimer">{DISCLAIMER}</p>
-      <p className="label-xs en" style={{ textAlign: 'center', margin: 0 }}>CE Money Tracker Pro · v4.3 Titanium PNG Edition</p>
+      <p className="label-xs en" style={{ textAlign: 'center', margin: 0 }}>CE Money Tracker Pro · v5.0 Modern Daylight & Slate</p>
 
       {/* Add / Edit FX Rate Sheet */}
       {sub === 'fx' && (
@@ -359,7 +373,7 @@ export default function Account({ go }) {
                 className="num"
                 placeholder="34.50"
                 value={fxVal}
-                onChange={(e) => setFxVal(e.target.value.replace(/[^\d.,]/g, ''))}
+                onChange={(e) => setFxVal(e.target.value.replace(/[^\d.]/g, ''))}
               />
             </div>
             <button id="btn-save-fx" className="btn-gold" onClick={saveCustomFx}>บันทึกอัตราแลกเปลี่ยน</button>
@@ -372,16 +386,13 @@ export default function Account({ go }) {
         <Sheet title="การแสดงผลและโทนสี" onClose={() => setSub(null)}>
           <div className="stack">
             <div className="card">
-              <span className="label">โทนสีของแอป (2026 Executive Themes)</span>
+              <span className="label">โทนสีของแอป (Dual-Mode Editorial)</span>
               <div className="seg" style={{ marginTop: 10 }}>
-                <button className={(settings.theme || 'titanium') === 'titanium' ? 'on' : ''} onClick={() => updateSettings({ theme: 'titanium' })}>
-                  Titanium 2026
+                <button className={settings.theme !== 'slate' ? 'on' : ''} onClick={() => updateSettings({ theme: 'daylight' })}>
+                  Soft Daylight (สว่าง)
                 </button>
-                <button className={settings.theme === 'gold' ? 'on' : ''} onClick={() => updateSettings({ theme: 'gold' })}>
-                  Luxury Gold
-                </button>
-                <button className={settings.theme === 'lavender' ? 'on' : ''} onClick={() => updateSettings({ theme: 'lavender' })}>
-                  Velvet Plum
+                <button className={settings.theme === 'slate' ? 'on' : ''} onClick={() => updateSettings({ theme: 'slate' })}>
+                  Slate Dark (มืดสบายตา)
                 </button>
               </div>
             </div>

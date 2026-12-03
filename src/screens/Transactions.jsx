@@ -240,8 +240,10 @@ export default function Transactions({ openTx, openQuickAdd, openBatchSlips }) {
     }));
   }, [filteredTx, fxMap]);
 
+  const [showFilters, setShowFilters] = useState(false);
+
   const activeFilterCount =
-    (q.trim() ? 1 : 0) +
+    (scope !== 'all' ? 1 : 0) +
     (typeFilter !== 'all' ? 1 : 0) +
     (catFilter !== 'all' ? 1 : 0) +
     (chFilter !== 'all' ? 1 : 0) +
@@ -252,6 +254,7 @@ export default function Transactions({ openTx, openQuickAdd, openBatchSlips }) {
 
   const clearFilters = () => {
     setQ('');
+    setScope('all');
     setTypeFilter('all');
     setCatFilter('all');
     setChFilter('all');
@@ -261,6 +264,18 @@ export default function Transactions({ openTx, openQuickAdd, openBatchSlips }) {
     setDayFilter('');
   };
 
+  const filteredTotals = useMemo(() => {
+    let inc = 0;
+    let exp = 0;
+    for (const t of filteredTx) {
+      const v = txTHB(t, fxMap);
+      if (t.type === 'income') inc += v;
+      else if (t.type === 'expense') exp += v;
+    }
+    return { income: round2(inc), expense: round2(exp), net: round2(inc - exp) };
+  }, [filteredTx, fxMap]);
+
+  const [showChart, setShowChart] = useState(false);
   const selectedCatObj = categories.find((c) => c.id === catFilter);
   const selectedMerchObj = merchantFilter !== 'all' ? findMerchant(merchantFilter) : null;
   const periodLabel = dayFilter
@@ -270,232 +285,270 @@ export default function Transactions({ openTx, openQuickAdd, openBatchSlips }) {
       : periodNavigatorLabel(period, anchor, yf);
 
   let acc = 0;
-  const R = 48;
+  const R = 46;
   const C = 2 * Math.PI * R;
 
   return (
     <main className="screen stack" style={{ gap: 14 }}>
-      <header className="between" style={{ paddingTop: 4 }}>
+      {/* Clean Header */}
+      <header className="between">
         <div className="col" style={{ gap: 1 }}>
-          <h1 className="h1" style={{ fontSize: 22 }}>รายการ</h1>
+          <h1 className="h1">รายการธุรกรรม</h1>
           <span className="label-xs">
             {filteredTx.length} รายการ · {periodLabel}
           </span>
         </div>
-        <div className="row" style={{ gap: 8 }}>
+        <div className="row" style={{ gap: 7 }}>
           {openBatchSlips && (
             <button
               id="btn-tx-batch-slips"
-              className="icon-btn"
-              style={{ display: 'inline-flex', alignItems: 'center', width: 'auto', padding: '0 12px', gap: 6, color: 'var(--gold)' }}
+              className="btn-ghost"
+              style={{ minHeight: 38, padding: '0 11px', fontSize: 13 }}
               onClick={openBatchSlips}
               title="สแกนนำเข้าสลิปหลายใบพร้อมกัน"
             >
-              <PngIcon name="images" size={18} />
-              <span style={{ fontSize: 12.5, fontWeight: 600, whiteSpace: 'nowrap' }}>หลายสลิป</span>
+              <PngIcon name="images" size={16} />
+              <span>หลายสลิป</span>
             </button>
           )}
           <button id="btn-calendar" className="icon-btn" onClick={() => setShowCal(true)} aria-label="ปฏิทิน">
-            <PngIcon name="calendar" size={20} />
+            <PngIcon name="calendar" size={18} />
           </button>
           <button className="icon-btn" onClick={() => openQuickAdd('expense')} aria-label="เพิ่มรายการ">
-            <PngIcon name="plus" size={20} />
+            <PngIcon name="plus" size={18} />
           </button>
         </div>
       </header>
 
-      <div className="period-seg" role="tablist" aria-label="เลือกช่วงเวลา">
-        {PERIODS.map((p) => (
+      {/* Row 1: Compact Inline Period + Stepper */}
+      <div className="period-bar">
+        <div className="period-seg" role="tablist" aria-label="เลือกช่วงเวลา" style={{ flex: 1 }}>
+          {PERIODS.map((p) => (
+            <button
+              key={p.id}
+              role="tab"
+              aria-selected={period === p.id && !dayFilter}
+              className={period === p.id && !dayFilter ? 'on' : ''}
+              onClick={() => {
+                setPeriod(p.id);
+                setDayFilter('');
+              }}
+            >
+              {p.label}
+            </button>
+          ))}
           <button
-            key={p.id}
             role="tab"
-            aria-selected={period === p.id && !dayFilter}
-            className={period === p.id && !dayFilter ? 'on' : ''}
+            aria-selected={period === 'all' && !dayFilter}
+            className={period === 'all' && !dayFilter ? 'on' : ''}
             onClick={() => {
-              setPeriod(p.id);
+              setPeriod('all');
               setDayFilter('');
             }}
           >
-            {p.label}
-          </button>
-        ))}
-      </div>
-
-      {period !== 'all' && !dayFilter && (
-        <div className="period-nav">
-          <button className="icon-btn plain" onClick={() => setAnchor((a) => stepAnchor(period, a, -1))} aria-label="ก่อนหน้า">
-            <PngIcon name="chevron-left" size={20} />
-          </button>
-          <span className="title">{periodNavigatorLabel(period, anchor, yf)}</span>
-          <button className="icon-btn plain" onClick={() => setAnchor((a) => stepAnchor(period, a, 1))} aria-label="ถัดไป">
-            <PngIcon name="chevron-right" size={20} />
+            ทั้งหมด
           </button>
         </div>
-      )}
 
-      <div style={{ position: 'relative' }}>
-        <PngIcon name="search" size={18} style={{ position: 'absolute', left: 14, top: 15, opacity: 0.78 }} />
-        <input
-          id="tx-search-inline"
-          placeholder="ค้นหาร้านค้า อ้างอิง หมวดหมู่ หรือจำนวน"
-          value={q}
-          onChange={(e) => setQ(e.target.value)}
-          style={{ paddingLeft: 42, paddingRight: q ? 40 : 14, borderRadius: 16 }}
-        />
-        {q && (
-          <button type="button" className="icon-btn plain" style={{ position: 'absolute', right: 2, top: 2 }} onClick={() => setQ('')} aria-label="ล้างคำค้นหา">
-            <PngIcon name="x" size={18} />
-          </button>
+        {period !== 'all' && !dayFilter && (
+          <div className="period-stepper">
+            <button className="icon-btn plain" style={{ width: 28, height: 28 }} onClick={() => setAnchor((a) => stepAnchor(period, a, -1))} aria-label="ก่อนหน้า">
+              <PngIcon name="chevron-left" size={16} />
+            </button>
+            <span className="title" style={{ fontSize: 12.5 }}>{periodNavigatorLabel(period, anchor, yf)}</span>
+            <button className="icon-btn plain" style={{ width: 28, height: 28 }} onClick={() => setAnchor((a) => stepAnchor(period, a, 1))} aria-label="ถัดไป">
+              <PngIcon name="chevron-right" size={16} />
+            </button>
+          </div>
         )}
       </div>
 
-      <div className="wallet-pills" role="region" aria-label="กรองตามบัญชีหรือธนาคาร">
-        <button className={`w-pill ${scope === 'all' ? 'on' : ''}`} onClick={() => setScope('all')}>
-          ทั้งหมด
-        </button>
-        {activeWallets.map((w) => (
-          <button
-            key={w.id}
-            className={`w-pill ${scope === w.id ? 'on' : ''}`}
-            style={{ display: 'inline-flex', alignItems: 'center', gap: 7, padding: '0 13px' }}
-            onClick={() => setScope(scope === w.id ? 'all' : w.id)}
-          >
-            <WalletLogo code={w.providerCode} size={20} />
-            <span>{w.name}</span>
-          </button>
-        ))}
-      </div>
-
-      <div className="filter-bar" role="region" aria-label="ตัวกรองเพิ่มเติม">
-        <button className={`f-chip ${period === 'all' ? 'on' : ''}`} onClick={() => { setPeriod(period === 'all' ? 'month' : 'all'); setDayFilter(''); }}>
-          ทุกช่วงเวลา
-        </button>
-        <button className={`f-chip ${typeFilter === 'expense' ? 'on' : ''}`} onClick={() => setTypeFilter(typeFilter === 'expense' ? 'all' : 'expense')}>รายจ่าย</button>
-        <button className={`f-chip ${typeFilter === 'income' ? 'on' : ''}`} onClick={() => setTypeFilter(typeFilter === 'income' ? 'all' : 'income')}>รายรับ</button>
-        <button className={`f-chip ${typeFilter === 'transfer' ? 'on' : ''}`} onClick={() => setTypeFilter(typeFilter === 'transfer' ? 'all' : 'transfer')}>โอน</button>
-
-        <button id="filter-cat" className={`f-chip ${catFilter !== 'all' ? 'on' : ''}`} onClick={() => setPickCat(true)}>
-          <PngIcon name="filter" size={14} />
-          <span>{selectedCatObj ? selectedCatObj.name : 'หมวดหมู่'}</span>
-          <PngIcon name="chevron-down" size={14} />
-        </button>
-
-        {(usedMerchants.length > 0 || merchantFilter !== 'all') && (
-          <button id="filter-merch" className={`f-chip ${merchantFilter !== 'all' ? 'on' : ''}`} onClick={() => setPickMerch(true)}>
-            {selectedMerchObj ? <MerchantLogo code={selectedMerchObj.code} size={18} rounded={5} /> : <PngIcon name="store" size={14} />}
-            <span>{selectedMerchObj ? selectedMerchObj.name : 'ร้านค้า/แบรนด์'}</span>
-            <PngIcon name="chevron-down" size={14} />
-          </button>
-        )}
-
-        <button id="filter-slip" className={`f-chip ${slipOnly ? 'on' : ''}`} onClick={() => setSlipOnly((v) => !v)}>
-          <PngIcon name="image" size={14} />
-          <span>มีรูปจริง</span>
-        </button>
-
-        <button id="filter-ch" className={`f-chip ${chFilter !== 'all' ? 'on' : ''}`} onClick={() => setPickCh(true)}>
-          <span>{chFilter !== 'all' ? channelInfo(chFilter).label : 'ช่องทาง'}</span>
-          <PngIcon name="chevron-down" size={14} />
-        </button>
-
-        {allTags.length > 0 && (
-          <button id="filter-tag" className={`f-chip ${tagFilter !== 'all' ? 'on' : ''}`} onClick={() => setPickTag(true)}>
-            <PngIcon name="tag" size={14} />
-            <span>{tagFilter !== 'all' ? `#${tagFilter}` : 'แท็ก'}</span>
-            <PngIcon name="chevron-down" size={14} />
-          </button>
-        )}
-
-        <label className={`f-chip ${dayFilter ? 'on' : ''}`} style={{ position: 'relative', cursor: 'pointer' }}>
-          <PngIcon name="calendar" size={14} />
-          <span>{dayFilter || 'เลือกวัน'}</span>
+      {/* Row 2: Single-Line Search + Smart Filter Drawer Button */}
+      <div className="row" style={{ gap: 8 }}>
+        <div className="grow" style={{ position: 'relative' }}>
+          <PngIcon name="search" size={17} style={{ position: 'absolute', left: 13, top: 13, opacity: 0.72, pointerEvents: 'none' }} />
           <input
-            id="filter-day"
-            type="date"
-            value={dayFilter}
-            onChange={(e) => setDayFilter(e.target.value)}
-            style={{ position: 'absolute', inset: 0, opacity: 0, width: '100%', height: '100%', minHeight: 0, padding: 0, cursor: 'pointer' }}
+            id="tx-search-inline"
+            placeholder="ค้นหาร้านค้า โน้ต อ้างอิง หรือยอดเงิน"
+            value={q}
+            onChange={(e) => setQ(e.target.value)}
+            style={{ minHeight: 42, paddingLeft: 38, paddingRight: q ? 36 : 12, borderRadius: 13, fontSize: 14.5 }}
           />
-        </label>
+          {q && (
+            <button type="button" className="icon-btn plain" style={{ position: 'absolute', right: 2, top: 1, width: 38, height: 38 }} onClick={() => setQ('')} aria-label="ล้างคำค้นหา">
+              <PngIcon name="x" size={16} />
+            </button>
+          )}
+        </div>
 
-        {activeFilterCount > 0 && (
-          <button className="f-chip" style={{ color: '#ff8a95', borderColor: 'rgba(255,92,108,.35)' }} onClick={clearFilters}>
-            <PngIcon name="x" size={14} /> ล้างตัวกรอง
-          </button>
-        )}
+        <button
+          id="btn-toggle-filters"
+          type="button"
+          className={`btn-ghost ${showFilters || activeFilterCount > 0 ? 'on' : ''}`}
+          style={{
+            minHeight: 42,
+            padding: '0 12px',
+            borderRadius: 13,
+            flexShrink: 0,
+            background: showFilters || activeFilterCount > 0 ? 'var(--accent-soft)' : 'var(--surface)',
+            borderColor: showFilters || activeFilterCount > 0 ? 'var(--accent)' : 'var(--line)',
+            color: showFilters || activeFilterCount > 0 ? 'var(--accent)' : 'var(--text)',
+          }}
+          onClick={() => setShowFilters((v) => !v)}
+        >
+          <PngIcon name="sliders" size={16} />
+          <span>ตัวกรอง{activeFilterCount > 0 ? ` (${activeFilterCount})` : ''}</span>
+        </button>
       </div>
 
-      {/* Inline Proportion Donut Card matching Ref Image 2 */}
-      {breakdown.slices.length > 0 && (
-        <section className="card stack" style={{ gap: 14 }}>
-          <div className="col" style={{ gap: 1 }}>
-            <h2 className="h2">{breakdown.targetType === 'income' ? 'สัดส่วนรายรับ' : 'สัดส่วนรายจ่าย'}</h2>
-            <span className="label-xs">{periodLabel}</span>
+      {/* Collapsible Filter Drawer (Hidden until needed — Zero Clutter!) */}
+      {(showFilters || activeFilterCount > 0) && (
+        <section className="card stack" style={{ gap: 10, padding: '12px 14px' }}>
+          <div className="wallet-pills" role="region" aria-label="กรองตามบัญชีหรือธนาคาร">
+            <button className={`w-pill ${scope === 'all' ? 'on' : ''}`} onClick={() => setScope('all')}>
+              ทุกบัญชี
+            </button>
+            {activeWallets.map((w) => (
+              <button
+                key={w.id}
+                className={`w-pill ${scope === w.id ? 'on' : ''}`}
+                onClick={() => setScope(scope === w.id ? 'all' : w.id)}
+              >
+                <WalletLogo code={w.providerCode} size={18} />
+                <span>{w.name}</span>
+              </button>
+            ))}
           </div>
 
-          <div className="row" style={{ gap: 16 }}>
-            <div style={{ position: 'relative', width: 132, height: 132, flexShrink: 0 }}>
-              <svg viewBox="0 0 124 124" width="132" height="132" style={{ transform: 'rotate(-90deg)' }} role="img" aria-label="สัดส่วนตามหมวดหมู่">
-                <circle cx="62" cy="62" r={R} fill="none" stroke="rgba(255,255,255,.07)" strokeWidth="15" />
-                {breakdown.slices.map((s, i) => {
-                  const len = breakdown.total > 0 ? (s.val / breakdown.total) * C : 0;
-                  const el = (
-                    <circle
-                      key={i}
-                      cx="62"
-                      cy="62"
-                      r={R}
-                      fill="none"
-                      stroke={s.cat?.color || '#7A8497'}
-                      strokeWidth="15"
-                      strokeDasharray={`${Math.max(0, len - 1.5)} ${C}`}
-                      strokeDashoffset={-acc}
-                    />
-                  );
-                  acc += len;
-                  return el;
-                })}
-              </svg>
-              <div style={{ position: 'absolute', inset: 0, display: 'grid', placeItems: 'center', textAlign: 'center', padding: 14 }}>
-                <div className="col" style={{ gap: 0, alignItems: 'center' }}>
-                  <span className="label-xs">รวม</span>
-                  <span className="num-md" style={{ fontWeight: 800 }}>
-                    {hide ? '••••' : new Intl.NumberFormat('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(breakdown.total)}
-                  </span>
-                  <span className="label-xs">บาท</span>
+          <div className="filter-bar" role="region" aria-label="ตัวกรองเพิ่มเติม">
+            <button className={`f-chip ${typeFilter === 'expense' ? 'on' : ''}`} onClick={() => setTypeFilter(typeFilter === 'expense' ? 'all' : 'expense')}>รายจ่าย</button>
+            <button className={`f-chip ${typeFilter === 'income' ? 'on' : ''}`} onClick={() => setTypeFilter(typeFilter === 'income' ? 'all' : 'income')}>รายรับ</button>
+            <button className={`f-chip ${typeFilter === 'transfer' ? 'on' : ''}`} onClick={() => setTypeFilter(typeFilter === 'transfer' ? 'all' : 'transfer')}>โอน</button>
+
+            <button id="filter-cat" className={`f-chip ${catFilter !== 'all' ? 'on' : ''}`} onClick={() => setPickCat(true)}>
+              <PngIcon name="filter" size={14} />
+              <span>{selectedCatObj ? selectedCatObj.name : 'หมวดหมู่'}</span>
+            </button>
+
+            {(usedMerchants.length > 0 || merchantFilter !== 'all') && (
+              <button id="filter-merch" className={`f-chip ${merchantFilter !== 'all' ? 'on' : ''}`} onClick={() => setPickMerch(true)}>
+                {selectedMerchObj ? <MerchantLogo code={selectedMerchObj.code} size={18} rounded={5} /> : <PngIcon name="store" size={14} />}
+                <span>{selectedMerchObj ? selectedMerchObj.name : 'ร้านค้า'}</span>
+              </button>
+            )}
+
+            <button id="filter-slip" className={`f-chip ${slipOnly ? 'on' : ''}`} onClick={() => setSlipOnly((v) => !v)}>
+              <PngIcon name="image" size={14} />
+              <span>มีรูปจริง</span>
+            </button>
+
+            <button id="filter-ch" className={`f-chip ${chFilter !== 'all' ? 'on' : ''}`} onClick={() => setPickCh(true)}>
+              <span>{chFilter !== 'all' ? channelInfo(chFilter).label : 'ช่องทาง'}</span>
+            </button>
+
+            {allTags.length > 0 && (
+              <button id="filter-tag" className={`f-chip ${tagFilter !== 'all' ? 'on' : ''}`} onClick={() => setPickTag(true)}>
+                <PngIcon name="tag" size={14} />
+                <span>{tagFilter !== 'all' ? `#${tagFilter}` : 'แท็ก'}</span>
+              </button>
+            )}
+
+            <label className={`f-chip ${dayFilter ? 'on' : ''}`} style={{ position: 'relative', cursor: 'pointer' }}>
+              <PngIcon name="calendar" size={14} />
+              <span>{dayFilter || 'เลือกวัน'}</span>
+              <input
+                id="filter-day"
+                type="date"
+                value={dayFilter}
+                onChange={(e) => setDayFilter(e.target.value)}
+                style={{ position: 'absolute', inset: 0, opacity: 0, width: '100%', height: '100%', minHeight: 0, padding: 0, cursor: 'pointer' }}
+              />
+            </label>
+
+            {activeFilterCount > 0 && (
+              <button className="f-chip" style={{ color: 'var(--expense)', borderColor: 'rgba(225,29,72,0.28)' }} onClick={clearFilters}>
+                <PngIcon name="x" size={13} /> ล้าง
+              </button>
+            )}
+          </div>
+        </section>
+      )}
+
+      {/* Slim Summary Strip + Optional Category Donut Toggle */}
+      {filteredTx.length > 0 && (
+        <section className="card stack" style={{ gap: 12, padding: '12px 15px' }}>
+          <div className="between" style={{ flexWrap: 'wrap', gap: 8 }}>
+            <div className="row" style={{ gap: 14, flexWrap: 'wrap' }}>
+              <span className="label-xs">
+                รับ <b className="num income">+{hide ? '••••' : fmtTHB(filteredTotals.income)}</b>
+              </span>
+              <span className="label-xs">
+                จ่าย <b className="num expense">-{hide ? '••••' : fmtTHB(filteredTotals.expense)}</b>
+              </span>
+              <span className="label-xs">
+                สุทธิ <b className={`num ${filteredTotals.net >= 0 ? 'income' : 'expense'}`}>{hide ? '••••' : fmtTHB(filteredTotals.net)}</b>
+              </span>
+            </div>
+            {breakdown.slices.length > 0 && (
+              <button type="button" className="link" style={{ minHeight: 28, fontSize: 13 }} onClick={() => setShowChart((s) => !s)}>
+                {showChart ? 'ซ่อนกราฟ' : 'ดูสัดส่วน'}
+              </button>
+            )}
+          </div>
+
+          {showChart && breakdown.slices.length > 0 && (
+            <div className="stack" style={{ gap: 12, paddingTop: 8, borderTop: '1px solid var(--line-2)' }}>
+              <div className="row" style={{ gap: 16 }}>
+                <div style={{ position: 'relative', width: 120, height: 120, flexShrink: 0 }}>
+                  <svg viewBox="0 0 124 124" width="120" height="120" style={{ transform: 'rotate(-90deg)' }} role="img" aria-label="สัดส่วนตามหมวดหมู่">
+                    <circle cx="62" cy="62" r={R} fill="none" stroke="var(--bg-2)" strokeWidth="14" />
+                    {breakdown.slices.map((s, i) => {
+                      const len = breakdown.total > 0 ? (s.val / breakdown.total) * C : 0;
+                      const el = (
+                        <circle
+                          key={i}
+                          cx="62"
+                          cy="62"
+                          r={R}
+                          fill="none"
+                          stroke={s.cat?.color || '#64748B'}
+                          strokeWidth="14"
+                          strokeDasharray={`${Math.max(0, len - 1.5)} ${C}`}
+                          strokeDashoffset={-acc}
+                        />
+                      );
+                      acc += len;
+                      return el;
+                    })}
+                  </svg>
+                  <div style={{ position: 'absolute', inset: 0, display: 'grid', placeItems: 'center', textAlign: 'center' }}>
+                    <span className="label-xs">{breakdown.catCount} หมวด</span>
+                  </div>
+                </div>
+
+                <div className="list grow">
+                  {breakdown.slices.map((s) => {
+                    const pct = breakdown.total > 0 ? Math.round((s.val / breakdown.total) * 100) : 0;
+                    return (
+                      <button
+                        key={s.id}
+                        type="button"
+                        className="between"
+                        style={{ minHeight: 30, padding: '2px 0' }}
+                        onClick={() => s.id !== '__others__' && setCatFilter(catFilter === s.id ? 'all' : s.id)}
+                      >
+                        <span className="row truncate" style={{ gap: 6, fontSize: 13 }}>
+                          <span style={{ width: 8, height: 8, borderRadius: 3, background: s.cat?.color || '#64748B', flexShrink: 0 }} />
+                          <span className="truncate">{s.cat?.name || 'อื่นๆ'}</span>
+                        </span>
+                        <span className="num label-xs" style={{ fontWeight: 600 }}>{pct}%</span>
+                      </button>
+                    );
+                  })}
                 </div>
               </div>
             </div>
-
-            <div className="col grow" style={{ gap: 4 }}>
-              <span style={{ fontWeight: 600 }}>{breakdown.catCount} หมวดหมู่</span>
-              <span className="label-xs" style={{ lineHeight: 1.45 }}>
-                แตะตัวกรองด้านบนเพื่อดูช่วงอื่น หมวดที่เล็กที่สุดจะถูกรวมเป็น “อื่นๆ”
-              </span>
-              <span className="label-xs gold">ตามตัวกรองที่เลือก</span>
-            </div>
-          </div>
-
-          <div className="list">
-            {breakdown.slices.map((s) => {
-              const pct = breakdown.total > 0 ? Math.round((s.val / breakdown.total) * 100) : 0;
-              return (
-                <button
-                  key={s.id}
-                  type="button"
-                  className="item"
-                  style={{ minHeight: 48, padding: '6px 2px' }}
-                  onClick={() => s.id !== '__others__' && setCatFilter(catFilter === s.id ? 'all' : s.id)}
-                >
-                  <span style={{ width: 10, height: 10, borderRadius: 3, background: s.cat?.color || '#7A8497', flexShrink: 0 }} />
-                  <CategoryIcon cat={s.cat} size={30} />
-                  <span className="grow truncate">{s.cat?.name || 'อื่นๆ'}</span>
-                  <span className="num-md">{hide ? '••••' : fmtTHB(s.val)}</span>
-                  <span className="pct-badge">{pct}%</span>
-                </button>
-              );
-            })}
-          </div>
+          )}
         </section>
       )}
 

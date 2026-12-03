@@ -1441,7 +1441,7 @@ async function handleApi(req, res, url) {
       ...cur,
       ...(typeof body.hideBalance === 'boolean' ? { hideBalance: body.hideBalance } : {}),
       ...(body.yearFormat === 'BE' || body.yearFormat === 'CE' ? { yearFormat: body.yearFormat } : {}),
-      ...(['titanium', 'lavender', 'gold'].includes(body.theme) ? { theme: body.theme } : {}),
+      ...(['daylight', 'slate', 'titanium', 'lavender', 'gold'].includes(body.theme) ? { theme: body.theme } : {}),
       ...(body.fxRates && typeof body.fxRates === 'object' ? { fxRates: body.fxRates } : {}),
       ...(Array.isArray(body.trackedSources) ? { trackedSources: body.trackedSources.slice(0, 30) } : {}),
       ...(typeof body.ownerAliases === 'string' ? { ownerAliases: body.ownerAliases.slice(0, 300) } : {}),

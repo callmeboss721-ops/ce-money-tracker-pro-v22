@@ -21,12 +21,12 @@ import {
 } from './screens/Phase3And4';
 
 const TABS = [
-  { id: 'overview', label: 'ภาพรวม', badge: 'nav-overview' },
-  { id: 'transactions', label: 'รายการ', badge: 'nav-transactions' },
-  { id: 'plus', label: 'เพิ่ม', badge: 'nav-plus' },
-  { id: 'life', label: 'ชีวิต', badge: 'nav-life' },
-  { id: 'summary', label: 'บัญชี', badge: 'nav-summary' },
-  { id: 'account', label: 'ตั้งค่า', badge: 'nav-account' },
+  { id: 'overview', label: 'ภาพรวม', icon: 'nav-pie' },
+  { id: 'transactions', label: 'รายการ', icon: 'nav-list' },
+  { id: 'plus', label: 'เพิ่ม', icon: 'plus' },
+  { id: 'life', label: 'ชีวิต', icon: 'nav-life-ic' },
+  { id: 'summary', label: 'บัญชี', icon: 'nav-wallet' },
+  { id: 'account', label: 'ตั้งค่า', icon: 'nav-settings' },
 ];
 
 export default function App() {
@@ -44,7 +44,7 @@ export default function App() {
   if (!ready) {
     return (
       <div style={{ minHeight: '100vh', display: 'grid', placeItems: 'center' }}>
-        <span className="en gold" style={{ letterSpacing: '0.2em', fontWeight: 600 }}>CE MONEY TRACKER PRO</span>
+        <span className="en gold" style={{ letterSpacing: '0.16em', fontWeight: 700 }}>CE MONEY TRACKER</span>
       </div>
     );
   }
@@ -53,7 +53,7 @@ export default function App() {
     return (
       <div className="app" style={{ minHeight: '100vh', display: 'grid', placeItems: 'center', padding: 24 }}>
         <div className="card stack" style={{ textAlign: 'center', alignItems: 'center', maxWidth: 360 }}>
-          <PngBadge name="menu-security" size={56} />
+          <PngBadge name="menu-security" size={52} />
           <h1 className="h1">ต้องเข้าใช้งานผ่าน Telegram</h1>
           <p className="label" style={{ margin: 0 }}>{authError}</p>
           <button className="btn-gold" onClick={() => reload().then(() => window.location.reload())}>ลองใหม่อีกครั้ง</button>
@@ -97,8 +97,9 @@ export default function App() {
           if (t.id === 'plus') {
             return (
               <button key="plus" id="nav-plus" className="nav-plus-wrap" onClick={() => setTxForm({})} aria-label="เพิ่มรายการ">
-                <PngBadge name="nav-plus" size={44} className="nav-plus-orb" />
-                <span className="gold" style={{ fontSize: 12.5, fontWeight: 600, lineHeight: 1.05 }}>{t.label}</span>
+                <span className="nav-plus-circle">
+                  <PngIcon name="plus" size={22} />
+                </span>
               </button>
             );
           }
@@ -115,7 +116,7 @@ export default function App() {
               }}
               aria-current={isOn ? 'page' : undefined}
             >
-              <PngBadge name={isOn ? `${t.badge}-on` : t.badge} size={30} className="nav-png" />
+              <PngIcon name={isOn ? `${t.icon}-on` : t.icon} size={21} />
               <span>{t.label}</span>
             </button>
           );

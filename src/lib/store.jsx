@@ -46,9 +46,11 @@ export function StoreProvider({ children }) {
   const isStandaloneRef = useRef(false);
 
   useEffect(() => {
-    const th = settings.theme || 'titanium';
-    document.documentElement.dataset.theme = th;
-    const bg = th === 'lavender' ? '#120E1C' : th === 'gold' ? '#07080C' : '#08090D';
+    const mode = settings.theme === 'slate' ? 'slate' : 'daylight';
+    document.documentElement.dataset.theme = mode;
+    const bg = mode === 'slate' ? '#0F131A' : '#F4F6F9';
+    const meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) meta.setAttribute('content', bg);
     window.Telegram?.WebApp?.setHeaderColor?.(bg);
     window.Telegram?.WebApp?.setBackgroundColor?.(bg);
   }, [settings.theme]);

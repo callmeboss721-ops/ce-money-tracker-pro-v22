@@ -74,7 +74,7 @@ function defaultState() {
           photoUrl: '',
           authMode: 'local',
         },
-    settings: { hideBalance: false, yearFormat: 'BE', theme: 'titanium', fxRates: { USDT: 34.5 }, ownerAliases: '' },
+    settings: { hideBalance: false, yearFormat: 'BE', theme: 'daylight', fxRates: { USDT: 34.5 }, ownerAliases: '' },
     usdtRate: 34.5,
     pinHash: null,
     botPrefs: { budgetAlerts: true, recurringAlerts: true, dailySummary: false, dailyHour: 20 },
