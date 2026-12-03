@@ -1244,7 +1244,9 @@ export function WalletForm({ initial, onClose }) {
           onPick={(prov) => {
             setCode(prov.code);
             if (!name || name === p?.th) setName(prov.th);
-            if (prov.code === 'USDT') setCurrency('USDT');
+            if (prov.defaultCurrency) setCurrency(prov.defaultCurrency);
+            else if (prov.group === 'crypto') setCurrency('USDT');
+            else setCurrency('THB');
             setPicker(false);
           }}
         />

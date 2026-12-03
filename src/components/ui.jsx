@@ -180,14 +180,52 @@ const PROVIDER_ACCENTS = {
   KTB: '#00AEEF',
   BBL: '#1E4598',
   BAY: '#F5A623',
+  KEPT: '#B3282D',
   TTB: '#0050F0',
+  KKP: '#635BFF',
+  DIME: '#00D66C',
+  INNOVESTX: '#7C3AED',
   GSB: '#EC008C',
+  UOB: '#0033A1',
+  CIMBT: '#EC1C24',
+  TISCO: '#005BAC',
+  LHBANK: '#6D6E71',
+  ICBCT: '#C8102E',
+  SCBT: '#0072CE',
   TRUEMONEY: '#FF6A00',
+  PAOTANG: '#00AEEF',
   LINEPAY: '#06C755',
   SHOPEEPAY: '#EE4D2D',
+  YOUTRIP: '#6B2D90',
+  PAYPAL: '#003087',
+  WISE: '#9FE870',
+  REVOLUT: '#0075EB',
   USDT: '#26A17B',
+  USDC: '#2775CA',
   BINANCE: '#F0B90B',
+  BINANCE_TH: '#F0B90B',
+  PHANTOM: '#AB9FF2',
+  BITGET_WALLET: '#00D0E0',
+  BITGET: '#00D0E0',
+  OKX: '#334155',
+  OKX_WALLET: '#84CC16',
+  BYBIT: '#F7A600',
+  METAMASK: '#F6851B',
+  TRUST: '#3375BB',
   BITKUB: '#00C853',
+  ORBIX: '#00C4B4',
+  MAXBIT: '#10B981',
+  COINBASE: '#0052FF',
+  BASE_WALLET: '#0052FF',
+  CRYPTOCOM: '#1199FA',
+  KRAKEN: '#7132F5',
+  LEDGER: '#1E293B',
+  BTC: '#F7931A',
+  ETH: '#627EEA',
+  SOL: '#14F195',
+  BNB: '#F3BA2F',
+  XRP: '#334155',
+  TRX: '#FF0013',
   CASH: '#64748B',
 };
 
@@ -239,7 +277,14 @@ export function TitaniumCrest({ size = 24 }) {
 }
 
 const GROUP_GLYPH = { bank: 'landmark', ewallet: 'smartphone', crypto: 'coins', cash: 'wallet' };
-const PAD_MARK_BG = { BITKUB: '#ffffff', BITTAZA: '#0c121b' };
+const PAD_MARK_BG = {
+  BITKUB: '#ffffff',
+  BITTAZA: '#0c121b',
+  TRUST: '#ffffff',
+  SCBT: '#ffffff',
+  SHOPEEPAY: '#ffffff',
+  LINEPAY: '#ffffff',
+};
 
 export function WalletLogo({ code, mini = false, size }) {
   const p = findProvider(code);

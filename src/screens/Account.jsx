@@ -9,18 +9,46 @@ import { ExecutiveProfileCard, resolveUserProfile } from '../components/ProfileS
 
 export const DISCLAIMER = 'เครื่องหมายการค้าเป็นของเจ้าของแต่ละราย แอปนี้ไม่ได้เกี่ยวข้องหรือได้รับการรับรองจากธนาคาร';
 
-const QUICK_SOURCES = [
-  { code: 'KBANK', label: 'K PLUS', group: 'bank', currency: 'THB' },
-  { code: 'MAKE', label: 'MAKE', group: 'bank', currency: 'THB' },
-  { code: 'KTC', label: 'KTC', group: 'bank', currency: 'THB' },
-  { code: 'SCB', label: 'SCB', group: 'bank', currency: 'THB' },
-  { code: 'BBL', label: 'BBL', group: 'bank', currency: 'THB' },
-  { code: 'KTB', label: 'KTB', group: 'bank', currency: 'THB' },
-  { code: 'BAY', label: 'Krungsri', group: 'bank', currency: 'THB' },
-  { code: 'TTB', label: 'TTB', group: 'bank', currency: 'THB' },
-  { code: 'TRUEMONEY', label: 'TrueMoney', group: 'ewallet', currency: 'THB' },
-  { code: 'USDT', label: 'USDT', group: 'crypto', currency: 'USDT' },
-  { code: 'OTHER_BANK', label: 'ธนาคารอื่น', group: 'bank', currency: 'THB' },
+const QUICK_BANK_SOURCES = [
+  { code: 'KBANK', label: 'K PLUS (กสิกรไทย)', group: 'bank', currency: 'THB' },
+  { code: 'SCB', label: 'SCB EASY (ไทยพาณิชย์)', group: 'bank', currency: 'THB' },
+  { code: 'KKP', label: 'KKP Better (เกียรตินาคินภัทร)', group: 'bank', currency: 'THB' },
+  { code: 'DIME', label: 'Dime! (โดย KKP)', group: 'bank', currency: 'THB' },
+  { code: 'BBL', label: 'Bangkok Bank (กรุงเทพ)', group: 'bank', currency: 'THB' },
+  { code: 'KTB', label: 'Krungthai NEXT', group: 'bank', currency: 'THB' },
+  { code: 'BAY', label: 'Krungsri (KMA)', group: 'bank', currency: 'THB' },
+  { code: 'KEPT', label: 'Kept by Krungsri', group: 'bank', currency: 'THB' },
+  { code: 'TTB', label: 'ttb touch', group: 'bank', currency: 'THB' },
+  { code: 'MAKE', label: 'MAKE by KBank', group: 'bank', currency: 'THB' },
+  { code: 'KTC', label: 'บัตรเครดิต KTC', group: 'bank', currency: 'THB' },
+  { code: 'INNOVESTX', label: 'InnovestX (พอร์ตลงทุน)', group: 'bank', currency: 'THB' },
+  { code: 'TRUEMONEY', label: 'TrueMoney (ทรูมันนี่)', group: 'ewallet', currency: 'THB' },
+  { code: 'SHOPEEPAY', label: 'ShopeePay (ช้อปปี้เพย์)', group: 'ewallet', currency: 'THB' },
+  { code: 'PAOTANG', label: 'เป๋าตัง (Paotang)', group: 'ewallet', currency: 'THB' },
+  { code: 'YOUTRIP', label: 'YouTrip (มัลติเคอร์เรนซี)', group: 'ewallet', currency: 'THB' },
+];
+
+const QUICK_CRYPTO_SOURCES = [
+  { code: 'BINANCE', label: 'Binance (ไบแนนซ์)', group: 'crypto', currency: 'USDT' },
+  { code: 'BINANCE_TH', label: 'Binance TH (กัลฟ์ ไบแนนซ์)', group: 'crypto', currency: 'THB' },
+  { code: 'PHANTOM', label: 'Phantom Wallet (แฟนทอม)', group: 'crypto', currency: 'USDT' },
+  { code: 'BITGET_WALLET', label: 'Bitget Wallet (Web3)', group: 'crypto', currency: 'USDT' },
+  { code: 'BITGET', label: 'Bitget Exchange', group: 'crypto', currency: 'USDT' },
+  { code: 'OKX', label: 'OKX Exchange', group: 'crypto', currency: 'USDT' },
+  { code: 'OKX_WALLET', label: 'OKX Web3 Wallet', group: 'crypto', currency: 'USDT' },
+  { code: 'BYBIT', label: 'Bybit (บายบิท)', group: 'crypto', currency: 'USDT' },
+  { code: 'METAMASK', label: 'MetaMask (เมตามาสก์)', group: 'crypto', currency: 'USDT' },
+  { code: 'TRUST', label: 'Trust Wallet', group: 'crypto', currency: 'USDT' },
+  { code: 'BITKUB', label: 'Bitkub (บิทคับ)', group: 'crypto', currency: 'THB' },
+  { code: 'ORBIX', label: 'orbix (กสิกร)', group: 'crypto', currency: 'THB' },
+  { code: 'MAXBIT', label: 'Maxbit (แม็กซ์บิท)', group: 'crypto', currency: 'THB' },
+  { code: 'COINBASE', label: 'Coinbase', group: 'crypto', currency: 'USDT' },
+  { code: 'LEDGER', label: 'Ledger Live', group: 'crypto', currency: 'USDT' },
+  { code: 'USDT', label: 'Tether (USDT)', group: 'crypto', currency: 'USDT' },
+  { code: 'USDC', label: 'USD Coin (USDC)', group: 'crypto', currency: 'USDT' },
+  { code: 'BTC', label: 'Bitcoin (BTC)', group: 'crypto', currency: 'USDT' },
+  { code: 'SOL', label: 'Solana (SOL)', group: 'crypto', currency: 'USDT' },
+  { code: 'ETH', label: 'Ethereum (ETH)', group: 'crypto', currency: 'USDT' },
 ];
 
 export default function Account({ go, openProfileStudio, openSoundStudio, openRunway, openExecutiveBrief }) {
@@ -51,6 +79,7 @@ export default function Account({ go, openProfileStudio, openSoundStudio, openRu
   } = useStore();
   const { toast, confirm } = useUi();
   const [sub, setSub] = useState(null);
+  const [sourceTab, setSourceTab] = useState('bank');
   const [fxCode, setFxCode] = useState('USD');
   const [fxVal, setFxVal] = useState('34.50');
   const [ownerAliasesDraft, setOwnerAliasesDraft] = useState(settings.ownerAliases || '');
@@ -306,21 +335,45 @@ export default function Account({ go, openProfileStudio, openSoundStudio, openRu
         </section>
       ))}
 
-      {/* 3. แหล่งที่ติดตาม */}
+      {/* 3. แหล่งธนาคาร & แอปเหรียญที่ติดตามด่วน */}
       <section className="inset-section">
         <div className="inset-header">
-          <span className="label-xs" style={{ fontWeight: 600 }}>แหล่งบัญชีที่ติดตามด่วน</span>
-          <span className="pct-badge" style={{ color: 'var(--accent)' }}>ไม่จำกัด</span>
+          <span className="label-xs" style={{ fontWeight: 600 }}>ธนาคาร & แอปเหรียญที่ติดตามด่วน</span>
+          <button type="button" className="link" style={{ fontSize: 12.5, minHeight: 28 }} onClick={() => go('wallets')}>
+            ดูทั้งหมด 66 แอป <PngIcon name="chevron-right" size={14} />
+          </button>
         </div>
+
+        <div className="seg" style={{ marginBottom: 8 }}>
+          <button
+            id="tab-quick-banks"
+            type="button"
+            className={sourceTab === 'bank' ? 'on' : ''}
+            onClick={() => setSourceTab('bank')}
+          >
+            ธนาคาร & วอลเล็ท ({QUICK_BANK_SOURCES.length})
+          </button>
+          <button
+            id="tab-quick-crypto"
+            type="button"
+            className={sourceTab === 'crypto' ? 'on' : ''}
+            onClick={() => setSourceTab('crypto')}
+          >
+            แอปเหรียญ & Web3 ({QUICK_CRYPTO_SOURCES.length})
+          </button>
+        </div>
+
         <div className="inset-group">
-          {QUICK_SOURCES.map((src) => {
+          {(sourceTab === 'crypto' ? QUICK_CRYPTO_SOURCES : QUICK_BANK_SOURCES).map((src) => {
             const isOn = activeWallets.some((w) => w.providerCode === src.code);
             return (
               <div key={src.code} className="inset-row" style={{ cursor: 'default' }}>
                 <WalletLogo code={src.code} />
-                <div className="col grow" style={{ gap: 0 }}>
+                <div className="col grow" style={{ gap: 0, minWidth: 0 }}>
                   <span className="truncate" style={{ fontWeight: 600, fontSize: 14.5 }}>{src.label}</span>
-                  <span className="label-xs">{isOn ? 'กำลังติดตามอัตโนมัติ' : 'ปิดการติดตามชั่วคราว'}</span>
+                  <span className="label-xs">
+                    {isOn ? `กำลังติดตาม (${src.currency})` : `แตะสวิตช์เพื่อเพิ่มกระเป๋า (${src.currency})`}
+                  </span>
                 </div>
                 <Switch on={isOn} onChange={(v) => toggleSource(src, v)} label={`สลับ ${src.label}`} />
               </div>
