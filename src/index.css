@@ -970,5 +970,332 @@ button, .item, .w-pill, .f-chip {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .screen > *, .empty-3d img.sculpture, .spin { animation: none !important; }
+  .screen > *, .empty-3d img.sculpture, .spin, .btn-gold::after, .btn-batch-neo::after, .nav-plus-orb { animation: none !important; }
 }
+
+/* ==========================================================================
+   2026 FUTURISTIC LIQUID-GLASS, 3D PNG MEDALLIONS & OPTICAL SHEEN FX
+   ========================================================================== */
+.png-ic {
+  display: inline-block;
+  object-fit: contain;
+  flex-shrink: 0;
+  user-select: none;
+  -webkit-user-drag: none;
+  vertical-align: middle;
+}
+
+.png-badge {
+  display: inline-block;
+  object-fit: contain;
+  flex-shrink: 0;
+  user-select: none;
+  -webkit-user-drag: none;
+  filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.42));
+  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), filter 0.28s ease;
+}
+
+.empty-float-badge {
+  animation: ceFloatSlow 4.2s ease-in-out infinite;
+}
+
+/* 3D Smoked-Crystal Header & Action Icon Buttons */
+.icon-btn:not(.plain) {
+  border-radius: 14px;
+  background: linear-gradient(160deg, rgba(38, 43, 58, 0.78) 0%, rgba(16, 19, 27, 0.92) 100%);
+  border: 1px solid rgba(255, 255, 255, 0.13);
+  box-shadow:
+    0 8px 20px -6px rgba(0, 0, 0, 0.65),
+    inset 0 1px 0 rgba(255, 255, 255, 0.22);
+}
+.icon-btn:not(.plain):hover {
+  border-color: rgba(228, 201, 139, 0.42);
+  box-shadow:
+    0 10px 24px -6px rgba(228, 201, 139, 0.22),
+    inset 0 1px 0 rgba(255, 255, 255, 0.3);
+}
+
+/* 3D Glass Dome Lens over Category Orbs */
+.cat-ic {
+  overflow: visible;
+  box-shadow:
+    0 6px 14px -4px rgba(0, 0, 0, 0.55),
+    inset 0 -3px 6px rgba(0, 0, 0, 0.34),
+    inset 0 1.5px 1px rgba(255, 255, 255, 0.45);
+}
+.cat-ic::before {
+  content: '';
+  position: absolute;
+  top: 2px;
+  left: 14%;
+  width: 72%;
+  height: 44%;
+  border-radius: 999px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.38) 0%, rgba(255, 255, 255, 0) 100%);
+  pointer-events: none;
+}
+
+/* Optical Specular Light-Sweep on Primary Gold & Scanner Buttons */
+@keyframes ceSheenSweep {
+  0%, 68% { transform: translateX(-140%) skewX(-22deg); opacity: 0; }
+  74% { opacity: 0.9; }
+  100% { transform: translateX(240%) skewX(-22deg); opacity: 0; }
+}
+
+@keyframes ceReactorPulse {
+  0%, 100% {
+    filter: drop-shadow(0 6px 14px rgba(212, 175, 55, 0.45));
+    transform: translateY(-2px) scale(1);
+  }
+  50% {
+    filter: drop-shadow(0 8px 22px rgba(244, 228, 189, 0.72));
+    transform: translateY(-3.5px) scale(1.035);
+  }
+}
+
+@keyframes ceCausticBreath {
+  0%, 100% { opacity: 0.85; transform: scale(1); }
+  50% { opacity: 1; transform: scale(1.03); }
+}
+
+.hero-caustics::before {
+  animation: ceCausticBreath 6s ease-in-out infinite;
+}
+
+.btn-gold {
+  position: relative;
+  overflow: hidden;
+  border-radius: 16px;
+  background: linear-gradient(135deg, #fff3d1 0%, #e7c882 48%, #bd9642 100%);
+  color: #161106;
+  font-weight: 700;
+  box-shadow:
+    0 12px 28px -8px rgba(212, 175, 55, 0.58),
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.72),
+    inset 0 -2px 0 rgba(92, 64, 12, 0.38);
+}
+.btn-gold::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 42%;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.58), transparent);
+  pointer-events: none;
+  animation: ceSheenSweep 5.6s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
+.btn-ghost {
+  position: relative;
+  overflow: hidden;
+  border-radius: 14px;
+  background: linear-gradient(165deg, rgba(38, 43, 58, 0.62) 0%, rgba(16, 19, 28, 0.82) 100%);
+  border: 1px solid rgba(228, 201, 139, 0.28);
+  box-shadow:
+    0 8px 20px -8px rgba(0, 0, 0, 0.55),
+    inset 0 1px 0 rgba(255, 255, 255, 0.16);
+}
+.btn-ghost:hover {
+  border-color: rgba(228, 201, 139, 0.52);
+  background: linear-gradient(165deg, rgba(228, 201, 139, 0.16) 0%, rgba(22, 26, 38, 0.88) 100%);
+}
+
+/* Redesigned 3D Tactile Quick Action Capsules (+ รายรับ / + รายจ่าย / สแกนสลิปหลายใบ) */
+.btn-quick {
+  position: relative;
+  overflow: hidden;
+  min-height: 58px;
+  padding: 7px 14px 7px 9px;
+  border-radius: 18px;
+  justify-content: flex-start;
+  gap: 10px;
+  box-shadow:
+    0 14px 28px -12px rgba(0, 0, 0, 0.7),
+    inset 0 1px 0 rgba(255, 255, 255, 0.22);
+}
+.btn-quick.inc {
+  background:
+    radial-gradient(110% 120% at 0% 0%, rgba(52, 211, 153, 0.24) 0%, transparent 62%),
+    linear-gradient(155deg, rgba(20, 42, 36, 0.92) 0%, rgba(11, 18, 20, 0.96) 100%);
+  border: 1px solid rgba(52, 211, 153, 0.42);
+  color: #6ee7b7;
+}
+.btn-quick.exp {
+  background:
+    radial-gradient(110% 120% at 0% 0%, rgba(255, 100, 114, 0.24) 0%, transparent 62%),
+    linear-gradient(155deg, rgba(46, 20, 27, 0.92) 0%, rgba(18, 11, 15, 0.96) 100%);
+  border: 1px solid rgba(255, 100, 114, 0.42);
+  color: #fda4af;
+}
+.btn-quick .q-text {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  line-height: 1.18;
+}
+.btn-quick .q-sub {
+  font-size: 11px;
+  font-weight: 400;
+  color: var(--text-2);
+  opacity: 0.85;
+}
+
+.btn-batch-neo {
+  position: relative;
+  overflow: hidden;
+  width: 100%;
+  min-height: 56px;
+  padding: 7px 14px 7px 10px;
+  border-radius: 18px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  background:
+    radial-gradient(90% 120% at 8% 0%, rgba(228, 201, 139, 0.2) 0%, transparent 60%),
+    linear-gradient(160deg, rgba(30, 33, 45, 0.92) 0%, rgba(13, 15, 22, 0.97) 100%);
+  border: 1px solid rgba(228, 201, 139, 0.34);
+  box-shadow:
+    0 14px 30px -12px rgba(0, 0, 0, 0.72),
+    inset 0 1px 0 rgba(255, 255, 255, 0.2);
+}
+.btn-batch-neo::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 36%;
+  background: linear-gradient(90deg, transparent, rgba(244, 228, 189, 0.16), transparent);
+  pointer-events: none;
+  animation: ceSheenSweep 6.8s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
+/* Levitating Liquid-Glass Bottom Navigation Dock */
+.nav {
+  bottom: 9px;
+  width: calc(100% - 18px);
+  max-width: 502px;
+  height: calc(74px + var(--safe-b));
+  border-radius: 26px;
+  padding: 4px 5px calc(4px + var(--safe-b));
+  background: linear-gradient(180deg, rgba(20, 23, 33, 0.86) 0%, rgba(9, 11, 17, 0.94) 100%) !important;
+  backdrop-filter: blur(32px) saturate(185%) !important;
+  -webkit-backdrop-filter: blur(32px) saturate(185%) !important;
+  border: 1px solid rgba(255, 255, 255, 0.13) !important;
+  box-shadow:
+    0 24px 52px rgba(0, 0, 0, 0.86),
+    0 0 0 0.5px rgba(228, 201, 139, 0.16),
+    inset 0 1px 0 rgba(255, 255, 255, 0.22) !important;
+}
+.nav::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 12%;
+  right: 12%;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(244, 228, 189, 0.55), transparent);
+  pointer-events: none;
+}
+
+.nav-item {
+  position: relative;
+  border-radius: 18px;
+  min-height: 60px;
+  gap: 3px;
+  padding: 4px 1px;
+  overflow: hidden;
+}
+.nav-item .nav-png {
+  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), filter 0.28s ease;
+}
+.nav-item.on {
+  background: radial-gradient(85% 95% at 50% 0%, rgba(244, 228, 189, 0.22) 0%, rgba(228, 201, 139, 0.04) 78%) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(244, 228, 189, 0.42),
+    inset 0 0 0 1px rgba(228, 201, 139, 0.24) !important;
+}
+.nav-item.on .nav-png {
+  transform: translateY(-2px) scale(1.09);
+  filter: drop-shadow(0 4px 10px rgba(228, 201, 139, 0.45));
+}
+.nav-item.on::after {
+  content: '';
+  position: absolute;
+  bottom: 3px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 16px;
+  height: 2.5px;
+  border-radius: 999px;
+  background: var(--gold);
+  box-shadow: 0 0 8px var(--gold);
+}
+
+.nav-plus-wrap {
+  position: relative;
+  gap: 2px;
+}
+.nav-plus-orb {
+  width: 44px;
+  height: 44px;
+  object-fit: contain;
+  animation: ceReactorPulse 3.8s ease-in-out infinite;
+}
+
+/* Futuristic Executive Menu Rows (Account & Settings) */
+.menu-list-neo {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.menu-item-neo {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 62px;
+  padding: 9px 12px 9px 10px;
+  border-radius: 18px;
+  text-align: left;
+  background: linear-gradient(160deg, rgba(28, 32, 44, 0.72) 0%, rgba(14, 16, 24, 0.88) 100%);
+  border: 1px solid rgba(255, 255, 255, 0.085);
+  box-shadow:
+    0 10px 24px -14px rgba(0, 0, 0, 0.68),
+    inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.22s ease, background 0.22s ease;
+}
+.menu-item-neo:hover {
+  border-color: rgba(228, 201, 139, 0.36);
+  background:
+    radial-gradient(80% 120% at 0% 50%, rgba(228, 201, 139, 0.1) 0%, transparent 65%),
+    linear-gradient(160deg, rgba(32, 37, 50, 0.84) 0%, rgba(15, 18, 27, 0.94) 100%);
+  transform: translateY(-1px);
+}
+.menu-item-neo:active {
+  transform: scale(0.982);
+}
+.menu-hint-pill {
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.055);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  font-size: 12px;
+  color: var(--text-2);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+/* Luminous Comet-Tip Progress Bars */
+.progress {
+  background: rgba(255, 255, 255, 0.075);
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.45);
+}
+.progress > i {
+  position: relative;
+  box-shadow: 0 0 12px rgba(228, 201, 139, 0.38);
+}
+

@@ -1,39 +1,16 @@
 import { useMemo, useState } from 'react';
-import {
-  CheckCircle2,
-  Circle,
-  Plus,
-  Flame,
-  Target,
-  Calendar,
-  RefreshCw,
-  Zap,
-  Clock,
-  Trash2,
-  ExternalLink,
-  Copy,
-  Download,
-  Sparkles,
-  Send,
-  Link2,
-  ListTodo,
-  Repeat,
-  ChevronRight,
-  Check,
-  AlertCircle,
-} from 'lucide-react';
 import { useStore } from '../lib/store';
 import { fmtTHB, fmtCurrency, HIDDEN } from '../lib/format';
 import { detectMerchantCode } from '../lib/merchantRules';
 import {
   Sheet,
   MerchantLogo,
-  CategoryIcon,
   HeroCaustics,
   EmptyVisual,
   Icon,
+  PngBadge,
+  PngIcon,
   useUi,
-  STROKE,
 } from '../components/ui';
 
 const AREAS = [
@@ -157,10 +134,10 @@ export default function LifeOS({ go }) {
   } = useStore();
   const { toast } = useUi();
 
-  const [subTab, setSubTab] = useState('tasks'); // 'tasks' | 'habits' | 'goals'
+  const [subTab, setSubTab] = useState('tasks');
   const [areaFilter, setAreaFilter] = useState('all');
   const [quickTitle, setQuickTitle] = useState('');
-  const [taskModal, setTaskModal] = useState(null); // null | {} | existingTask
+  const [taskModal, setTaskModal] = useState(null);
   const [habitModal, setHabitModal] = useState(null);
   const [goalModal, setGoalModal] = useState(null);
   const [syncSheet, setSyncSheet] = useState(false);
@@ -170,7 +147,6 @@ export default function LifeOS({ go }) {
   const hide = settings.hideBalance;
   const days7 = useMemo(() => getLast7Days(), []);
 
-  // Summary metrics
   const summary = useMemo(() => {
     const todo = activeLifeTasks.filter((t) => t.status !== 'done');
     const doneToday = activeLifeTasks.filter(
@@ -258,9 +234,12 @@ export default function LifeOS({ go }) {
     <main className="screen stack" style={{ gap: 14 }}>
       {/* Header */}
       <header className="between" style={{ paddingTop: 4, gap: 8 }}>
-        <div className="col" style={{ gap: 2, minWidth: 0 }}>
-          <h1 className="h1 truncate" style={{ margin: 0, fontSize: 20 }}>จัดการชีวิต</h1>
-          <span className="label-xs truncate">สิ่งที่ต้องทำ · กิจวัตร · เป้าหมาย · ซิงก์จริง</span>
+        <div className="row" style={{ gap: 10, minWidth: 0 }}>
+          <PngBadge name="act-life" size={40} />
+          <div className="col" style={{ gap: 1, minWidth: 0 }}>
+            <h1 className="h1 truncate" style={{ margin: 0, fontSize: 19 }}>จัดการชีวิต</h1>
+            <span className="label-xs truncate">สิ่งที่ต้องทำ · กิจวัตร · เป้าหมาย · ซิงก์จริง</span>
+          </div>
         </div>
         <div className="row" style={{ gap: 7, flexShrink: 0 }}>
           <button
@@ -277,7 +256,7 @@ export default function LifeOS({ go }) {
             }}
             onClick={() => setSyncSheet(true)}
           >
-            <RefreshCw size={14} strokeWidth={STROKE} />
+            <PngIcon name="refresh" size={15} />
             <span>ซิงก์จริง</span>
             {syncConnectedCount > 0 && (
               <span
@@ -303,7 +282,7 @@ export default function LifeOS({ go }) {
               else setTaskModal({});
             }}
           >
-            <Plus size={17} strokeWidth={2.3} /> เพิ่ม
+            <PngIcon name="plus-dark" size={16} /> เพิ่ม
           </button>
         </div>
       </header>
@@ -336,7 +315,7 @@ export default function LifeOS({ go }) {
               flexShrink: 0,
             }}
           >
-            <Link2 size={12} strokeWidth={STROKE} />
+            <PngIcon name="link" size={13} />
             <span>Cal · Notion · TG</span>
           </button>
         </div>
@@ -408,7 +387,6 @@ export default function LifeOS({ go }) {
       {/* ======================= TAB 1: TO-DO & FINANCE BRIDGE ======================= */}
       {subTab === 'tasks' && (
         <div className="stack" style={{ gap: 12 }}>
-          {/* Quick Inline Add */}
           <form onSubmit={handleQuickAdd} className="row" style={{ gap: 8 }}>
             <input
               id="quick-task-input"
@@ -429,12 +407,11 @@ export default function LifeOS({ go }) {
                 style={{ minHeight: 46, padding: '0 14px', flexShrink: 0 }}
                 onClick={() => setTaskModal({})}
               >
-                + เชื่อมบิล
+                <PngIcon name="plus" size={15} /> เชื่อมบิล
               </button>
             )}
           </form>
 
-          {/* Filter Pills */}
           <div className="filter-bar">
             {AREAS.map((a) => (
               <button
@@ -460,7 +437,7 @@ export default function LifeOS({ go }) {
                 style={{ marginTop: 6 }}
                 onClick={() => setTaskModal({})}
               >
-                <Plus size={16} strokeWidth={STROKE} /> สร้างสิ่งที่ต้องทำรายการแรก
+                <PngIcon name="plus" size={16} /> สร้างสิ่งที่ต้องทำรายการแรก
               </button>
             </EmptyVisual>
           ) : (
@@ -496,14 +473,9 @@ export default function LifeOS({ go }) {
                         type="button"
                         aria-label={isDone ? 'ยกเลิกทำเสร็จ' : 'ทำเครื่องหมายเสร็จ'}
                         onClick={() => handleToggleTask(t)}
-                        style={{
-                          padding: 2,
-                          marginTop: 1,
-                          color: isDone ? 'var(--ok)' : prio.color,
-                          flexShrink: 0,
-                        }}
+                        style={{ padding: 2, marginTop: 1, flexShrink: 0 }}
                       >
-                        {isDone ? <CheckCircle2 size={22} strokeWidth={2} /> : <Circle size={22} strokeWidth={1.9} />}
+                        <PngIcon name={isDone ? 'check-circle' : 'circle-outline'} size={23} />
                       </button>
 
                       {mCode && <MerchantLogo code={mCode} size={36} rounded={10} />}
@@ -579,7 +551,7 @@ export default function LifeOS({ go }) {
                                 color: isOverdue ? '#ff8a95' : isDueToday ? 'var(--gold)' : 'var(--text-2)',
                               }}
                             >
-                              <Clock size={11} strokeWidth={2} />
+                              <PngIcon name="clock" size={12} />
                               {isDueToday ? 'วันนี้' : t.dueDate}
                               {t.dueTime ? ` ${t.dueTime}` : ''}
                             </span>
@@ -598,7 +570,7 @@ export default function LifeOS({ go }) {
                                 color: 'var(--text-2)',
                               }}
                             >
-                              <Repeat size={11} />
+                              <PngIcon name="repeat" size={12} />
                               {t.recurrence === 'daily' ? 'ทุกวัน' : t.recurrence === 'weekly' ? 'ทุกสัปดาห์' : 'ทุกเดือน'}
                             </span>
                           )}
@@ -626,7 +598,6 @@ export default function LifeOS({ go }) {
                       </div>
                     </div>
 
-                    {/* Action Bar: 1-Tap Finance Bridge + Add to Google Calendar */}
                     {(ltx || t.dueDate) && (
                       <div
                         className="between"
@@ -648,7 +619,7 @@ export default function LifeOS({ go }) {
                               style={{
                                 display: 'inline-flex',
                                 alignItems: 'center',
-                                gap: 4,
+                                gap: 5,
                                 padding: '5px 9px',
                                 borderRadius: 8,
                                 background: 'rgba(255,255,255,0.04)',
@@ -657,7 +628,7 @@ export default function LifeOS({ go }) {
                                 textDecoration: 'none',
                               }}
                             >
-                              <Calendar size={12} strokeWidth={STROKE} /> + Google Calendar
+                              <PngIcon name="calendar" size={13} /> + Google Calendar
                             </a>
                           )}
                         </div>
@@ -678,7 +649,7 @@ export default function LifeOS({ go }) {
                                 fontWeight: 600,
                               }}
                             >
-                              <Check size={14} strokeWidth={2.4} /> ลงบัญชีแล้ว{' '}
+                              <PngIcon name="check" size={14} /> ลงบัญชีแล้ว{' '}
                               {fmtCurrency(ltx.amount, ltx.currency || 'THB')}
                             </span>
                           ) : (
@@ -687,20 +658,17 @@ export default function LifeOS({ go }) {
                               data-testid="btn-complete-book"
                               disabled={bookingId === t.id}
                               onClick={(e) => handleCompleteAndBook(t, e)}
+                              className="btn-gold"
                               style={{
-                                display: 'inline-flex',
-                                alignItems: 'center',
-                                gap: 6,
-                                padding: '6px 12px',
+                                width: 'auto',
+                                minHeight: 34,
+                                padding: '0 13px',
                                 borderRadius: 999,
-                                background: 'linear-gradient(135deg, var(--gold-2), var(--gold))',
-                                color: '#141109',
-                                fontWeight: 700,
                                 fontSize: 12.5,
-                                boxShadow: '0 4px 14px rgba(212,175,55,0.35)',
+                                gap: 6,
                               }}
                             >
-                              <Zap size={13} strokeWidth={2.4} />
+                              <PngIcon name="zap-dark" size={14} />
                               <span>
                                 เสร็จ + ลงบัญชี {ltx.type === 'income' ? '+' : '-'}
                                 {fmtCurrency(ltx.amount, ltx.currency || 'THB')}
@@ -741,17 +709,17 @@ export default function LifeOS({ go }) {
                     }}
                   >
                     <div className="row" style={{ gap: 10 }}>
-                      <span className="cat-ic" style={{ width: 34, height: 34, background: sh.color }}>
-                        <Icon name={sh.icon} size={17} />
+                      <span className="cat-ic" style={{ width: 36, height: 36, background: sh.color }}>
+                        <Icon name={sh.icon} size={19} />
                       </span>
                       <span style={{ fontWeight: 500, fontSize: 14 }}>{sh.title}</span>
                     </div>
-                    <Plus size={18} className="gold" />
+                    <PngIcon name="plus" size={18} />
                   </button>
                 ))}
               </div>
               <button type="button" className="btn-gold" onClick={() => setHabitModal({})}>
-                <Plus size={18} /> สร้างกิจวัตรของฉันเอง
+                <PngIcon name="plus-dark" size={18} /> สร้างกิจวัตรของฉันเอง
               </button>
             </section>
           ) : (
@@ -768,7 +736,7 @@ export default function LifeOS({ go }) {
                         onClick={() => setHabitModal(h)}
                       >
                         <span className="cat-ic" style={{ width: 38, height: 38, background: h.color || '#E4C98B' }}>
-                          <Icon name={h.icon || 'sparkles'} size={18} />
+                          <Icon name={h.icon || 'sparkles'} size={20} />
                         </span>
                         <div className="col" style={{ gap: 1, minWidth: 0 }}>
                           <span className="truncate" style={{ fontWeight: 600, fontSize: 15 }}>{h.title}</span>
@@ -790,11 +758,10 @@ export default function LifeOS({ go }) {
                           flexShrink: 0,
                         }}
                       >
-                        <Flame size={14} strokeWidth={2.2} /> {streak} วัน
+                        <PngIcon name="flame-orange" size={15} /> {streak} วัน
                       </span>
                     </div>
 
-                    {/* 7-Day Interactive Check Grid */}
                     <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, 1fr)', gap: 6 }}>
                       {days7.map((d) => {
                         const checked = doneSet.has(d.ymd);
@@ -838,7 +805,7 @@ export default function LifeOS({ go }) {
               })}
 
               <button type="button" className="btn-ghost" onClick={() => setHabitModal({})}>
-                <Plus size={16} /> เพิ่มกิจวัตรใหม่
+                <PngIcon name="plus" size={16} /> เพิ่มกิจวัตรใหม่
               </button>
             </div>
           )}
@@ -855,7 +822,7 @@ export default function LifeOS({ go }) {
               subtitle="ติดตามความคืบหน้า เช่น เงินสำรองฉุกเฉิน เป้าหมายรายได้ อ่านหนังสือ หรือลดน้ำหนัก พร้อมวันครบกำหนดในปฏิทิน"
             >
               <button type="button" className="btn-gold" style={{ marginTop: 8 }} onClick={() => setGoalModal({})}>
-                <Plus size={18} /> ตั้งเป้าหมายแรก
+                <PngIcon name="plus-dark" size={18} /> ตั้งเป้าหมายแรก
               </button>
             </EmptyVisual>
           ) : (
@@ -878,16 +845,13 @@ export default function LifeOS({ go }) {
                   >
                     <div className="between">
                       <div className="row" style={{ gap: 10, minWidth: 0 }}>
-                        <span
-                          className="cat-ic"
-                          style={{ width: 38, height: 38, background: g.color || 'var(--gold)', color: '#141109' }}
-                        >
-                          <Target size={19} strokeWidth={2.1} />
+                        <span className="cat-ic" style={{ width: 38, height: 38, background: g.color || 'var(--gold)' }}>
+                          <PngIcon name="target" size={20} />
                         </span>
                         <div className="col" style={{ gap: 1, minWidth: 0 }}>
                           <span className="truncate" style={{ fontWeight: 600, fontSize: 15 }}>{g.title}</span>
                           <div className="row" style={{ gap: 6 }}>
-                            <span className="label-xs" style={{ color: area.color }}>{area.label}</span>
+                            <span className="label-xs" style={{ color: area.color }}>{area.color && area.label}</span>
                             {daysLeft !== null && (
                               <span className="label-xs num">
                                 · {daysLeft >= 0 ? `เหลืออีก ${daysLeft} วัน` : `เลยกำหนด ${Math.abs(daysLeft)} วัน`}
@@ -927,14 +891,13 @@ export default function LifeOS({ go }) {
               })}
 
               <button type="button" className="btn-ghost" onClick={() => setGoalModal({})}>
-                <Plus size={16} /> เพิ่มเป้าหมายใหม่
+                <PngIcon name="plus" size={16} /> เพิ่มเป้าหมายใหม่
               </button>
             </div>
           )}
         </div>
       )}
 
-      {/* Modals */}
       {taskModal && (
         <TaskFormSheet
           initial={taskModal.id ? taskModal : null}
@@ -964,7 +927,6 @@ export default function LifeOS({ go }) {
   );
 }
 
-/* ======================= TASK FORM SHEET (WITH 1-TAP FINANCE BRIDGE) ======================= */
 function TaskFormSheet({ initial, onClose, onSave, onDelete }) {
   const { activeWallets, categories } = useStore();
   const { toast } = useUi();
@@ -1094,7 +1056,6 @@ function TaskFormSheet({ initial, onClose, onSave, onDelete }) {
           </select>
         </div>
 
-        {/* 1-Tap Finance Bridge Toggle */}
         <section
           className="card stack"
           style={{
@@ -1186,7 +1147,6 @@ function TaskFormSheet({ initial, onClose, onSave, onDelete }) {
           )}
         </section>
 
-        {/* Subtasks Checklist */}
         <div className="field">
           <span className="label">เช็กลิสต์ย่อย ({subtasks.length})</span>
           <div className="stack" style={{ gap: 6 }}>
@@ -1202,7 +1162,7 @@ function TaskFormSheet({ initial, onClose, onSave, onDelete }) {
                     setSubtasks(copy);
                   }}
                 >
-                  {s.done ? <CheckCircle2 size={16} className="income" /> : <Circle size={16} />}
+                  <PngIcon name={s.done ? 'check-circle' : 'circle-outline'} size={17} />
                   <span style={{ textDecoration: s.done ? 'line-through' : 'none', fontSize: 14 }}>{s.title}</span>
                 </button>
                 <button
@@ -1256,7 +1216,7 @@ function TaskFormSheet({ initial, onClose, onSave, onDelete }) {
               onClose();
             }}
           >
-            <Trash2 size={17} /> ย้ายไปถังขยะ
+            <PngIcon name="trash" size={17} /> ย้ายไปถังขยะ
           </button>
         )}
       </form>
@@ -1264,7 +1224,6 @@ function TaskFormSheet({ initial, onClose, onSave, onDelete }) {
   );
 }
 
-/* ======================= HABIT FORM SHEET ======================= */
 function HabitFormSheet({ initial, onClose, onSave, onDelete }) {
   const { toast } = useUi();
   const [title, setTitle] = useState(initial?.title || '');
@@ -1317,11 +1276,11 @@ function HabitFormSheet({ initial, onClose, onSave, onDelete }) {
         </div>
 
         <div className="field">
-          <span className="label">ไอคอน</span>
+          <span className="label">ไอคอน 3D PNG</span>
           <div className="icon-grid">
             {ICONS.map((ic) => (
               <button key={ic} type="button" className={icon === ic ? 'on' : ''} onClick={() => setIcon(ic)}>
-                <Icon name={ic} size={20} />
+                <Icon name={ic} size={22} />
               </button>
             ))}
           </div>
@@ -1338,7 +1297,7 @@ function HabitFormSheet({ initial, onClose, onSave, onDelete }) {
               onClose();
             }}
           >
-            <Trash2 size={17} /> ย้ายไปถังขยะ
+            <PngIcon name="trash" size={17} /> ย้ายไปถังขยะ
           </button>
         )}
       </form>
@@ -1346,7 +1305,6 @@ function HabitFormSheet({ initial, onClose, onSave, onDelete }) {
   );
 }
 
-/* ======================= GOAL FORM SHEET ======================= */
 function GoalFormSheet({ initial, onClose, onSave, onDelete }) {
   const { toast } = useUi();
   const [title, setTitle] = useState(initial?.title || '');
@@ -1442,7 +1400,7 @@ function GoalFormSheet({ initial, onClose, onSave, onDelete }) {
               onClose();
             }}
           >
-            <Trash2 size={17} /> ย้ายไปถังขยะ
+            <PngIcon name="trash" size={17} /> ย้ายไปถังขยะ
           </button>
         )}
       </form>
@@ -1450,7 +1408,6 @@ function GoalFormSheet({ initial, onClose, onSave, onDelete }) {
   );
 }
 
-/* ======================= REAL NON-BANK PLATFORM SYNC HUB ======================= */
 function LifeSyncSheet({ onClose, go }) {
   const {
     lifeSync,
@@ -1542,13 +1499,10 @@ function LifeSyncSheet({ onClose, go }) {
   return (
     <Sheet title="ซิงก์แพลตฟอร์มจริง (ไม่ใช่ธนาคาร)" onClose={onClose} full>
       <div className="stack" style={{ gap: 14 }}>
-        {/* 1. APPLE / GOOGLE / OUTLOOK LIVE CALENDAR (.ICS) */}
         <section className="card stack" style={{ gap: 10 }}>
           <div className="between">
             <div className="row" style={{ gap: 10 }}>
-              <span className="cat-ic" style={{ background: 'rgba(228,201,139,0.16)', color: 'var(--gold)' }}>
-                <Calendar size={20} strokeWidth={STROKE} />
-              </span>
+              <PngBadge name="act-calendar" size={42} />
               <div className="col" style={{ gap: 1 }}>
                 <span style={{ fontWeight: 600 }}>1. Google Calendar / Apple iPhone Calendar</span>
                 <span className="label-xs">Live Subscribed Calendar (.ics มาตรฐาน RFC 5545 อัปเดตอัตโนมัติ)</span>
@@ -1583,7 +1537,7 @@ function LifeSyncSheet({ onClose, go }) {
                   style={{ minHeight: 40, flexShrink: 0 }}
                   onClick={() => copyText(calHttpUrl, 'คัดลอกลิงก์ปฏิทิน .ics แล้ว')}
                 >
-                  <Copy size={15} /> คัดลอก
+                  <PngIcon name="copy" size={15} /> คัดลอก
                 </button>
               </div>
 
@@ -1593,7 +1547,7 @@ function LifeSyncSheet({ onClose, go }) {
                   className="btn-gold"
                   style={{ minHeight: 44, fontSize: 13.5, textDecoration: 'none' }}
                 >
-                  <Calendar size={16} /> เชื่อม Apple Calendar
+                  <PngIcon name="calendar" size={16} /> เชื่อม Apple Calendar
                 </a>
                 <a
                   href={googleCalSubscribeUrl}
@@ -1602,7 +1556,7 @@ function LifeSyncSheet({ onClose, go }) {
                   className="btn-ghost"
                   style={{ minHeight: 44, fontSize: 13.5, textDecoration: 'none' }}
                 >
-                  <ExternalLink size={15} /> เพิ่มเข้า Google Calendar
+                  <PngIcon name="external-link" size={15} /> เพิ่มเข้า Google Calendar
                 </a>
               </div>
             </>
@@ -1610,7 +1564,7 @@ function LifeSyncSheet({ onClose, go }) {
 
           <div className="between" style={{ paddingTop: 4 }}>
             <button type="button" className="link" style={{ minHeight: 34, fontSize: 13 }} onClick={downloadCalendarIcs}>
-              <Download size={14} /> ดาวน์โหลดไฟล์ .ics
+              <PngIcon name="download" size={14} /> ดาวน์โหลดไฟล์ .ics
             </button>
             {calHttpUrl && (
               <button
@@ -1628,13 +1582,10 @@ function LifeSyncSheet({ onClose, go }) {
           </div>
         </section>
 
-        {/* 2. NOTION 2-WAY API SYNC */}
         <section className="card stack" style={{ gap: 10 }}>
           <div className="between">
             <div className="row" style={{ gap: 10 }}>
-              <span className="cat-ic" style={{ background: 'rgba(255,255,255,0.09)', color: 'var(--text)' }}>
-                <ListTodo size={20} strokeWidth={STROKE} />
-              </span>
+              <PngBadge name="act-notion" size={42} />
               <div className="col" style={{ gap: 1 }}>
                 <span style={{ fontWeight: 600 }}>2. Notion (2-Way Database Sync)</span>
                 <span className="label-xs">ซิงก์งานไป-กลับ 2 ทางอัตโนมัติผ่าน Official Notion API</span>
@@ -1683,7 +1634,7 @@ function LifeSyncSheet({ onClose, go }) {
                   className="btn-ghost"
                   style={{ minHeight: 34, padding: '0 10px', fontSize: 12.5, textDecoration: 'none' }}
                 >
-                  เปิด Notion <ExternalLink size={13} />
+                  เปิด Notion <PngIcon name="external-link" size={13} />
                 </a>
               )}
             </div>
@@ -1765,7 +1716,7 @@ function LifeSyncSheet({ onClose, go }) {
               style={{ whiteSpace: 'nowrap' }}
               onClick={handleSyncNotion}
             >
-              <RefreshCw size={16} className={busy ? 'spin' : ''} /> ซิงก์ Notion (2-Way)
+              <PngIcon name="refresh-dark" size={16} className={busy ? 'spin' : ''} /> ซิงก์ Notion (2-Way)
             </button>
             <button
               id="btn-save-notion-cfg"
@@ -1779,13 +1730,10 @@ function LifeSyncSheet({ onClose, go }) {
           </div>
         </section>
 
-        {/* 3. TELEGRAM 2-WAY BOT SYNC */}
         <section className="card stack" style={{ gap: 10 }}>
           <div className="between">
             <div className="row" style={{ gap: 10 }}>
-              <span className="cat-ic" style={{ background: 'rgba(25, 181, 255, 0.16)', color: '#38bdf8' }}>
-                <Send size={19} strokeWidth={STROKE} />
-              </span>
+              <PngBadge name="act-telegram" size={42} />
               <div className="col" style={{ gap: 1 }}>
                 <span style={{ fontWeight: 600 }}>3. Telegram Chat 2-Way Sync</span>
                 <span className="label-xs">สั่งเพิ่มงาน · กดปุ่มติ๊กเสร็จ/ลงบัญชีจากแชท · แจ้งเตือนงานวันนี้</span>
@@ -1830,7 +1778,7 @@ function LifeSyncSheet({ onClose, go }) {
                 go('bot');
               }}
             >
-              ตั้งค่าการแจ้งเตือน Telegram Bot <ChevronRight size={16} />
+              ตั้งค่าการแจ้งเตือน Telegram Bot <PngIcon name="chevron-right" size={16} />
             </button>
           )}
         </section>

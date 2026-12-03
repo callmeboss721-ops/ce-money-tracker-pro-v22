@@ -1,16 +1,15 @@
 import { useState } from 'react';
-import { Plus, AlertTriangle, OctagonAlert } from 'lucide-react';
 import { useStore } from '../lib/store';
 import { categorySpent, budgetLevel } from '../lib/calc';
 import { fmtTHB, monthLabel, daysInMonth } from '../lib/format';
-import { CategoryIcon, HeroCaustics, EmptyVisual, STROKE } from '../components/ui';
+import { CategoryIcon, HeroCaustics, EmptyVisual, PngIcon } from '../components/ui';
 import { BudgetForm } from '../components/forms';
 
 const LEVEL_COLOR = { ok: 'var(--ok)', warn: 'var(--warn)', over: 'var(--expense)' };
 
 export default function Budgets({ embedded = false }) {
   const { activeBudgets, categories, transactions, settings, usdtRate } = useStore();
-  const [form, setForm] = useState(null); // null | {} | budget
+  const [form, setForm] = useState(null);
   const now = new Date();
   const y = now.getFullYear();
   const m = now.getMonth();
@@ -34,7 +33,7 @@ export default function Budgets({ embedded = false }) {
     <>
       <div className="between">
         <span className="label-xs">{monthLabel(y, m, settings.yearFormat)} · เหลือ {daysLeft} วัน</span>
-        <button id="btn-add-budget" className="btn-ghost" onClick={() => setForm({})}><Plus size={18} strokeWidth={STROKE} /> เพิ่มงบประมาณ</button>
+        <button id="btn-add-budget" className="btn-ghost" onClick={() => setForm({})}><PngIcon name="plus" size={17} /> เพิ่มงบประมาณ</button>
       </div>
 
       {rows.length > 0 && (
@@ -59,7 +58,7 @@ export default function Budgets({ embedded = false }) {
           subtitle="คุมเพดานรายจ่ายรายเดือนพร้อมแจ้งเตือนอัตโนมัติเมื่อถึง 70% และ 100%"
         >
           <button className="btn-gold" style={{ maxWidth: 240, marginTop: 6 }} onClick={() => setForm({})}>
-            <Plus size={18} strokeWidth={STROKE} /> เพิ่มงบประมาณ
+            <PngIcon name="plus-dark" size={18} /> เพิ่มงบประมาณ
           </button>
         </EmptyVisual>
       ) : (
@@ -73,8 +72,8 @@ export default function Budgets({ embedded = false }) {
                   <span className="truncate" style={{ fontWeight: 500 }}>{cat?.name}</span>
                   <span className="label-xs">งบ <span className="num">{hide ? '••••' : fmtTHB(b.amount)}</span></span>
                 </div>
-                {level === 'warn' && <span className="chip warn"><AlertTriangle size={14} strokeWidth={STROKE} />ใกล้ถึงลิมิต</span>}
-                {level === 'over' && <span className="chip over"><OctagonAlert size={14} strokeWidth={STROKE} />เกินงบแล้ว</span>}
+                {level === 'warn' && <span className="chip warn"><PngIcon name="alert" size={15} />ใกล้ถึงลิมิต</span>}
+                {level === 'over' && <span className="chip over"><PngIcon name="alert-danger" size={15} />เกินงบแล้ว</span>}
               </div>
               <div className="progress" style={{ margin: '12px 0 8px' }}>
                 <i style={{ width: `${Math.min(100, pct)}%`, background: LEVEL_COLOR[level] }} />

@@ -1,24 +1,8 @@
 import { createContext, useCallback, useContext, useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
-import {
-  X,
-  ChevronLeft,
-  Landmark,
-  Smartphone,
-  Bitcoin,
-  Wallet,
-  Repeat,
-  ZoomIn,
-  ZoomOut,
-  Download,
-  Receipt,
-  Target,
-  ShieldCheck,
-  ArrowRight,
-} from 'lucide-react';
 import { logoUrl, ceBrandUrl, findProvider } from '../lib/logos';
 import { findMerchant, resolveTxMerchant } from '../lib/merchants';
-import { uiAssetUrl, UI_ASSETS } from '../lib/uiAssets';
+import { uiAssetUrl, pngBadgeUrl, pngGlyphUrl, UI_ASSETS } from '../lib/uiAssets';
 import { fmtCurrency, fmtTHB, maskLast4, HIDDEN } from '../lib/format';
 import { ICON_MAP } from '../lib/iconSet';
 import { useStore } from '../lib/store';
@@ -26,10 +10,51 @@ import { useStore } from '../lib/store';
 export const ICON_SIZE = 20;
 export const STROKE = 1.75;
 
-/** Lucide icon by kebab-case name, with uniform size/stroke. */
-export function Icon({ name, size = ICON_SIZE, ...rest }) {
-  const Cmp = ICON_MAP[name] || ICON_MAP.ellipsis;
-  return <Cmp size={size} strokeWidth={STROKE} aria-hidden="true" {...rest} />;
+/** 3D Sculpted Metallic & Pearl-Chrome PNG Glyph (`public/assets/ui/png/glyph/*.png`). */
+export function PngIcon({ name, size = ICON_SIZE, className = '', style, alt = '' }) {
+  const [failed, setFailed] = useState(false);
+  useEffect(() => setFailed(false), [name]);
+  const src = pngGlyphUrl(name || 'ellipsis');
+  if (src && !failed) {
+    return (
+      <img
+        src={src}
+        alt={alt}
+        width={size}
+        height={size}
+        aria-hidden={alt ? undefined : 'true'}
+        draggable={false}
+        onError={() => setFailed(true)}
+        className={`png-ic ${className}`.trim()}
+        style={{ width: size, height: size, ...style }}
+      />
+    );
+  }
+  const FallbackCmp = ICON_MAP[name] || ICON_MAP.ellipsis;
+  return <FallbackCmp size={size} strokeWidth={STROKE} aria-hidden="true" className={className} style={style} />;
+}
+
+/** 3D Frosted Obsidian-Glass & Titanium Squircle PNG Medallion (`public/assets/ui/png/badge/*.png`). */
+export function PngBadge({ name, size = 42, className = '', style, alt = '' }) {
+  const src = pngBadgeUrl(name);
+  if (!src) return null;
+  return (
+    <img
+      src={src}
+      alt={alt}
+      width={size}
+      height={size}
+      aria-hidden={alt ? undefined : 'true'}
+      draggable={false}
+      className={`png-badge ${className}`.trim()}
+      style={{ width: size, height: size, ...style }}
+    />
+  );
+}
+
+/** Category / Habit / Picker Icon — renders 3D sculpted PNG glyph by kebab-case name. */
+export function Icon({ name, size = ICON_SIZE, className = '', style }) {
+  return <PngIcon name={name} size={size} className={className} style={style} />;
 }
 
 export function BrandMark({ size = 44, rounded = 14 }) {
@@ -62,6 +87,7 @@ export function BrandMark({ size = 44, rounded = 14 }) {
       alt="CE"
       width={size}
       height={size}
+      draggable={false}
       onError={() => setFailed(true)}
       style={{
         width: size,
@@ -75,7 +101,7 @@ export function BrandMark({ size = 44, rounded = 14 }) {
   );
 }
 
-/** Pure vector & CSS optical specular rim beam for Hero card (zero synthetic raster filler). */
+/** Pure optical specular rim beam & volumetric caustics for Hero card. */
 export function HeroCaustics() {
   const spec = uiAssetUrl(UI_ASSETS.specularArc);
   return (
@@ -85,16 +111,19 @@ export function HeroCaustics() {
   );
 }
 
-/** Honest minimalist vector empty state — zero fake/random decorative photos ("ห้ามใช้ภาพมั่ว"). */
+/** Futuristic 3D PNG Medallion Empty State — zero fake/random stock photos. */
 export function EmptyVisual({ kind = 'ledger', title, subtitle, compact = false, children }) {
-  const IconCmp = kind === 'budget' ? Target : kind === 'shield' ? ShieldCheck : Receipt;
+  const badgeName =
+    kind === 'budget'
+      ? 'menu-reports'
+      : kind === 'shield'
+        ? 'menu-security'
+        : 'act-life';
   return (
     <div className={`empty-3d ${compact ? 'compact' : ''}`}>
-      <span className="empty-vec-ic" aria-hidden="true">
-        <IconCmp size={compact ? 22 : 26} strokeWidth={1.65} />
-      </span>
-      {title && <span style={{ fontWeight: 500, fontSize: 15, color: 'var(--text)' }}>{title}</span>}
-      {subtitle && <span className="label-xs" style={{ maxWidth: 270, lineHeight: 1.45 }}>{subtitle}</span>}
+      <PngBadge name={badgeName} size={compact ? 48 : 58} className="empty-float-badge" />
+      {title && <span style={{ fontWeight: 600, fontSize: 15, color: 'var(--text)' }}>{title}</span>}
+      {subtitle && <span className="label-xs" style={{ maxWidth: 280, lineHeight: 1.48 }}>{subtitle}</span>}
       {children}
     </div>
   );
@@ -153,12 +182,7 @@ export function TitaniumCrest({ size = 24 }) {
   );
 }
 
-const GROUP_ICON = { bank: Landmark, ewallet: Smartphone, crypto: Bitcoin, cash: Wallet };
-
-/**
- * Official logo only (from /assets/logos). If the file is missing or fails to
- * load: dark-grey circle + abbreviation. Logos are never drawn/guessed.
- */
+const GROUP_GLYPH = { bank: 'landmark', ewallet: 'smartphone', crypto: 'coins', cash: 'wallet' };
 const PAD_MARK_BG = { BITKUB: '#ffffff', BITTAZA: '#0c121b' };
 
 export function WalletLogo({ code, mini = false, size }) {
@@ -180,11 +204,11 @@ export function WalletLogo({ code, mini = false, size }) {
       </div>
     );
   } else if (mini || size || (p && !p.file)) {
-    const G = p?.icon ? null : GROUP_ICON[p?.group] || Wallet;
-    const icSz = mini ? 11 : size ? Math.round(size * 0.54) : 20;
+    const icName = p?.icon || GROUP_GLYPH[p?.group] || 'wallet';
+    const icSz = mini ? 12 : size ? Math.round(size * 0.58) : 22;
     inner = (
       <div className="logo-fallback" aria-label={p?.th || code} style={dimStyle}>
-        {G ? <G size={icSz} strokeWidth={STROKE} /> : <Icon name={p?.icon || 'wallet'} size={icSz} />}
+        <PngIcon name={icName} size={icSz} />
       </div>
     );
   } else {
@@ -221,9 +245,10 @@ export function MerchantLogo({ code, size = 42, rounded = 12 }) {
 
 export function CategoryIcon({ cat, transfer, walletCode, size = 40 }) {
   const style = { width: size, height: size, background: transfer ? undefined : cat?.color || '#7A8497' };
+  const icSz = Math.round(size * 0.56);
   return (
     <span className={`cat-ic ${transfer ? 'repeat' : ''}`} style={style}>
-      {transfer ? <Repeat size={size * 0.48} strokeWidth={STROKE} /> : <Icon name={cat?.icon || 'ellipsis'} size={size * 0.48} />}
+      {transfer ? <PngIcon name="repeat" size={icSz} /> : <PngIcon name={cat?.icon || 'ellipsis'} size={icSz} />}
       {walletCode && <WalletLogo code={walletCode} mini />}
     </span>
   );
@@ -238,11 +263,6 @@ export function invalidateSlipThumb(slipId) {
 
 /**
  * Real Transaction Visual (`TxRealAvatar`) — STRICT "ภาพของจริงของรายการนั้น ห้ามใช้ภาพมั่ว"
- * Hierarchy:
- * 1. Real attached photo / slip of that exact transaction (`tx.slipId`) -> actual photo thumbnail!
- * 2. Real transfer pair (`tx.type === 'transfer'`) -> both real official wallet logos (`from` -> `to`)!
- * 3. Real official merchant / biller / platform logo (`tx.merchantCode` or unambiguous brand in note/tags)!
- * 4. Real paying Bank / E-Wallet / Crypto official logo + mini category badge (or clean CategoryIcon for plain cash)!
  */
 export function TxRealAvatar({ tx, size = 44, interactivePhoto = false }) {
   const { categories, wallets, getSlipUrl } = useStore();
@@ -330,7 +350,7 @@ export function TxRealAvatar({ tx, size = 44, interactivePhoto = false }) {
           <WalletLogo code={toWallet?.providerCode || 'CASH'} size={subSz} />
         </span>
         <span className="arr-w" aria-hidden="true">
-          <ArrowRight size={10} strokeWidth={2.5} />
+          <PngIcon name="arrow-right" size={10} />
         </span>
       </span>
     );
@@ -366,7 +386,7 @@ export function TxRealAvatar({ tx, size = 44, interactivePhoto = false }) {
           style={{ width: miniSz, height: miniSz, background: cat?.color || '#7A8497' }}
           title={cat?.name || ''}
         >
-          <Icon name={cat?.icon || 'ellipsis'} size={Math.round(miniSz * 0.58)} />
+          <PngIcon name={cat?.icon || 'ellipsis'} size={Math.round(miniSz * 0.62)} />
         </span>
       </span>
     );
@@ -383,16 +403,24 @@ export function Sheet({ title, onClose, children, full = false, left, right }) {
     return sheetSeq;
   });
   useEffect(() => {
+    const onKey = (e) => {
+      if (e.key === 'Escape') onClose?.();
+    };
+    window.addEventListener('keydown', onKey);
     const tg = window.Telegram?.WebApp;
     const bb = tg?.BackButton;
-    if (!bb || !tg.initData) return;
-    bb.show();
-    bb.onClick(onClose);
-    return () => {
-      bb.offClick(onClose);
-      bb.hide();
-    };
+    if (bb && tg.initData) {
+      bb.show();
+      bb.onClick(onClose);
+      return () => {
+        window.removeEventListener('keydown', onKey);
+        bb.offClick(onClose);
+        bb.hide();
+      };
+    }
+    return () => window.removeEventListener('keydown', onKey);
   }, [onClose]);
+
   return createPortal(
     <>
       <div className="backdrop" style={{ zIndex: zBase }} onClick={onClose} />
@@ -401,7 +429,7 @@ export function Sheet({ title, onClose, children, full = false, left, right }) {
         <header className="sheet-head" style={full ? { paddingTop: 12 } : undefined}>
           {left || (
             <button className="icon-btn plain" onClick={onClose} aria-label="ปิด">
-              {full ? <ChevronLeft size={22} strokeWidth={STROKE} /> : <X size={22} strokeWidth={STROKE} />}
+              <PngIcon name={full ? 'chevron-left' : 'x'} size={22} />
             </button>
           )}
           <h2 className="h1">{title}</h2>
@@ -421,7 +449,7 @@ export const useUi = () => useContext(UiCtx);
 export function UiProvider({ children }) {
   const [dialog, setDialog] = useState(null);
   const [toast, setToast] = useState(null);
-  const [slipModal, setSlipModal] = useState(null); // { src, slipId, caption }
+  const [slipModal, setSlipModal] = useState(null);
 
   const confirm = useCallback(
     (opts) =>
@@ -515,15 +543,15 @@ function SlipLightbox({ src: initialSrc, slipId, caption, onClose }) {
           {src && (
             <>
               <button className="icon-btn" onClick={() => setZoomed((z) => !z)} aria-label={zoomed ? 'ย่อ' : 'ขยาย'}>
-                {zoomed ? <ZoomOut size={20} strokeWidth={STROKE} /> : <ZoomIn size={20} strokeWidth={STROKE} />}
+                <PngIcon name={zoomed ? 'zoom-out' : 'zoom-in'} size={20} />
               </button>
               <a className="icon-btn" href={src} download="slip.png" aria-label="ดาวน์โหลดสลิป">
-                <Download size={20} strokeWidth={STROKE} />
+                <PngIcon name="download" size={20} />
               </a>
             </>
           )}
           <button id="btn-close-lightbox" className="icon-btn" onClick={onClose} aria-label="ปิดรูปสลิป">
-            <X size={22} strokeWidth={STROKE} />
+            <PngIcon name="x" size={22} />
           </button>
         </div>
       </div>

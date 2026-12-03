@@ -1,19 +1,4 @@
 import { useMemo, useState } from 'react';
-import {
-  Search,
-  ChevronLeft,
-  ChevronRight,
-  ChevronDown,
-  CalendarDays,
-  Check,
-  Image as ImageIc,
-  Images,
-  Store,
-  X,
-  Filter,
-  Tag,
-  Plus,
-} from 'lucide-react';
 import { useStore } from '../lib/store';
 import {
   inPeriod,
@@ -39,7 +24,7 @@ import {
 } from '../lib/format';
 import { CHANNELS, channelInfo, inferChannelFromWallet } from '../lib/channels';
 import { resolveTxMerchant, findMerchant } from '../lib/merchants';
-import { CategoryIcon, WalletLogo, MerchantLogo, TxRealAvatar, EmptyVisual, Sheet, useUi, STROKE } from '../components/ui';
+import { CategoryIcon, WalletLogo, MerchantLogo, TxRealAvatar, EmptyVisual, Sheet, PngIcon, useUi } from '../components/ui';
 
 export function TxRow({ tx, onClick, showDate }) {
   const { categories, wallets, settings } = useStore();
@@ -102,7 +87,7 @@ export function TxRow({ tx, onClick, showDate }) {
             });
           }}
         >
-          <ImageIc size={15} strokeWidth={STROKE} />
+          <PngIcon name="image" size={15} />
           <span>รูปจริง</span>
         </button>
       )}
@@ -121,11 +106,11 @@ const PERIODS = [
 
 export default function Transactions({ openTx, openQuickAdd, openBatchSlips }) {
   const { activeWallets, activeTx, settings, categories, usdtRate } = useStore();
-  const [period, setPeriod] = useState('month'); // 'day' | 'week' | 'month' | 'all' — matches Ref 2!
+  const [period, setPeriod] = useState('month');
   const [anchor, setAnchor] = useState(() => new Date());
-  const [scope, setScope] = useState('all'); // 'all' or wallet.id
+  const [scope, setScope] = useState('all');
   const [q, setQ] = useState('');
-  const [typeFilter, setTypeFilter] = useState('all'); // 'all' | 'expense' | 'income' | 'transfer'
+  const [typeFilter, setTypeFilter] = useState('all');
   const [catFilter, setCatFilter] = useState('all');
   const [chFilter, setChFilter] = useState('all');
   const [merchantFilter, setMerchantFilter] = useState('all');
@@ -148,7 +133,6 @@ export default function Transactions({ openTx, openQuickAdd, openBatchSlips }) {
   const scopeIds = new Set(scopeWallets.map((w) => w.id));
   const scoped = activeTx.filter((t) => scopeIds.has(t.walletId) || (t.toWalletId && scopeIds.has(t.toWalletId)));
 
-  // Distinct official brands present in user's transactions (with count & total THB)
   const usedMerchants = useMemo(() => {
     const map = new Map();
     for (const t of scoped) {
@@ -205,7 +189,6 @@ export default function Transactions({ openTx, openQuickAdd, openBatchSlips }) {
     });
   }, [scoped, dayFilter, period, anchor, typeFilter, catFilter, slipOnly, merchantFilter, tagFilter, chFilter, q, activeWallets, categories]);
 
-  // Expense Donut Breakdown matching Ref Image 2 (reactive to current filters!)
   const breakdown = useMemo(() => {
     const targetType = typeFilter === 'income' ? 'income' : 'expense';
     const map = new Map();
@@ -226,7 +209,6 @@ export default function Transactions({ openTx, openQuickAdd, openBatchSlips }) {
     const total = round2(sorted.reduce((s, r) => s + r.val, 0));
     const catCount = sorted.length;
 
-    // Group tiny tail categories (>5) into "อื่นๆ" per Ref Image 2 caption
     let slices = sorted;
     if (sorted.length > 5) {
       const top5 = sorted.slice(0, 5);
@@ -293,7 +275,6 @@ export default function Transactions({ openTx, openQuickAdd, openBatchSlips }) {
 
   return (
     <main className="screen stack" style={{ gap: 14 }}>
-      {/* Header matching Ref Image 2 */}
       <header className="between" style={{ paddingTop: 4 }}>
         <div className="col" style={{ gap: 1 }}>
           <h1 className="h1" style={{ fontSize: 22 }}>รายการ</h1>
@@ -306,24 +287,23 @@ export default function Transactions({ openTx, openQuickAdd, openBatchSlips }) {
             <button
               id="btn-tx-batch-slips"
               className="icon-btn"
-              style={{ width: 'auto', padding: '0 11px', gap: 6, color: 'var(--gold)' }}
+              style={{ display: 'inline-flex', alignItems: 'center', width: 'auto', padding: '0 12px', gap: 6, color: 'var(--gold)' }}
               onClick={openBatchSlips}
               title="สแกนนำเข้าสลิปหลายใบพร้อมกัน"
             >
-              <Images size={18} strokeWidth={STROKE} />
-              <span style={{ fontSize: 12.5, fontWeight: 600 }}>หลายสลิป</span>
+              <PngIcon name="images" size={18} />
+              <span style={{ fontSize: 12.5, fontWeight: 600, whiteSpace: 'nowrap' }}>หลายสลิป</span>
             </button>
           )}
           <button id="btn-calendar" className="icon-btn" onClick={() => setShowCal(true)} aria-label="ปฏิทิน">
-            <CalendarDays size={20} strokeWidth={STROKE} />
+            <PngIcon name="calendar" size={20} />
           </button>
-          <button className="icon-btn" style={{ borderRadius: '50%' }} onClick={() => openQuickAdd('expense')} aria-label="เพิ่มรายการ">
-            <Plus size={20} strokeWidth={STROKE} />
+          <button className="icon-btn" onClick={() => openQuickAdd('expense')} aria-label="เพิ่มรายการ">
+            <PngIcon name="plus" size={20} />
           </button>
         </div>
       </header>
 
-      {/* Period Switcher: วันนี้ | สัปดาห์ | เดือน */}
       <div className="period-seg" role="tablist" aria-label="เลือกช่วงเวลา">
         {PERIODS.map((p) => (
           <button
@@ -341,22 +321,20 @@ export default function Transactions({ openTx, openQuickAdd, openBatchSlips }) {
         ))}
       </div>
 
-      {/* Period Stepper */}
       {period !== 'all' && !dayFilter && (
         <div className="period-nav">
           <button className="icon-btn plain" onClick={() => setAnchor((a) => stepAnchor(period, a, -1))} aria-label="ก่อนหน้า">
-            <ChevronLeft size={20} strokeWidth={STROKE} />
+            <PngIcon name="chevron-left" size={20} />
           </button>
           <span className="title">{periodNavigatorLabel(period, anchor, yf)}</span>
           <button className="icon-btn plain" onClick={() => setAnchor((a) => stepAnchor(period, a, 1))} aria-label="ถัดไป">
-            <ChevronRight size={20} strokeWidth={STROKE} />
+            <PngIcon name="chevron-right" size={20} />
           </button>
         </div>
       )}
 
-      {/* Search bar matching Ref Image 2 */}
       <div style={{ position: 'relative' }}>
-        <Search size={18} strokeWidth={STROKE} style={{ position: 'absolute', left: 14, top: 15, color: 'var(--text-3)' }} />
+        <PngIcon name="search" size={18} style={{ position: 'absolute', left: 14, top: 15, opacity: 0.78 }} />
         <input
           id="tx-search-inline"
           placeholder="ค้นหาร้านค้า อ้างอิง หมวดหมู่ หรือจำนวน"
@@ -366,12 +344,11 @@ export default function Transactions({ openTx, openQuickAdd, openBatchSlips }) {
         />
         {q && (
           <button type="button" className="icon-btn plain" style={{ position: 'absolute', right: 2, top: 2 }} onClick={() => setQ('')} aria-label="ล้างคำค้นหา">
-            <X size={18} strokeWidth={STROKE} />
+            <PngIcon name="x" size={18} />
           </button>
         )}
       </div>
 
-      {/* Horizontal Wallet / Bank Quick-Filter Pills (matching Ref Image 2: ทั้งหมด | KBANK | TrueMoney | USDT ...) */}
       <div className="wallet-pills" role="region" aria-label="กรองตามบัญชีหรือธนาคาร">
         <button className={`w-pill ${scope === 'all' ? 'on' : ''}`} onClick={() => setScope('all')}>
           ทั้งหมด
@@ -389,7 +366,6 @@ export default function Transactions({ openTx, openQuickAdd, openBatchSlips }) {
         ))}
       </div>
 
-      {/* Extra filter chips (ประเภท / หมวด / ช่องทาง / แท็ก / วัน / ทุกช่วงเวลา) */}
       <div className="filter-bar" role="region" aria-label="ตัวกรองเพิ่มเติม">
         <button className={`f-chip ${period === 'all' ? 'on' : ''}`} onClick={() => { setPeriod(period === 'all' ? 'month' : 'all'); setDayFilter(''); }}>
           ทุกช่วงเวลา
@@ -399,39 +375,39 @@ export default function Transactions({ openTx, openQuickAdd, openBatchSlips }) {
         <button className={`f-chip ${typeFilter === 'transfer' ? 'on' : ''}`} onClick={() => setTypeFilter(typeFilter === 'transfer' ? 'all' : 'transfer')}>โอน</button>
 
         <button id="filter-cat" className={`f-chip ${catFilter !== 'all' ? 'on' : ''}`} onClick={() => setPickCat(true)}>
-          <Filter size={14} strokeWidth={STROKE} />
+          <PngIcon name="filter" size={14} />
           <span>{selectedCatObj ? selectedCatObj.name : 'หมวดหมู่'}</span>
-          <ChevronDown size={14} strokeWidth={STROKE} />
+          <PngIcon name="chevron-down" size={14} />
         </button>
 
         {(usedMerchants.length > 0 || merchantFilter !== 'all') && (
           <button id="filter-merch" className={`f-chip ${merchantFilter !== 'all' ? 'on' : ''}`} onClick={() => setPickMerch(true)}>
-            {selectedMerchObj ? <MerchantLogo code={selectedMerchObj.code} size={18} rounded={5} /> : <Store size={14} strokeWidth={STROKE} />}
+            {selectedMerchObj ? <MerchantLogo code={selectedMerchObj.code} size={18} rounded={5} /> : <PngIcon name="store" size={14} />}
             <span>{selectedMerchObj ? selectedMerchObj.name : 'ร้านค้า/แบรนด์'}</span>
-            <ChevronDown size={14} strokeWidth={STROKE} />
+            <PngIcon name="chevron-down" size={14} />
           </button>
         )}
 
         <button id="filter-slip" className={`f-chip ${slipOnly ? 'on' : ''}`} onClick={() => setSlipOnly((v) => !v)}>
-          <ImageIc size={14} strokeWidth={STROKE} />
+          <PngIcon name="image" size={14} />
           <span>มีรูปจริง</span>
         </button>
 
         <button id="filter-ch" className={`f-chip ${chFilter !== 'all' ? 'on' : ''}`} onClick={() => setPickCh(true)}>
           <span>{chFilter !== 'all' ? channelInfo(chFilter).label : 'ช่องทาง'}</span>
-          <ChevronDown size={14} strokeWidth={STROKE} />
+          <PngIcon name="chevron-down" size={14} />
         </button>
 
         {allTags.length > 0 && (
           <button id="filter-tag" className={`f-chip ${tagFilter !== 'all' ? 'on' : ''}`} onClick={() => setPickTag(true)}>
-            <Tag size={14} strokeWidth={STROKE} />
+            <PngIcon name="tag" size={14} />
             <span>{tagFilter !== 'all' ? `#${tagFilter}` : 'แท็ก'}</span>
-            <ChevronDown size={14} strokeWidth={STROKE} />
+            <PngIcon name="chevron-down" size={14} />
           </button>
         )}
 
         <label className={`f-chip ${dayFilter ? 'on' : ''}`} style={{ position: 'relative', cursor: 'pointer' }}>
-          <CalendarDays size={14} strokeWidth={STROKE} />
+          <PngIcon name="calendar" size={14} />
           <span>{dayFilter || 'เลือกวัน'}</span>
           <input
             id="filter-day"
@@ -444,7 +420,7 @@ export default function Transactions({ openTx, openQuickAdd, openBatchSlips }) {
 
         {activeFilterCount > 0 && (
           <button className="f-chip" style={{ color: '#ff8a95', borderColor: 'rgba(255,92,108,.35)' }} onClick={clearFilters}>
-            <X size={14} strokeWidth={STROKE} /> ล้างตัวกรอง
+            <PngIcon name="x" size={14} /> ล้างตัวกรอง
           </button>
         )}
       </div>
@@ -559,7 +535,7 @@ export default function Transactions({ openTx, openQuickAdd, openBatchSlips }) {
           <div className="list">
             <button className="item" onClick={() => { setCatFilter('all'); setPickCat(false); }}>
               <span className="grow">ทุกหมวดหมู่</span>
-              {catFilter === 'all' && <Check size={20} strokeWidth={STROKE} className="gold" />}
+              {catFilter === 'all' && <PngIcon name="check" size={20} />}
             </button>
             {categories.filter((c) => !c.deletedAt && (typeFilter === 'all' || typeFilter === 'transfer' || c.type === typeFilter)).map((c) => (
               <button key={c.id} className="item" onClick={() => { setCatFilter(c.id); setPickCat(false); }}>
@@ -568,7 +544,7 @@ export default function Transactions({ openTx, openQuickAdd, openBatchSlips }) {
                   <span>{c.name}</span>
                   <span className="label-xs">{c.type === 'income' ? 'รายรับ' : 'รายจ่าย'}</span>
                 </div>
-                {catFilter === c.id && <Check size={20} strokeWidth={STROKE} className="gold" />}
+                {catFilter === c.id && <PngIcon name="check" size={20} />}
               </button>
             ))}
           </div>
@@ -580,12 +556,12 @@ export default function Transactions({ openTx, openQuickAdd, openBatchSlips }) {
           <div className="list">
             <button className="item" onClick={() => { setChFilter('all'); setPickCh(false); }}>
               <span className="grow">ทุกช่องทาง</span>
-              {chFilter === 'all' && <Check size={20} strokeWidth={STROKE} className="gold" />}
+              {chFilter === 'all' && <PngIcon name="check" size={20} />}
             </button>
             {CHANNELS.map((ch) => (
               <button key={ch.code} className="item" onClick={() => { setChFilter(ch.code); setPickCh(false); }}>
                 <span className="grow">{ch.label}</span>
-                {chFilter === ch.code && <Check size={20} strokeWidth={STROKE} className="gold" />}
+                {chFilter === ch.code && <PngIcon name="check" size={20} />}
               </button>
             ))}
           </div>
@@ -597,7 +573,7 @@ export default function Transactions({ openTx, openQuickAdd, openBatchSlips }) {
           <div className="list">
             <button className="item" onClick={() => { setMerchantFilter('all'); setPickMerch(false); }}>
               <span className="grow">ทุกร้านค้า / แบรนด์</span>
-              {merchantFilter === 'all' && <Check size={20} strokeWidth={STROKE} className="gold" />}
+              {merchantFilter === 'all' && <PngIcon name="check" size={20} />}
             </button>
             {usedMerchants.map((m) => (
               <button key={m.code} className="item" onClick={() => { setMerchantFilter(m.code); setPickMerch(false); }}>
@@ -606,7 +582,7 @@ export default function Transactions({ openTx, openQuickAdd, openBatchSlips }) {
                   <span style={{ fontWeight: 500 }}>{m.name}</span>
                   <span className="label-xs">{m.count} รายการ · {hide ? '••••' : fmtTHB(m.total)}</span>
                 </div>
-                {merchantFilter === m.code && <Check size={20} strokeWidth={STROKE} className="gold" />}
+                {merchantFilter === m.code && <PngIcon name="check" size={20} />}
               </button>
             ))}
           </div>
@@ -618,12 +594,12 @@ export default function Transactions({ openTx, openQuickAdd, openBatchSlips }) {
           <div className="list">
             <button className="item" onClick={() => { setTagFilter('all'); setPickTag(false); }}>
               <span className="grow">ทุกแท็ก</span>
-              {tagFilter === 'all' && <Check size={20} strokeWidth={STROKE} className="gold" />}
+              {tagFilter === 'all' && <PngIcon name="check" size={20} />}
             </button>
             {allTags.map((tg) => (
               <button key={tg} className="item" onClick={() => { setTagFilter(tg); setPickTag(false); }}>
                 <span className="grow">#{tg}</span>
-                {tagFilter === tg && <Check size={20} strokeWidth={STROKE} className="gold" />}
+                {tagFilter === tg && <PngIcon name="check" size={20} />}
               </button>
             ))}
           </div>

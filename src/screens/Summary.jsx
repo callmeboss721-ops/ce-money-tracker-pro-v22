@@ -1,11 +1,10 @@
 import { useMemo, useState } from 'react';
-import { ChevronLeft, ChevronRight, Download, FileSpreadsheet, Plus } from 'lucide-react';
 import { useStore } from '../lib/store';
 import { inMonth, monthTotals, txTHB, walletBalance, walletBalanceTHB, scopeBalance } from '../lib/calc';
 import { fmtTHB, fmtCurrency, HIDDEN, maskLast4, monthLabel, monthKey, round2, TH_MONTHS_SHORT } from '../lib/format';
 import { GROUPS } from '../lib/logos';
 import { CHANNELS, inferChannelFromWallet } from '../lib/channels';
-import { CategoryIcon, WalletLogo, HeroCaustics, ExecutiveWalletCard, EmptyVisual, useUi, STROKE, Icon } from '../components/ui';
+import { CategoryIcon, WalletLogo, HeroCaustics, ExecutiveWalletCard, EmptyVisual, useUi, Icon, PngIcon } from '../components/ui';
 import { WalletForm } from '../components/forms';
 import Budgets from './Budgets';
 
@@ -52,7 +51,7 @@ function MonthlyBarChart({ series }) {
 export default function Summary({ defaultView = 'wallets' }) {
   const { activeTx, activeWallets, transactions, categories, wallets, settings, usdtRate, exportCsv } = useStore();
   const { toast } = useUi();
-  const [view, setView] = useState(defaultView); // 'wallets' | 'summary' | 'budgets'
+  const [view, setView] = useState(defaultView);
   const [wForm, setWForm] = useState(null);
   const now = new Date();
   const [sel, setSel] = useState({ y: now.getFullYear(), m: now.getMonth() });
@@ -104,7 +103,7 @@ export default function Summary({ defaultView = 'wallets' }) {
       let exp = 0;
       for (const t of monthTx) {
         if (t.type === 'transfer') continue;
-        const w = wallets.find((x) => x.id === t.walletId);
+        const w = wallets.find((x) => x.id === txWalletId(t));
         const code = t.channel || inferChannelFromWallet(w);
         if (code !== ch.code) continue;
         const v = txTHB(t, fxMap);
@@ -114,6 +113,10 @@ export default function Summary({ defaultView = 'wallets' }) {
       return { ...ch, income: round2(inc), expense: round2(exp) };
     }).filter((r) => r.income > 0 || r.expense > 0);
   }, [monthTx, wallets, fxMap]);
+
+  function txWalletId(t) {
+    return t.walletId;
+  }
 
   const handleExport = async (onlyMonth) => {
     if (exporting) return;
@@ -142,7 +145,7 @@ export default function Summary({ defaultView = 'wallets' }) {
         </h1>
         {view === 'wallets' && (
           <button className="btn-ghost" onClick={() => setWForm({})}>
-            <Plus size={16} strokeWidth={STROKE} /> เพิ่มบัญชี
+            <PngIcon name="plus" size={16} /> เพิ่มบัญชี
           </button>
         )}
       </header>
@@ -214,11 +217,11 @@ export default function Summary({ defaultView = 'wallets' }) {
         <>
           <section className="card between" style={{ padding: '10px 12px' }}>
             <button className="icon-btn plain" onClick={() => shiftMonth(-1)} aria-label="เดือนก่อนหน้า">
-              <ChevronLeft size={20} strokeWidth={STROKE} />
+              <PngIcon name="chevron-left" size={20} />
             </button>
             <span style={{ fontWeight: 600, fontSize: 16 }}>{monthLabel(sel.y, sel.m, yf)}</span>
             <button className="icon-btn plain" onClick={() => shiftMonth(1)} aria-label="เดือนถัดไป">
-              <ChevronRight size={20} strokeWidth={STROKE} />
+              <PngIcon name="chevron-right" size={20} />
             </button>
           </section>
 
@@ -239,10 +242,10 @@ export default function Summary({ defaultView = 'wallets' }) {
             </div>
             <div className="row" style={{ gap: 10, marginTop: 2 }}>
               <button id="btn-export-csv" className="btn-gold grow" style={{ minHeight: 46, fontSize: 14 }} disabled={exporting} onClick={() => handleExport(true)}>
-                <Download size={18} strokeWidth={STROKE} /> ส่งออก CSV เดือนนี้
+                <PngIcon name="download-dark" size={18} /> ส่งออก CSV เดือนนี้
               </button>
               <button id="btn-export-csv-all" className="btn-ghost" disabled={exporting} onClick={() => handleExport(false)}>
-                <FileSpreadsheet size={18} strokeWidth={STROKE} /> ทั้งหมด
+                <PngIcon name="file-spreadsheet" size={18} /> ทั้งหมด
               </button>
             </div>
           </section>

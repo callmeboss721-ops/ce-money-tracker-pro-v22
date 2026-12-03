@@ -1,10 +1,9 @@
 import { useMemo, useState } from 'react';
-import { PieChart, ReceiptText, Plus, CalendarCheck2, Wallet, SlidersHorizontal, Search, BellOff, ShieldAlert } from 'lucide-react';
 import { useStore } from './lib/store';
 import { fmtCurrency, dateTimeLabel } from './lib/format';
 import { channelInfo, inferChannelFromWallet } from './lib/channels';
 import { resolveTxMerchant } from './lib/merchants';
-import { Sheet, STROKE } from './components/ui';
+import { Sheet, PngBadge, PngIcon } from './components/ui';
 import { TxForm, TxDetail, WalletForm } from './components/forms';
 import BatchSlipSheet from './components/BatchSlipSheet';
 import Overview from './screens/Overview';
@@ -22,12 +21,12 @@ import {
 } from './screens/Phase3And4';
 
 const TABS = [
-  { id: 'overview', label: 'ภาพรวม', icon: PieChart },
-  { id: 'transactions', label: 'รายการ', icon: ReceiptText },
-  { id: 'plus', label: 'เพิ่ม' },
-  { id: 'life', label: 'ชีวิต', icon: CalendarCheck2 },
-  { id: 'summary', label: 'บัญชี', icon: Wallet },
-  { id: 'account', label: 'ตั้งค่า', icon: SlidersHorizontal },
+  { id: 'overview', label: 'ภาพรวม', badge: 'nav-overview' },
+  { id: 'transactions', label: 'รายการ', badge: 'nav-transactions' },
+  { id: 'plus', label: 'เพิ่ม', badge: 'nav-plus' },
+  { id: 'life', label: 'ชีวิต', badge: 'nav-life' },
+  { id: 'summary', label: 'บัญชี', badge: 'nav-summary' },
+  { id: 'account', label: 'ตั้งค่า', badge: 'nav-account' },
 ];
 
 export default function App() {
@@ -54,7 +53,7 @@ export default function App() {
     return (
       <div className="app" style={{ minHeight: '100vh', display: 'grid', placeItems: 'center', padding: 24 }}>
         <div className="card stack" style={{ textAlign: 'center', alignItems: 'center', maxWidth: 360 }}>
-          <ShieldAlert size={40} strokeWidth={STROKE} className="gold" />
+          <PngBadge name="menu-security" size={56} />
           <h1 className="h1">ต้องเข้าใช้งานผ่าน Telegram</h1>
           <p className="label" style={{ margin: 0 }}>{authError}</p>
           <button className="btn-gold" onClick={() => reload().then(() => window.location.reload())}>ลองใหม่อีกครั้ง</button>
@@ -94,31 +93,33 @@ export default function App() {
       {tab === 'account' && <Account {...common} />}
 
       <nav className="nav" aria-label="เมนูหลัก">
-        {TABS.map((t) =>
-          t.id === 'plus' ? (
-            <button key="plus" id="nav-plus" className="nav-plus-wrap" onClick={() => setTxForm({})} aria-label="เพิ่มรายการ">
-              <span className="nav-plus-sq">
-                <Plus size={22} strokeWidth={2.4} />
-              </span>
-              <span className="gold" style={{ fontSize: 14, fontWeight: 500, lineHeight: 1.1 }}>{t.label}</span>
-            </button>
-          ) : (
+        {TABS.map((t) => {
+          if (t.id === 'plus') {
+            return (
+              <button key="plus" id="nav-plus" className="nav-plus-wrap" onClick={() => setTxForm({})} aria-label="เพิ่มรายการ">
+                <PngBadge name="nav-plus" size={44} className="nav-plus-orb" />
+                <span className="gold" style={{ fontSize: 12.5, fontWeight: 600, lineHeight: 1.05 }}>{t.label}</span>
+              </button>
+            );
+          }
+          const isOn = tab === t.id;
+          return (
             <button
               key={t.id}
               id={`nav-${t.id}`}
-              className={`nav-item ${tab === t.id ? 'on' : ''}`}
+              className={`nav-item ${isOn ? 'on' : ''}`}
               onClick={() => {
                 if (t.id === 'summary') setSummaryMode('wallets');
                 setTab(t.id);
                 window.scrollTo(0, 0);
               }}
-              aria-current={tab === t.id ? 'page' : undefined}
+              aria-current={isOn ? 'page' : undefined}
             >
-              <t.icon size={20} strokeWidth={STROKE} />
+              <PngBadge name={isOn ? `${t.badge}-on` : t.badge} size={30} className="nav-png" />
               <span>{t.label}</span>
             </button>
-          ),
-        )}
+          );
+        })}
       </nav>
 
       {page === 'wallets' && <WalletsPage onClose={() => setPage(null)} />}
@@ -186,7 +187,7 @@ function SearchSheet({ onClose, openTx }) {
     <Sheet title="ค้นหารายการ" onClose={onClose}>
       <div className="stack">
         <div style={{ position: 'relative' }}>
-          <Search size={18} strokeWidth={STROKE} style={{ position: 'absolute', left: 14, top: 15, color: 'var(--text-3)' }} />
+          <PngIcon name="search" size={19} style={{ position: 'absolute', left: 13, top: 14, opacity: 0.78 }} />
           <input id="search-input" autoFocus placeholder="ค้นหาอ้างอิง โน้ต แท็ก หมวด ช่องทาง หรือยอดเงิน" value={q} onChange={(e) => setQ(e.target.value)} style={{ paddingLeft: 42 }} />
         </div>
         {q && results.length === 0 && <div className="empty">ไม่พบรายการ</div>}
@@ -207,7 +208,10 @@ function NotificationsSheet({ onClose }) {
   return (
     <Sheet title="การแจ้งเตือน" onClose={close}>
       {notifications.length === 0 ? (
-        <div className="empty"><BellOff size={22} strokeWidth={STROKE} />ยังไม่มีการแจ้งเตือน</div>
+        <div className="empty">
+          <PngIcon name="bell-off" size={28} />
+          ยังไม่มีการแจ้งเตือน
+        </div>
       ) : (
         <div className="list">
           {notifications.map((n) => (
