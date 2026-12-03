@@ -23,7 +23,7 @@ const QUICK_SOURCES = [
   { code: 'OTHER_BANK', label: 'ธนาคารอื่น', group: 'bank', currency: 'THB' },
 ];
 
-export default function Account({ go, openProfileStudio, openSoundStudio }) {
+export default function Account({ go, openProfileStudio, openSoundStudio, openRunway, openExecutiveBrief }) {
   const {
     serverUser,
     settings,
@@ -167,6 +167,22 @@ export default function Account({ go, openProfileStudio, openSoundStudio }) {
 
   const featuredBento = [
     {
+      id: 'runway_30d',
+      menu26: 'menu-runway',
+      title: 'พยากรณ์ 30 วัน',
+      sub: 'เตือนบิล & เงินคงเหลือ',
+      hint: 'Runway',
+      onClick: openRunway,
+    },
+    {
+      id: 'exec_brief',
+      menu26: 'menu-brief',
+      title: 'การ์ดสรุป 1 หน้า',
+      sub: 'เซฟรูป PNG · พิมพ์ PDF',
+      hint: 'Executive',
+      onClick: openExecutiveBrief,
+    },
+    {
       id: 'slip_ai',
       menu26: 'menu-ai',
       title: 'สแกนสลิป AI',
@@ -185,22 +201,6 @@ export default function Account({ go, openProfileStudio, openSoundStudio }) {
       sub: 'ยอดเริ่มต้น · สกุลเงิน',
       hint: `${activeWallets.length} บัญชี`,
       onClick: () => go('wallets'),
-    },
-    {
-      id: 'reports',
-      menu26: 'menu-reports',
-      title: 'รายงานขั้นสูง',
-      sub: 'กรอง & ส่งออกบัญชี',
-      hint: 'CSV / JSON',
-      onClick: () => go('reports'),
-    },
-    {
-      id: 'recurring',
-      menu26: 'menu-recurring',
-      title: 'รายการประจำ',
-      sub: 'ตัดรอบอัตโนมัติ',
-      hint: `${activeRecurring.length} รายการ`,
-      onClick: () => go('recurring'),
     },
   ];
 
@@ -232,11 +232,13 @@ export default function Account({ go, openProfileStudio, openSoundStudio }) {
       ],
     },
     {
-      title: 'การจัดหมวดหมู่ & การแจ้งเตือน',
+      title: 'รายงาน & ระบบอัตโนมัติ',
       rows: [
+        { id: 'reports', menu26: 'menu-reports', label: 'รายงานขั้นสูง & ส่งออกบัญชี', hint: 'CSV / JSON', onClick: () => go('reports') },
+        { id: 'recurring', menu26: 'menu-recurring', label: 'รายการประจำอัตโนมัติ', hint: `${activeRecurring.length} รายการ`, onClick: () => go('recurring') },
         { id: 'categories', menu26: 'menu-categories', label: 'หมวดหมู่รายรับ-รายจ่าย', hint: `${categories.filter((c) => !c.deletedAt).length} หมวด`, onClick: () => go('categories') },
         { id: 'budgets_jump', menu26: 'menu-budgets', label: 'งบประมาณรายเดือน', hint: `${budgets.filter((b) => !b.deletedAt).length} งบ`, onClick: () => go('budgets') },
-        { id: 'bot', menu26: 'menu-bot', label: 'บอทแจ้งเตือน Telegram 24 ชม.', hint: botConfigured ? 'เชื่อมต่อแล้ว' : 'ตั้งค่า', onClick: () => go('bot') },
+        { id: 'bot', menu26: 'menu-bot', label: 'บอทแจ้งเตือน & สั่งด่วน Telegram', hint: botConfigured ? 'เชื่อมต่อแล้ว' : 'ตั้งค่า', onClick: () => go('bot') },
       ],
     },
     {

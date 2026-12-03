@@ -14,6 +14,8 @@ import {
 } from './db.js';
 import { parseBankNotification } from '../src/lib/bankParser.js';
 import { detectMerchantCode, merchantNameByCode } from '../src/lib/merchantRules.js';
+import { parseQuickCommandLine } from '../src/lib/quickCommand.js';
+import { compute30DayRunway } from '../src/lib/runwayCalc.js';
 import { analyzeSlipBuffer } from './serverSlipVision.js';
 import { maybeAutoPushTaskToNotion } from './lifeSync.js';
 import { logger } from './logger.js';
@@ -408,6 +410,17 @@ async function handleTelegramCallbackQuery(cb) {
     );
     await answerCallbackQuery(cb.id, `เช็กชื่อ "${row.title}" วันนี้เรียบร้อย!`);
     await editCallbackMessage(chatId, messageId, `🔥 <b>เช็กชื่อกิจวัตรวันนี้สำเร็จ:</b> ${row.title} (${today})`);
+    return;
+  }
+
+  if (data.startsWith('tx_undo:')) {
+    const txId = data.slice('tx_undo:'.length);
+    const row = db.prepare('SELECT * FROM transactions WHERE user_id = ? AND id = ? AND deleted_at IS NULL').get(userId, txId);
+    if (!row) return answerCallbackQuery(cb.id, 'รายการนี้ถูกยกเลิกไปแล้ว');
+    db.prepare('UPDATE transactions SET deleted_at = ?, updated_at = ? WHERE user_id = ? AND id = ?').run(now, now, userId, txId);
+    recordTxHistory(userId, txId, 'delete', 'ยกเลิกรายการด่วนผ่านปุ่ม Undo ใน Telegram', { amount: row.amount, note: row.note });
+    await answerCallbackQuery(cb.id, 'ยกเลิกรายการย้ายไปถังขยะแล้ว');
+    await editCallbackMessage(chatId, messageId, `↩️ <b>ยกเลิกรายการเรียบร้อยแล้ว:</b> <s>${row.note || fmtMoney(row.amount)}</s>`);
   }
 }
 
@@ -452,21 +465,52 @@ export async function handleTelegramUpdate(update) {
     await sendTelegramMessage(
       msg.chat.id,
       `<b>ยินดีต้อนรับสู่ CE Money & Life OS</b> ✨\n\n` +
-        `<b>📌 จัดการชีวิต & สิ่งที่ต้องทำ (ซิงก์ 2 ทาง):</b>\n` +
-        `• <code>/todo จ่ายค่าไฟ PEA พรุ่งนี้ 14:00 2450 บาท</code> — เพิ่มงานพร้อมปุ่มติ๊กเสร็จ/ลงบัญชีทันที\n` +
-        `• <code>/tasks</code> — ดูงานค้างทั้งหมดพร้อมกดติ๊กเสร็จจากในแชท\n` +
-        `• <code>/habit</code> — เช็กชื่อกิจวัตรประจำวัน\n\n` +
-        `<b>💰 จัดการการเงิน & สแกนสลิปอัจฉริยะ:</b>\n` +
-        `• <code>/summary</code> — ดูยอดคงเหลือและสรุปเดือนนี้\n` +
-        `• <b>ส่งรูปสลิปโอนเงิน/ใบเสร็จได้เลย (ไม่ต้องพิมพ์ข้อความ)</b> — อ่านยอดและกันสลิปซ้ำอัตโนมัติ\n` +
-        `• <code>/out 120 กาแฟ Café Amazon</code> · <code>/in 5000 ขายสินค้า</code>`,
+        `<b>⚡ พิมพ์สั่งลงบัญชีด่วน 1 บรรทัด (ไม่ต้องพิมพ์ /):</b>\n` +
+        `• <code>กาแฟอเมซอน 65 kbank</code>\n` +
+        `• <code>+50000 เงินเดือน scb</code>\n` +
+        `• <code>เติมน้ำมัน ปตท 1200 ktc</code>\n\n` +
+        `<b>📌 จัดการชีวิต & พยากรณ์ 30 วัน:</b>\n` +
+        `• <code>/runway</code> — พยากรณ์เงินคงเหลือและบิลรอตัด 30 วันข้างหน้า\n` +
+        `• <code>/todo จ่ายค่าไฟ PEA พรุ่งนี้ 14:00 2450 บาท</code>\n` +
+        `• <code>/tasks</code> · <code>/habit</code> · <code>/summary</code>\n\n` +
+        `<b>📸 ส่งรูปสลิปโอนเงิน/ใบเสร็จได้เลย</b> — อ่านยอดและกันสลิปซ้ำอัตโนมัติ`,
       replyMarkup ? { reply_markup: replyMarkup } : {},
     );
     return;
   }
 
   if (text.startsWith('/summary')) {
-    await sendTelegramMessage(msg.chat.id, buildUserSummaryText(user.id));
+    await sendTelegramMessage(msg.chat.id, buildUserSummaryText(user.id), replyMarkup ? { reply_markup: replyMarkup } : {});
+    return;
+  }
+
+  if (text.startsWith('/runway')) {
+    const boot = getUserBootstrap(user.id);
+    const rw = compute30DayRunway({
+      wallets: boot.wallets,
+      transactions: boot.transactions,
+      recurring: boot.recurring,
+      lifeTasks: boot.lifeTasks,
+      categories: boot.categories,
+      usdtRate: boot.usdtRate,
+      fxRates: boot.settings?.fxRates || {},
+    });
+    const warnLines =
+      rw.shortfallWallets.length > 0
+        ? `\n⚠️ <b>บัญชีต้องเติมเงินก่อนตัดรอบ:</b>\n` +
+          rw.shortfallWallets.map((w) => `• ${w.name}: ขาดอีก <b>${fmtMoney(w.shortfallTHB)}</b>`).join('\n')
+        : `\n✅ <b>ทุกกระเป๋าเพียงพอสำหรับบิล 30 วันข้างหน้า</b>`;
+    await sendTelegramMessage(
+      msg.chat.id,
+      `<b>🧭 พยากรณ์กระแสเงินสด 30 วันข้างหน้า</b>\n` +
+        `ยอดจริงวันนี้: <b>${fmtMoney(rw.currentNetWorthTHB)}</b>\n` +
+        `รายรับประจำรอเข้า: <b>+${fmtMoney(rw.scheduledIn30d)}</b>\n` +
+        `บิล/ประจำรอตัด: <b>-${fmtMoney(rw.scheduledOut30d)}</b>\n` +
+        `คาดการณ์สุทธิอีก 30 วัน: <b>${rw.projectedNetWorth30d < 0 ? '-' : ''}${fmtMoney(rw.projectedNetWorth30d)}</b>` +
+        (rw.runwayDays != null ? `\nRunway: <b>${rw.runwayDays} วัน</b>` : '') +
+        warnLines,
+      replyMarkup ? { reply_markup: replyMarkup } : {},
+    );
     return;
   }
 
@@ -801,7 +845,73 @@ export async function handleTelegramUpdate(update) {
     }
   }
 
-  // 4. Non-slip photo (e.g. food/item photo without receipt text) — guide user to add quick caption
+  // 4. Natural 1-Line Quick Command (e.g. "กาแฟ 65 kbank", "+50000 เงินเดือน scb", "ซื้อเหรียญ 100 usdt")
+  if (text && !text.startsWith('/')) {
+    const boot = getUserBootstrap(user.id);
+    const quick = parseQuickCommandLine(text, { wallets: boot.wallets, categories: boot.categories });
+    if (quick) {
+      const fxRates = { USDT: Number(boot.usdtRate || 34.5), ...(boot.settings?.fxRates || {}) };
+      const fx = quick.currency === 'THB' ? 1 : Number(fxRates[quick.currency] || 34.5);
+      const amt = roundAmount(quick.amount, quick.currency === 'USDT' ? 'USDT' : 'THB');
+      const amtThb = quick.currency === 'THB' ? amt : roundAmount(amt * fx, 'THB');
+      const walletId = quick.walletId || boot.wallets.find((w) => !w.deletedAt)?.id || 'w-cash-default';
+      const walObj = boot.wallets.find((w) => w.id === walletId);
+      const catObj = boot.categories.find((c) => c.id === quick.categoryId);
+      const txId = crypto.randomUUID();
+      const now = new Date().toISOString();
+
+      db.prepare(
+        `INSERT INTO transactions (
+           user_id, id, type, amount, currency, fx_rate, amount_thb,
+           category_id, wallet_id, channel, merchant_code, tx_date, reference, note, slip_id, slip_hash, tags_json, created_at, updated_at
+         ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, '', ?, ?, ?, '["สั่งด่วน"]', ?, ?)`,
+      ).run(
+        user.id,
+        txId,
+        quick.type,
+        amt,
+        quick.currency,
+        fx,
+        amtThb,
+        quick.categoryId,
+        walletId,
+        walObj?.group === 'crypto' ? 'USDT' : walObj?.group === 'ewallet' ? 'EWALLET' : walObj?.group === 'bank' ? 'BANK' : 'CASH',
+        quick.merchantCode || null,
+        now,
+        quick.note,
+        slipId,
+        slipHash,
+        now,
+        now,
+      );
+
+      recordTxHistory(user.id, txId, 'create', 'บันทึกสั่งด่วน 1 บรรทัดผ่าน Telegram Bot', {
+        type: quick.type,
+        amount: amt,
+        currency: quick.currency,
+        walletId,
+        note: quick.note,
+      });
+
+      const undoRows = [[{ text: '↩️ ยกเลิกรายการนี้ (Undo)', callback_data: `tx_undo:${txId}` }]];
+      if (appUrl) undoRows.push([{ text: '💰 เปิด CE Money & Life OS', web_app: { url: appUrl } }]);
+
+      await sendTelegramMessage(
+        msg.chat.id,
+        `⚡ <b>บันทึกด่วนสำเร็จ!</b>\n` +
+          `ประเภท: <b>${quick.type === 'income' ? 'รายรับ (+)' : 'รายจ่าย (-)'}</b>\n` +
+          `จำนวนเงิน: <b>${quick.currency === 'THB' ? fmtMoney(amt) : `${amt} ${quick.currency}`}</b>\n` +
+          `หมวดหมู่: ${catObj?.name || 'อัตโนมัติ'} · บัญชี: <b>${walObj?.name || quick.walletName}</b>\n` +
+          (quick.merchantCode ? `แบรนด์: <b>${merchantNameByCode(quick.merchantCode)}</b>\n` : '') +
+          `รายการ: ${quick.note}` +
+          (slipId ? '\n📸 <i>แนบรูปภาพจริงเข้ากับรายการแล้ว</i>' : ''),
+        { reply_markup: { inline_keyboard: undoRows } },
+      );
+      return;
+    }
+  }
+
+  // 5. Non-slip photo (e.g. food/item photo without receipt text) — guide user to add quick caption
   if (hasPhoto) {
     discardSavedSlip();
     await sendTelegramMessage(

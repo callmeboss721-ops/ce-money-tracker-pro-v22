@@ -21,6 +21,7 @@ import {
   useUi,
 } from '../components/ui';
 import { ProfileAvatar, resolveUserProfile, getThaiTimeGreeting } from '../components/ProfileStudio';
+import { QuickCommandBar } from '../components/ExecutiveSuites';
 import { TxRow } from './Transactions';
 import { computeHabitStreak } from './LifeOS';
 
@@ -39,6 +40,8 @@ export default function Overview({
   openBatchSlips,
   openAppMenu,
   openProfileStudio,
+  openRunway,
+  openExecutiveBrief,
 }) {
   const {
     serverUser,
@@ -214,7 +217,7 @@ export default function Overview({
           {hide ? HIDDEN : fmtTHB(totalWalletTHB)}
         </div>
 
-        {/* Executive Financial Pulse: Daily Safe-to-Spend & Monthly Net Savings Rate */}
+        {/* Executive Financial Pulse: Daily Safe-to-Spend, 30d Runway & 1-Page Brief */}
         <div className="pulse-strip">
           <button type="button" className="pulse-pill" onClick={openProfileStudio} title="แตะเพื่อตั้งเพดานรายจ่ายต่อเดือน">
             <PngIcon name="sparkles" size={14} />
@@ -223,12 +226,24 @@ export default function Overview({
                 ใช้ได้วันนี้ <strong className="num">{hide ? '••••' : fmtTHB(pulse.safePerDay)}</strong>
               </span>
             ) : (
-              <span>ตั้งงบใช้ต่อเดือน (Safe-to-Spend)</span>
+              <span>ตั้งงบรายวัน</span>
             )}
           </button>
+          {openRunway && (
+            <button id="btn-open-runway" type="button" className="pulse-pill" onClick={openRunway}>
+              <Menu26Icon name="menu-runway" size={16} />
+              <span>พยากรณ์ 30 วัน</span>
+            </button>
+          )}
+          {openExecutiveBrief && (
+            <button id="btn-open-brief" type="button" className="pulse-pill" onClick={openExecutiveBrief}>
+              <Menu26Icon name="menu-brief" size={16} />
+              <span>สรุป 1 หน้า</span>
+            </button>
+          )}
           {pulse.savingsRate != null && (
             <span className={`pulse-pill static ${pulse.savingsRate >= 20 ? 'good' : pulse.savingsRate < 0 ? 'warn' : ''}`}>
-              อัตราออมเดือนนี้ <strong className="num">{pulse.savingsRate}%</strong>
+              ออม <strong className="num">{pulse.savingsRate}%</strong>
             </span>
           )}
         </div>
@@ -316,6 +331,9 @@ export default function Overview({
           </button>
         )}
       </div>
+
+      {/* 1-Line Natural Quick Command Bar (พิมพ์สั่งลงบัญชีด่วน 1 บรรทัด) */}
+      <QuickCommandBar />
 
       {/* Horizontal Modern Account Deck (Zero Outer Card Wrapper — No Nested Boxes!) */}
       <section className="inset-section">

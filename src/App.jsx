@@ -8,6 +8,7 @@ import { Sheet, PngBadge, PngIcon, Menu26Icon } from './components/ui';
 import { TxForm, TxDetail, WalletForm } from './components/forms';
 import BatchSlipSheet from './components/BatchSlipSheet';
 import { ProfileStudioSheet, SoundStudioSheet } from './components/ProfileStudio';
+import { RunwayRadarSheet, ExecutiveBriefSheet } from './components/ExecutiveSuites';
 import Overview from './screens/Overview';
 import Transactions, { TxRow } from './screens/Transactions';
 import LifeOS from './screens/LifeOS';
@@ -45,6 +46,8 @@ export default function App() {
   const [appMenu, setAppMenu] = useState(false);
   const [profileStudio, setProfileStudio] = useState(false);
   const [soundStudio, setSoundStudio] = useState(false);
+  const [runwayOpen, setRunwayOpen] = useState(false);
+  const [briefOpen, setBriefOpen] = useState(false);
 
   // Subtle global tactile sound feedback for navigation tabs, launchpad tiles, bento cards, and segmented controls
   useEffect(() => {
@@ -103,6 +106,8 @@ export default function App() {
     openAppMenu: () => { sfx.sheetOpen(); setAppMenu(true); },
     openProfileStudio: () => { sfx.sheetOpen(); setProfileStudio(true); },
     openSoundStudio: () => { sfx.sheetOpen(); setSoundStudio(true); },
+    openRunway: () => { sfx.sheetOpen(); setRunwayOpen(true); },
+    openExecutiveBrief: () => { sfx.sheetOpen(); setBriefOpen(true); },
   };
 
   return (
@@ -158,10 +163,14 @@ export default function App() {
           openBatchSlips={() => { setAppMenu(false); setBatchSlips(true); }}
           openProfileStudio={() => { setAppMenu(false); setProfileStudio(true); }}
           openSoundStudio={() => { setAppMenu(false); setSoundStudio(true); }}
+          openRunway={() => { setAppMenu(false); setRunwayOpen(true); }}
+          openExecutiveBrief={() => { setAppMenu(false); setBriefOpen(true); }}
         />
       )}
       {profileStudio && <ProfileStudioSheet onClose={() => setProfileStudio(false)} />}
       {soundStudio && <SoundStudioSheet onClose={() => setSoundStudio(false)} />}
+      {runwayOpen && <RunwayRadarSheet onClose={() => setRunwayOpen(false)} go={go} />}
+      {briefOpen && <ExecutiveBriefSheet onClose={() => setBriefOpen(false)} />}
       {search && <SearchSheet onClose={() => setSearch(false)} openTx={openTx} />}
       {notif && <NotificationsSheet onClose={() => setNotif(false)} />}
       {batchSlips && <BatchSlipSheet onClose={() => setBatchSlips(false)} />}
@@ -263,7 +272,7 @@ function NotificationsSheet({ onClose }) {
 }
 
 /** 2026 Signature Bento Command Menu Launcher */
-function CommandMenuSheet({ onClose, go, openQuickAdd, openBatchSlips, openProfileStudio, openSoundStudio }) {
+function CommandMenuSheet({ onClose, go, openQuickAdd, openBatchSlips, openProfileStudio, openSoundStudio, openRunway, openExecutiveBrief }) {
   const { activeWallets, activeBudgets, activeLifeTasks, settings, updateSettings } = useStore();
   const pendingTasks = activeLifeTasks.filter((t) => t.status !== 'done').length;
   const isDark = settings.theme === 'slate';
@@ -294,6 +303,28 @@ function CommandMenuSheet({ onClose, go, openQuickAdd, openBatchSlips, openProfi
 
         {/* 2. 2x2 Featured Bento Feature Cards */}
         <div className="bento-menu-grid">
+          <button type="button" className="bento-menu-card" onClick={openRunway}>
+            <div className="bento-menu-top">
+              <Menu26Icon name="menu-runway" size={42} />
+              <span className="menu-hint-pill">30 วัน</span>
+            </div>
+            <div>
+              <div className="bento-menu-title">พยากรณ์เงินคงเหลือ</div>
+              <div className="bento-menu-sub">เตือนบิลตัดรอบล่วงหน้า</div>
+            </div>
+          </button>
+
+          <button type="button" className="bento-menu-card" onClick={openExecutiveBrief}>
+            <div className="bento-menu-top">
+              <Menu26Icon name="menu-brief" size={42} />
+              <span className="menu-hint-pill">PNG / PDF</span>
+            </div>
+            <div>
+              <div className="bento-menu-title">การ์ดสรุปผู้บริหาร</div>
+              <div className="bento-menu-sub">สรุปงบดุล & ชีวิต 1 หน้า</div>
+            </div>
+          </button>
+
           <button type="button" className="bento-menu-card" onClick={() => go('wallets')}>
             <div className="bento-menu-top">
               <Menu26Icon name="menu-wallets" size={42} />
@@ -315,28 +346,6 @@ function CommandMenuSheet({ onClose, go, openQuickAdd, openBatchSlips, openProfi
               <div className="bento-menu-sub">โฟกัส · ปฏิทิน · Notion</div>
             </div>
           </button>
-
-          <button type="button" className="bento-menu-card" onClick={() => go('budgets')}>
-            <div className="bento-menu-top">
-              <Menu26Icon name="menu-budgets" size={42} />
-              <span className="menu-hint-pill">{activeBudgets.length} หมวด</span>
-            </div>
-            <div>
-              <div className="bento-menu-title">งบประมาณเดือนนี้</div>
-              <div className="bento-menu-sub">เตือนอัตโนมัติ 70% / 100%</div>
-            </div>
-          </button>
-
-          <button type="button" className="bento-menu-card" onClick={() => go('reports')}>
-            <div className="bento-menu-top">
-              <Menu26Icon name="menu-reports" size={42} />
-              <span className="menu-hint-pill">CSV / JSON</span>
-            </div>
-            <div>
-              <div className="bento-menu-title">รายงานขั้นสูง</div>
-              <div className="bento-menu-sub">กรองและส่งออกบัญชี</div>
-            </div>
-          </button>
         </div>
 
         {/* 3. Clean Grouped System Shortcuts */}
@@ -350,6 +359,16 @@ function CommandMenuSheet({ onClose, go, openQuickAdd, openBatchSlips, openProfi
             <Menu26Icon name={soundOn ? 'menu-sound' : 'menu-sound-off'} size={36} />
             <span className="grow" style={{ fontWeight: 500 }}>เอฟเฟคเสียง & การสั่นสัมผัส</span>
             <span className="menu-hint-pill">{soundOn ? 'เปิดเสียง' : 'ปิดเสียง'}</span>
+          </button>
+          <button type="button" className="inset-row" onClick={() => go('budgets')}>
+            <Menu26Icon name="menu-budgets" size={36} />
+            <span className="grow" style={{ fontWeight: 500 }}>งบประมาณรายเดือน</span>
+            <span className="menu-hint-pill">{activeBudgets.length} งบ</span>
+          </button>
+          <button type="button" className="inset-row" onClick={() => go('reports')}>
+            <Menu26Icon name="menu-reports" size={36} />
+            <span className="grow" style={{ fontWeight: 500 }}>รายงานขั้นสูง (CSV / JSON)</span>
+            <PngIcon name="chevron-right" size={16} />
           </button>
           <button type="button" className="inset-row" onClick={() => go('recurring')}>
             <Menu26Icon name="menu-recurring" size={36} />

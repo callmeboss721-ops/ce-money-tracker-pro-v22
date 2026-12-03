@@ -1864,9 +1864,58 @@ button.chip.on {
   color: var(--accent);
 }
 
+/* 1-Line Natural Quick Command Bar & Executive Print Styles */
+.quick-cmd-wrap {
+  padding: 0;
+}
+.quick-cmd-input-row {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 6px 8px 6px 14px;
+  border-radius: 16px;
+  background: var(--bg-card);
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow-card);
+}
+.quick-cmd-input-row input {
+  border: none !important;
+  background: transparent !important;
+  min-height: 36px;
+  padding: 0 4px;
+  font-size: 13.5px;
+  box-shadow: none !important;
+}
+.quick-cmd-preview {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 2px 6px;
+}
+
+@media print {
+  .nav,
+  header,
+  #btn-download-brief-png,
+  #btn-print-brief-pdf {
+    display: none !important;
+  }
+  .sheet-backdrop {
+    position: static !important;
+    background: transparent !important;
+    padding: 0 !important;
+  }
+  .sheet {
+    max-height: none !important;
+    box-shadow: none !important;
+    border: none !important;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   * {
     animation: none !important;
     transition: none !important;
   }
 }
+
