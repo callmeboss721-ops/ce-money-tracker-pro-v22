@@ -162,6 +162,63 @@ db.exec(`
     updated_at TEXT NOT NULL,
     PRIMARY KEY (user_id, key)
   );
+
+  CREATE TABLE IF NOT EXISTS life_tasks (
+    user_id TEXT NOT NULL,
+    id TEXT NOT NULL,
+    title TEXT NOT NULL,
+    notes TEXT NOT NULL DEFAULT '',
+    area TEXT NOT NULL DEFAULT 'personal',
+    priority TEXT NOT NULL DEFAULT 'normal',
+    status TEXT NOT NULL DEFAULT 'todo',
+    due_date TEXT,
+    due_time TEXT,
+    recurrence TEXT NOT NULL DEFAULT 'none',
+    subtasks_json TEXT NOT NULL DEFAULT '[]',
+    linked_tx_json TEXT,
+    linked_tx_id TEXT,
+    notion_page_id TEXT,
+    reminded_at TEXT,
+    completed_at TEXT,
+    deleted_at TEXT,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL,
+    PRIMARY KEY (user_id, id)
+  );
+
+  CREATE INDEX IF NOT EXISTS idx_life_tasks_user ON life_tasks (user_id, status, due_date);
+
+  CREATE TABLE IF NOT EXISTS life_habits (
+    user_id TEXT NOT NULL,
+    id TEXT NOT NULL,
+    title TEXT NOT NULL,
+    icon TEXT NOT NULL DEFAULT 'sparkles',
+    color TEXT NOT NULL DEFAULT '#E4C98B',
+    frequency TEXT NOT NULL DEFAULT 'daily',
+    completed_dates_json TEXT NOT NULL DEFAULT '[]',
+    sort_order INTEGER NOT NULL DEFAULT 0,
+    deleted_at TEXT,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL,
+    PRIMARY KEY (user_id, id)
+  );
+
+  CREATE TABLE IF NOT EXISTS life_goals (
+    user_id TEXT NOT NULL,
+    id TEXT NOT NULL,
+    title TEXT NOT NULL,
+    area TEXT NOT NULL DEFAULT 'personal',
+    target_value REAL NOT NULL DEFAULT 100,
+    current_value REAL NOT NULL DEFAULT 0,
+    unit TEXT NOT NULL DEFAULT '%',
+    deadline TEXT,
+    color TEXT NOT NULL DEFAULT '#E4C98B',
+    milestones_json TEXT NOT NULL DEFAULT '[]',
+    deleted_at TEXT,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL,
+    PRIMARY KEY (user_id, id)
+  );
 `);
 
 // Additive-only column migrations (never drops or alters existing user data)
@@ -175,6 +232,7 @@ function addColumnIfMissing(table, col, colDef) {
 addColumnIfMissing('users', 'pin_hash', 'TEXT');
 addColumnIfMissing('users', 'usdt_rate', 'REAL NOT NULL DEFAULT 34.5');
 addColumnIfMissing('users', 'bot_prefs_json', "TEXT NOT NULL DEFAULT '{}'");
+addColumnIfMissing('users', 'life_sync_json', "TEXT NOT NULL DEFAULT '{}'");
 
 addColumnIfMissing('transactions', 'fx_rate', 'REAL NOT NULL DEFAULT 1');
 addColumnIfMissing('transactions', 'amount_thb', 'REAL');
@@ -540,6 +598,85 @@ export function getUserBootstrap(userId) {
       updatedAt: r.updated_at,
     }));
 
+  const lifeTasks = db
+    .prepare("SELECT * FROM life_tasks WHERE user_id = ? ORDER BY status ASC, COALESCE(due_date, '9999-12-31') ASC, created_at DESC")
+    .all(userId)
+    .map((r) => ({
+      id: r.id,
+      title: r.title,
+      notes: r.notes || '',
+      area: r.area || 'personal',
+      priority: r.priority || 'normal',
+      status: r.status || 'todo',
+      dueDate: r.due_date || null,
+      dueTime: r.due_time || null,
+      recurrence: r.recurrence || 'none',
+      subtasks: JSON.parse(r.subtasks_json || '[]'),
+      linkedTx: r.linked_tx_json ? JSON.parse(r.linked_tx_json) : null,
+      linkedTxId: r.linked_tx_id || null,
+      notionPageId: r.notion_page_id || null,
+      completedAt: r.completed_at || null,
+      deletedAt: r.deleted_at || null,
+      createdAt: r.created_at,
+      updatedAt: r.updated_at,
+    }));
+
+  const lifeHabits = db
+    .prepare('SELECT * FROM life_habits WHERE user_id = ? ORDER BY sort_order ASC, created_at ASC')
+    .all(userId)
+    .map((r) => ({
+      id: r.id,
+      title: r.title,
+      icon: r.icon || 'sparkles',
+      color: r.color || '#E4C98B',
+      frequency: r.frequency || 'daily',
+      completedDates: JSON.parse(r.completed_dates_json || '[]'),
+      order: r.sort_order,
+      deletedAt: r.deleted_at || null,
+      createdAt: r.created_at,
+      updatedAt: r.updated_at,
+    }));
+
+  const lifeGoals = db
+    .prepare("SELECT * FROM life_goals WHERE user_id = ? ORDER BY COALESCE(deadline, '9999-12-31') ASC, created_at DESC")
+    .all(userId)
+    .map((r) => ({
+      id: r.id,
+      title: r.title,
+      area: r.area || 'personal',
+      targetValue: Number(r.target_value ?? 100),
+      currentValue: Number(r.current_value ?? 0),
+      unit: r.unit || '%',
+      deadline: r.deadline || null,
+      color: r.color || '#E4C98B',
+      milestones: JSON.parse(r.milestones_json || '[]'),
+      deletedAt: r.deleted_at || null,
+      createdAt: r.created_at,
+      updatedAt: r.updated_at,
+    }));
+
+  let rawLifeSync = {};
+  try {
+    rawLifeSync = JSON.parse(userRow?.life_sync_json || '{}');
+  } catch {
+    rawLifeSync = {};
+  }
+  if (!rawLifeSync.calendarToken && userRow) {
+    rawLifeSync.calendarToken = crypto.randomBytes(20).toString('hex');
+    db.prepare('UPDATE users SET life_sync_json = ? WHERE id = ?').run(JSON.stringify(rawLifeSync), userId);
+  }
+  const lifeSync = {
+    calendarPath: rawLifeSync.calendarToken
+      ? `/api/life/calendar.ics?uid=${encodeURIComponent(userId)}&token=${encodeURIComponent(rawLifeSync.calendarToken)}`
+      : null,
+    hasNotionToken: Boolean(rawLifeSync.notionToken || process.env.NOTION_API_KEY),
+    notionDatabaseId: rawLifeSync.notionDatabaseId || '',
+    notionDatabaseTitle: rawLifeSync.notionDatabaseTitle || '',
+    notionDatabaseUrl: rawLifeSync.notionDatabaseUrl || '',
+    notionLastSyncAt: rawLifeSync.notionLastSyncAt || null,
+    autoSyncNotion: rawLifeSync.autoSyncNotion !== false,
+  };
+
   let settings = { hideBalance: false, yearFormat: 'BE', theme: 'titanium' };
   try {
     settings = { ...settings, ...JSON.parse(userRow?.settings_json || '{}') };
@@ -563,6 +700,10 @@ export function getUserBootstrap(userId) {
     notifications,
     history,
     counterpartyRules,
+    lifeTasks,
+    lifeHabits,
+    lifeGoals,
+    lifeSync,
     settings,
     usdtRate,
     hasPin: Boolean(userRow?.pin_hash),

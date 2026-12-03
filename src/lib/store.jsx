@@ -24,6 +24,18 @@ export function StoreProvider({ children }) {
   const [notifications, setNotifications] = useState([]);
   const [history, setHistory] = useState([]);
   const [counterpartyRules, setCounterpartyRules] = useState([]);
+  const [lifeTasks, setLifeTasks] = useState([]);
+  const [lifeHabits, setLifeHabits] = useState([]);
+  const [lifeGoals, setLifeGoals] = useState([]);
+  const [lifeSync, setLifeSync] = useState({
+    calendarPath: null,
+    hasNotionToken: false,
+    notionDatabaseId: '',
+    notionDatabaseTitle: '',
+    notionDatabaseUrl: '',
+    notionLastSyncAt: null,
+    autoSyncNotion: true,
+  });
   const [settings, setSettings] = useState(DEFAULT_SETTINGS);
   const [usdtRate, setUsdtRate] = useState(34.5);
   const [hasPin, setHasPin] = useState(false);
@@ -51,6 +63,10 @@ export function StoreProvider({ children }) {
     setNotifications((data.notifications || []).sort((a, b) => (b.createdAt || '').localeCompare(a.createdAt || '')));
     setHistory(data.history || []);
     setCounterpartyRules(data.counterpartyRules || []);
+    setLifeTasks(data.lifeTasks || []);
+    setLifeHabits(data.lifeHabits || []);
+    setLifeGoals(data.lifeGoals || []);
+    if (data.lifeSync) setLifeSync((prev) => ({ ...prev, ...data.lifeSync }));
     if (data.settings) setSettings({ ...DEFAULT_SETTINGS, ...data.settings });
     if (data.usdtRate) setUsdtRate(Number(data.usdtRate));
     if (typeof data.hasPin === 'boolean') {
@@ -61,7 +77,14 @@ export function StoreProvider({ children }) {
     if (typeof data.botConfigured === 'boolean') setBotConfigured(data.botConfigured);
 
     // Save non-destructive client mirror so serverless /tmp cold-starts never lose user data
-    if (!isStandaloneRef.current && data.user?.id && ((data.transactions || []).length > 0 || (data.budgets || []).length > 0 || (data.counterpartyRules || []).length > 0)) {
+    const hasAnyUserData =
+      (data.transactions || []).length > 0 ||
+      (data.budgets || []).length > 0 ||
+      (data.counterpartyRules || []).length > 0 ||
+      (data.lifeTasks || []).length > 0 ||
+      (data.lifeHabits || []).length > 0 ||
+      (data.lifeGoals || []).length > 0;
+    if (!isStandaloneRef.current && data.user?.id && hasAnyUserData) {
       try {
         window.localStorage.setItem(
           `ce_srv_mirror_${data.user.id}`,
@@ -72,6 +95,9 @@ export function StoreProvider({ children }) {
             budgets: data.budgets || [],
             recurring: data.recurring || [],
             counterpartyRules: data.counterpartyRules || [],
+            lifeTasks: data.lifeTasks || [],
+            lifeHabits: data.lifeHabits || [],
+            lifeGoals: data.lifeGoals || [],
           }),
         );
       } catch {
@@ -110,12 +136,18 @@ export function StoreProvider({ children }) {
       return localData;
     }
     let data = await apiJson('/api/bootstrap');
-    if (data?.user?.id && (data.transactions || []).length === 0) {
+    if (data?.user?.id && (data.transactions || []).length === 0 && (data.lifeTasks || []).length === 0) {
       try {
         const rawMirror = window.localStorage.getItem(`ce_srv_mirror_${data.user.id}`);
         if (rawMirror) {
           const mirror = JSON.parse(rawMirror);
-          if ((mirror.transactions || []).length > 0 || (mirror.budgets || []).length > 0) {
+          if (
+            (mirror.transactions || []).length > 0 ||
+            (mirror.budgets || []).length > 0 ||
+            (mirror.lifeTasks || []).length > 0 ||
+            (mirror.lifeHabits || []).length > 0 ||
+            (mirror.lifeGoals || []).length > 0
+          ) {
             const rehydrated = await apiJson('/api/sync', { method: 'POST', body: mirror });
             data = { ...data, ...rehydrated };
           }
@@ -133,7 +165,12 @@ export function StoreProvider({ children }) {
       try {
         // Also merge any localEngine records additively so serverless cold starts never lose client records
         const localSnap = localEngine.bootstrap();
-        const hasLocalSnapTx = (localSnap.transactions || []).length > 0 || (localSnap.budgets || []).length > 0;
+        const hasLocalSnapTx =
+          (localSnap.transactions || []).length > 0 ||
+          (localSnap.budgets || []).length > 0 ||
+          (localSnap.lifeTasks || []).length > 0 ||
+          (localSnap.lifeHabits || []).length > 0 ||
+          (localSnap.lifeGoals || []).length > 0;
         if (hasLocalSnapTx) {
           const syncedSnap = await apiJson('/api/sync', {
             method: 'POST',
@@ -144,6 +181,9 @@ export function StoreProvider({ children }) {
               budgets: localSnap.budgets || [],
               recurring: localSnap.recurring || [],
               counterpartyRules: localSnap.counterpartyRules || [],
+              lifeTasks: localSnap.lifeTasks || [],
+              lifeHabits: localSnap.lifeHabits || [],
+              lifeGoals: localSnap.lifeGoals || [],
             },
           });
           applyBootstrap(syncedSnap);
@@ -644,6 +684,179 @@ export function StoreProvider({ children }) {
     [settings, reload],
   );
 
+  // ---------- Life OS & Real Non-Bank Platform Syncs ----------
+  const saveLifeTask = useCallback(
+    async (draft) => {
+      if (isStandaloneRef.current) {
+        const id = localEngine.saveLifeTask(draft);
+        await reload();
+        return id;
+      }
+      const id = draft.id || uid();
+      const payload = { ...draft, id };
+      if (draft.id) await apiJson(`/api/life/tasks/${encodeURIComponent(draft.id)}`, { method: 'PUT', body: payload });
+      else await apiJson('/api/life/tasks', { method: 'POST', body: payload });
+      await reload();
+      return id;
+    },
+    [reload],
+  );
+
+  const deleteLifeTask = useCallback(
+    async (id) => {
+      if (isStandaloneRef.current) {
+        localEngine.deleteLifeTask(id);
+        await reload();
+        return;
+      }
+      await apiJson(`/api/life/tasks/${encodeURIComponent(id)}`, { method: 'DELETE' });
+      await reload();
+    },
+    [reload],
+  );
+
+  const completeTaskWithTx = useCallback(
+    async (taskId, txOverride = {}) => {
+      if (isStandaloneRef.current) {
+        const res = await localEngine.completeTaskWithTx(taskId, txOverride);
+        await reload();
+        return res;
+      }
+      const res = await apiJson(`/api/life/tasks/${encodeURIComponent(taskId)}/complete-with-tx`, {
+        method: 'POST',
+        body: { tx: txOverride },
+      });
+      await reload();
+      return res;
+    },
+    [reload],
+  );
+
+  const saveLifeHabit = useCallback(
+    async (draft) => {
+      if (isStandaloneRef.current) {
+        const id = localEngine.saveLifeHabit(draft);
+        await reload();
+        return id;
+      }
+      const id = draft.id || uid();
+      const payload = { ...draft, id };
+      if (draft.id) await apiJson(`/api/life/habits/${encodeURIComponent(draft.id)}`, { method: 'PUT', body: payload });
+      else await apiJson('/api/life/habits', { method: 'POST', body: payload });
+      await reload();
+      return id;
+    },
+    [reload],
+  );
+
+  const toggleLifeHabit = useCallback(
+    async (id, dateYmd) => {
+      if (isStandaloneRef.current) {
+        localEngine.toggleLifeHabit(id, dateYmd);
+        await reload();
+        return;
+      }
+      await apiJson(`/api/life/habits/${encodeURIComponent(id)}/toggle`, {
+        method: 'POST',
+        body: { date: dateYmd },
+      });
+      await reload();
+    },
+    [reload],
+  );
+
+  const deleteLifeHabit = useCallback(
+    async (id) => {
+      if (isStandaloneRef.current) {
+        localEngine.deleteLifeHabit(id);
+        await reload();
+        return;
+      }
+      await apiJson(`/api/life/habits/${encodeURIComponent(id)}`, { method: 'DELETE' });
+      await reload();
+    },
+    [reload],
+  );
+
+  const saveLifeGoal = useCallback(
+    async (draft) => {
+      if (isStandaloneRef.current) {
+        const id = localEngine.saveLifeGoal(draft);
+        await reload();
+        return id;
+      }
+      const id = draft.id || uid();
+      const payload = { ...draft, id };
+      if (draft.id) await apiJson(`/api/life/goals/${encodeURIComponent(draft.id)}`, { method: 'PUT', body: payload });
+      else await apiJson('/api/life/goals', { method: 'POST', body: payload });
+      await reload();
+      return id;
+    },
+    [reload],
+  );
+
+  const deleteLifeGoal = useCallback(
+    async (id) => {
+      if (isStandaloneRef.current) {
+        localEngine.deleteLifeGoal(id);
+        await reload();
+        return;
+      }
+      await apiJson(`/api/life/goals/${encodeURIComponent(id)}`, { method: 'DELETE' });
+      await reload();
+    },
+    [reload],
+  );
+
+  const updateLifeSyncConfig = useCallback(async (patch) => {
+    if (isStandaloneRef.current) {
+      throw new Error('ฟีเจอร์ซิงก์ Cloud ต้องใช้งานผ่านเว็บแอปออนไลน์หรือ Telegram Mini App');
+    }
+    const res = await apiJson('/api/life/sync-config', { method: 'PUT', body: patch });
+    if (res.lifeSync) setLifeSync((prev) => ({ ...prev, ...res.lifeSync }));
+    return res.lifeSync;
+  }, []);
+
+  const createNotionDb = useCallback(
+    async ({ notionToken, parentPage }) => {
+      if (isStandaloneRef.current) {
+        throw new Error('กรุณาเปิดแอปผ่านเว็บออนไลน์ (Vercel) หรือ Telegram Mini App เพื่อเชื่อมต่อ Notion API');
+      }
+      const res = await apiJson('/api/life/notion/create-db', {
+        method: 'POST',
+        body: { notionToken, parentPage },
+      });
+      applyBootstrap(res);
+      return res;
+    },
+    [applyBootstrap],
+  );
+
+  const syncNotionNow = useCallback(
+    async (creds = {}) => {
+      if (isStandaloneRef.current) {
+        throw new Error('กรุณาเปิดแอปผ่านเว็บออนไลน์ (Vercel) หรือ Telegram Mini App เพื่อซิงก์กับ Notion API');
+      }
+      const res = await apiJson('/api/life/notion/sync', { method: 'POST', body: creds });
+      applyBootstrap(res);
+      return res;
+    },
+    [applyBootstrap],
+  );
+
+  const downloadCalendarIcs = useCallback(() => {
+    if (!isStandaloneRef.current && lifeSync?.calendarPath) {
+      const a = document.createElement('a');
+      a.href = lifeSync.calendarPath;
+      a.download = 'ce-life-tasks.ics';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      return;
+    }
+    localEngine.downloadLocalIcs();
+  }, [lifeSync]);
+
   // ---------- CSV & JSON backup ----------
   const exportCsv = useCallback(async (params = '') => {
     if (isStandaloneRef.current) {
@@ -668,6 +881,9 @@ export function StoreProvider({ children }) {
         recurring: boot.recurring,
         notifications: boot.notifications,
         counterpartyRules: boot.counterpartyRules || [],
+        lifeTasks: boot.lifeTasks || [],
+        lifeHabits: boot.lifeHabits || [],
+        lifeGoals: boot.lifeGoals || [],
       },
     };
     return new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
@@ -692,6 +908,9 @@ export function StoreProvider({ children }) {
           budgets: s.budgets || [],
           recurring: s.recurring || [],
           counterpartyRules: s.counterpartyRules || [],
+          lifeTasks: s.lifeTasks || [],
+          lifeHabits: s.lifeHabits || [],
+          lifeGoals: s.lifeGoals || [],
         },
       });
       applyBootstrap(res);
@@ -713,6 +932,10 @@ export function StoreProvider({ children }) {
       notifications,
       history,
       counterpartyRules,
+      lifeTasks,
+      lifeHabits,
+      lifeGoals,
+      lifeSync,
       settings,
       usdtRate,
       hasPin,
@@ -724,6 +947,9 @@ export function StoreProvider({ children }) {
       activeTx: transactions.filter((t) => !t.deletedAt),
       activeBudgets: budgets.filter((b) => !b.deletedAt),
       activeRecurring: recurring.filter((r) => !r.deletedAt),
+      activeLifeTasks: lifeTasks.filter((t) => !t.deletedAt),
+      activeLifeHabits: lifeHabits.filter((h) => !h.deletedAt),
+      activeLifeGoals: lifeGoals.filter((g) => !g.deletedAt),
       refreshRate,
       saveUsdtRate,
       saveTransaction,
@@ -742,6 +968,18 @@ export function StoreProvider({ children }) {
       saveRecurring,
       deleteRecurring,
       runRecurringNow,
+      saveLifeTask,
+      deleteLifeTask,
+      completeTaskWithTx,
+      saveLifeHabit,
+      toggleLifeHabit,
+      deleteLifeHabit,
+      saveLifeGoal,
+      deleteLifeGoal,
+      updateLifeSyncConfig,
+      createNotionDb,
+      syncNotionNow,
+      downloadCalendarIcs,
       restoreTrashItem,
       verifyPin,
       setPinCode,
@@ -771,6 +1009,10 @@ export function StoreProvider({ children }) {
       notifications,
       history,
       counterpartyRules,
+      lifeTasks,
+      lifeHabits,
+      lifeGoals,
+      lifeSync,
       settings,
       usdtRate,
       hasPin,
@@ -796,6 +1038,18 @@ export function StoreProvider({ children }) {
       saveRecurring,
       deleteRecurring,
       runRecurringNow,
+      saveLifeTask,
+      deleteLifeTask,
+      completeTaskWithTx,
+      saveLifeHabit,
+      toggleLifeHabit,
+      deleteLifeHabit,
+      saveLifeGoal,
+      deleteLifeGoal,
+      updateLifeSyncConfig,
+      createNotionDb,
+      syncNotionNow,
+      downloadCalendarIcs,
       restoreTrashItem,
       verifyPin,
       setPinCode,

@@ -11,7 +11,7 @@ const CLOUD_KEY = process.env.CLOUD_STATE_KEY || 'ce_money_tracker_pro_db_v1';
 const TABLES = [
   {
     name: 'users',
-    cols: ['id', 'telegram_id', 'first_name', 'last_name', 'username', 'photo_url', 'settings_json', 'pin_hash', 'usdt_rate', 'bot_prefs_json', 'created_at', 'updated_at'],
+    cols: ['id', 'telegram_id', 'first_name', 'last_name', 'username', 'photo_url', 'settings_json', 'pin_hash', 'usdt_rate', 'bot_prefs_json', 'life_sync_json', 'created_at', 'updated_at'],
     pk: ['id'],
   },
   {
@@ -67,6 +67,25 @@ const TABLES = [
     name: 'counterparty_rules',
     cols: ['user_id', 'key', 'display_name', 'category_id', 'merchant_code', 'tags_json', 'tx_type', 'updated_at'],
     pk: ['user_id', 'key'],
+  },
+  {
+    name: 'life_tasks',
+    cols: [
+      'user_id', 'id', 'title', 'notes', 'area', 'priority', 'status',
+      'due_date', 'due_time', 'recurrence', 'subtasks_json', 'linked_tx_json', 'linked_tx_id',
+      'notion_page_id', 'reminded_at', 'completed_at', 'deleted_at', 'created_at', 'updated_at',
+    ],
+    pk: ['user_id', 'id'],
+  },
+  {
+    name: 'life_habits',
+    cols: ['user_id', 'id', 'title', 'icon', 'color', 'frequency', 'completed_dates_json', 'sort_order', 'deleted_at', 'created_at', 'updated_at'],
+    pk: ['user_id', 'id'],
+  },
+  {
+    name: 'life_goals',
+    cols: ['user_id', 'id', 'title', 'area', 'target_value', 'current_value', 'unit', 'deadline', 'color', 'milestones_json', 'deleted_at', 'created_at', 'updated_at'],
+    pk: ['user_id', 'id'],
   },
 ];
 

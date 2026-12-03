@@ -91,6 +91,18 @@ function defaultState() {
     notifications: [],
     history: [],
     counterpartyRules: [],
+    lifeTasks: [],
+    lifeHabits: [],
+    lifeGoals: [],
+    lifeSync: {
+      calendarPath: null,
+      hasNotionToken: false,
+      notionDatabaseId: '',
+      notionDatabaseTitle: '',
+      notionDatabaseUrl: '',
+      notionLastSyncAt: null,
+      autoSyncNotion: true,
+    },
     slips: {}, // slipId -> dataUrl
   };
 }
@@ -112,6 +124,10 @@ function loadState() {
         user: getTelegramWebUser()?.id ? base.user : parsed.user || base.user,
         categories: mergedCats,
         counterpartyRules: Array.isArray(parsed.counterpartyRules) ? parsed.counterpartyRules : [],
+        lifeTasks: Array.isArray(parsed.lifeTasks) ? parsed.lifeTasks : [],
+        lifeHabits: Array.isArray(parsed.lifeHabits) ? parsed.lifeHabits : [],
+        lifeGoals: Array.isArray(parsed.lifeGoals) ? parsed.lifeGoals : [],
+        lifeSync: { ...base.lifeSync, ...(parsed.lifeSync || {}) },
         settings: { ...base.settings, ...(parsed.settings || {}) },
       };
       return memoryState;
@@ -231,6 +247,10 @@ export const localEngine = {
       notifications: [...st.notifications],
       history: [...st.history],
       counterpartyRules: [...(st.counterpartyRules || [])],
+      lifeTasks: [...(st.lifeTasks || [])],
+      lifeHabits: [...(st.lifeHabits || [])],
+      lifeGoals: [...(st.lifeGoals || [])],
+      lifeSync: { ...(st.lifeSync || {}) },
       settings: { ...st.settings },
       usdtRate: st.usdtRate,
       hasPin: Boolean(st.pinHash),
@@ -539,7 +559,16 @@ export const localEngine = {
 
   restoreTrashItem(kind, id) {
     const st = loadState();
-    const map = { transaction: st.transactions, wallet: st.wallets, category: st.categories, budget: st.budgets, recurring: st.recurring };
+    const map = {
+      transaction: st.transactions,
+      wallet: st.wallets,
+      category: st.categories,
+      budget: st.budgets,
+      recurring: st.recurring,
+      life_task: st.lifeTasks,
+      life_habit: st.lifeHabits,
+      life_goal: st.lifeGoals,
+    };
     const arr = map[kind] || [];
     const item = arr.find((x) => x.id === id);
     if (item) {
@@ -550,6 +579,269 @@ export const localEngine = {
       }
       saveState(st);
     }
+  },
+
+  /* ======================= Life OS Local Persistence ======================= */
+  saveLifeTask(draft) {
+    const st = loadState();
+    if (!Array.isArray(st.lifeTasks)) st.lifeTasks = [];
+    const now = new Date().toISOString();
+    const idx = draft.id ? st.lifeTasks.findIndex((x) => x.id === draft.id) : -1;
+    const prev = idx >= 0 ? st.lifeTasks[idx] : null;
+    const status = draft.status === 'done' ? 'done' : draft.status === 'todo' ? 'todo' : prev?.status || 'todo';
+    const rec = {
+      notes: '',
+      area: 'personal',
+      priority: 'normal',
+      status: 'todo',
+      dueDate: null,
+      dueTime: null,
+      recurrence: 'none',
+      subtasks: [],
+      linkedTx: null,
+      linkedTxId: null,
+      notionPageId: null,
+      completedAt: null,
+      deletedAt: null,
+      createdAt: now,
+      ...prev,
+      ...draft,
+      id: prev?.id || draft.id || makeUid(),
+      status,
+      completedAt: status === 'done' ? prev?.completedAt || now : null,
+      deletedAt: null,
+      updatedAt: now,
+    };
+    if (idx >= 0) st.lifeTasks[idx] = rec;
+    else st.lifeTasks.unshift(rec);
+
+    if (prev?.status !== 'done' && status === 'done' && rec.dueDate && ['daily', 'weekly', 'monthly'].includes(rec.recurrence)) {
+      const nextDue = advanceDateStr(rec.dueDate, rec.recurrence);
+      const exists = st.lifeTasks.some((x) => !x.deletedAt && x.title === rec.title && x.dueDate === nextDue);
+      if (!exists) {
+        st.lifeTasks.unshift({
+          ...rec,
+          id: makeUid(),
+          status: 'todo',
+          dueDate: nextDue,
+          subtasks: (rec.subtasks || []).map((s) => ({ ...s, done: false })),
+          linkedTxId: null,
+          notionPageId: null,
+          completedAt: null,
+          createdAt: now,
+          updatedAt: now,
+        });
+      }
+    }
+    saveState(st);
+    return rec.id;
+  },
+
+  deleteLifeTask(id) {
+    const st = loadState();
+    const t = (st.lifeTasks || []).find((x) => x.id === id);
+    if (t) {
+      t.deletedAt = new Date().toISOString();
+      t.updatedAt = t.deletedAt;
+      saveState(st);
+    }
+  },
+
+  async completeTaskWithTx(taskId, txOverride = {}) {
+    const st = loadState();
+    const t = (st.lifeTasks || []).find((x) => x.id === taskId && !x.deletedAt);
+    if (!t) throw new Error('ไม่พบรายการสิ่งที่ต้องทำ');
+    const merged = { ...(t.linkedTx || {}), ...txOverride };
+    const amount = Number(merged.amount || 0);
+    if (!(amount > 0)) throw new Error('กรุณาระบุจำนวนเงินก่อนลงบัญชี');
+
+    let txId = t.linkedTxId || null;
+    if (!txId) {
+      const cur = merged.currency === 'USDT' ? 'USDT' : 'THB';
+      const w =
+        st.wallets.find((x) => !x.deletedAt && x.id === merged.walletId) ||
+        st.wallets.find((x) => !x.deletedAt && x.currency === cur) ||
+        st.wallets.find((x) => !x.deletedAt);
+      const savedTx = await this.saveTransaction({
+        type: merged.type === 'income' ? 'income' : 'expense',
+        amount,
+        currency: cur,
+        fxRate: cur === 'THB' ? 1 : st.usdtRate || 34.5,
+        categoryId: merged.categoryId || (merged.type === 'income' ? 'inc-other' : 'exp-bills'),
+        walletId: w?.id || 'w-cash-default',
+        channel: w?.group === 'bank' ? 'BANK' : w?.group === 'ewallet' ? 'TRUEMONEY' : cur === 'USDT' ? 'USDT' : 'CASH',
+        merchantCode: merged.merchantCode || detectMerchantCode(t.title) || null,
+        date: new Date().toISOString(),
+        note: t.title,
+        tags: ['LifeOS'],
+      });
+      txId = savedTx.id;
+    }
+
+    const stAfter = loadState();
+    const tAfter = (stAfter.lifeTasks || []).find((x) => x.id === taskId);
+    if (tAfter) {
+      const wasDone = tAfter.status === 'done';
+      const now = new Date().toISOString();
+      tAfter.status = 'done';
+      tAfter.completedAt = tAfter.completedAt || now;
+      tAfter.linkedTxId = txId;
+      tAfter.updatedAt = now;
+      if (!wasDone && tAfter.dueDate && ['daily', 'weekly', 'monthly'].includes(tAfter.recurrence)) {
+        const nextDue = advanceDateStr(tAfter.dueDate, tAfter.recurrence);
+        if (!stAfter.lifeTasks.some((x) => !x.deletedAt && x.title === tAfter.title && x.dueDate === nextDue)) {
+          stAfter.lifeTasks.unshift({
+            ...tAfter,
+            id: makeUid(),
+            status: 'todo',
+            dueDate: nextDue,
+            subtasks: (tAfter.subtasks || []).map((s) => ({ ...s, done: false })),
+            linkedTxId: null,
+            completedAt: null,
+            createdAt: now,
+            updatedAt: now,
+          });
+        }
+      }
+      saveState(stAfter);
+    }
+    return { ok: true, id: taskId, txId };
+  },
+
+  saveLifeHabit(draft) {
+    const st = loadState();
+    if (!Array.isArray(st.lifeHabits)) st.lifeHabits = [];
+    const now = new Date().toISOString();
+    const idx = draft.id ? st.lifeHabits.findIndex((x) => x.id === draft.id) : -1;
+    const prev = idx >= 0 ? st.lifeHabits[idx] : null;
+    const rec = {
+      icon: 'sparkles',
+      color: '#E4C98B',
+      frequency: 'daily',
+      completedDates: [],
+      order: st.lifeHabits.length,
+      deletedAt: null,
+      createdAt: now,
+      ...prev,
+      ...draft,
+      id: prev?.id || draft.id || makeUid(),
+      deletedAt: null,
+      updatedAt: now,
+    };
+    if (idx >= 0) st.lifeHabits[idx] = rec;
+    else st.lifeHabits.push(rec);
+    saveState(st);
+    return rec.id;
+  },
+
+  toggleLifeHabit(id, dateYmd) {
+    const st = loadState();
+    const h = (st.lifeHabits || []).find((x) => x.id === id && !x.deletedAt);
+    if (!h) return [];
+    const d = dateYmd || new Date().toISOString().slice(0, 10);
+    const set = new Set(h.completedDates || []);
+    if (set.has(d)) set.delete(d);
+    else set.add(d);
+    h.completedDates = [...set].sort();
+    h.updatedAt = new Date().toISOString();
+    saveState(st);
+    return h.completedDates;
+  },
+
+  deleteLifeHabit(id) {
+    const st = loadState();
+    const h = (st.lifeHabits || []).find((x) => x.id === id);
+    if (h) {
+      h.deletedAt = new Date().toISOString();
+      h.updatedAt = h.deletedAt;
+      saveState(st);
+    }
+  },
+
+  saveLifeGoal(draft) {
+    const st = loadState();
+    if (!Array.isArray(st.lifeGoals)) st.lifeGoals = [];
+    const now = new Date().toISOString();
+    const idx = draft.id ? st.lifeGoals.findIndex((x) => x.id === draft.id) : -1;
+    const prev = idx >= 0 ? st.lifeGoals[idx] : null;
+    const rec = {
+      area: 'personal',
+      targetValue: 100,
+      currentValue: 0,
+      unit: '%',
+      deadline: null,
+      color: '#E4C98B',
+      milestones: [],
+      deletedAt: null,
+      createdAt: now,
+      ...prev,
+      ...draft,
+      id: prev?.id || draft.id || makeUid(),
+      targetValue: Number(draft.targetValue ?? prev?.targetValue ?? 100),
+      currentValue: Number(draft.currentValue ?? prev?.currentValue ?? 0),
+      deletedAt: null,
+      updatedAt: now,
+    };
+    if (idx >= 0) st.lifeGoals[idx] = rec;
+    else st.lifeGoals.unshift(rec);
+    saveState(st);
+    return rec.id;
+  },
+
+  deleteLifeGoal(id) {
+    const st = loadState();
+    const g = (st.lifeGoals || []).find((x) => x.id === id);
+    if (g) {
+      g.deletedAt = new Date().toISOString();
+      g.updatedAt = g.deletedAt;
+      saveState(st);
+    }
+  },
+
+  downloadLocalIcs() {
+    const st = loadState();
+    const stamp = new Date().toISOString().replace(/[-:]/g, '').replace(/\.\d{3}Z$/, 'Z');
+    const esc = (s) => String(s || '').replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\r?\n/g, '\\n');
+    const lines = [
+      'BEGIN:VCALENDAR',
+      'VERSION:2.0',
+      'PRODID:-//CE Money Tracker Pro//Life OS//TH',
+      'CALSCALE:GREGORIAN',
+      'METHOD:PUBLISH',
+      'X-WR-CALNAME:CE ชีวิต & สิ่งที่ต้องทำ',
+      'X-WR-TIMEZONE:Asia/Bangkok',
+    ];
+    for (const t of st.lifeTasks || []) {
+      if (t.deletedAt || !t.dueDate) continue;
+      lines.push('BEGIN:VEVENT');
+      lines.push(`UID:ce-task-${t.id}@ce-money-tracker-pro`);
+      lines.push(`DTSTAMP:${stamp}`);
+      if (t.dueTime && /^\d{2}:\d{2}$/.test(t.dueTime)) {
+        const sIso = new Date(`${t.dueDate}T${t.dueTime}:00+07:00`);
+        const eIso = new Date(sIso.getTime() + 45 * 60 * 1000);
+        lines.push(`DTSTART:${sIso.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}Z$/, 'Z')}`);
+        lines.push(`DTEND:${eIso.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}Z$/, 'Z')}`);
+      } else {
+        const ymd = t.dueDate.replace(/-/g, '');
+        const [y, m, d] = t.dueDate.split('-').map(Number);
+        const nxt = new Date(Date.UTC(y, m - 1, d + 1)).toISOString().slice(0, 10).replace(/-/g, '');
+        lines.push(`DTSTART;VALUE=DATE:${ymd}`);
+        lines.push(`DTEND;VALUE=DATE:${nxt}`);
+      }
+      lines.push(`SUMMARY:${esc(`${t.status === 'done' ? '✅ ' : '📌 '}${t.title}`)}`);
+      if (t.notes) lines.push(`DESCRIPTION:${esc(t.notes)}`);
+      lines.push('END:VEVENT');
+    }
+    lines.push('END:VCALENDAR');
+    const blob = new Blob([lines.join('\r\n') + '\r\n'], { type: 'text/calendar; charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'ce-life-tasks.ics';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 2500);
   },
 
   verifyPin(pin) {
@@ -693,7 +985,7 @@ export const localEngine = {
     const st = loadState();
     const payload = {
       app: 'CE Money Tracker Pro',
-      dbVersion: 4,
+      dbVersion: 5,
       exportedAt: new Date().toISOString(),
       stores: {
         wallets: st.wallets,
@@ -703,6 +995,9 @@ export const localEngine = {
         recurring: st.recurring,
         notifications: st.notifications,
         counterpartyRules: st.counterpartyRules || [],
+        lifeTasks: st.lifeTasks || [],
+        lifeHabits: st.lifeHabits || [],
+        lifeGoals: st.lifeGoals || [],
       },
       slips: st.slips,
     };
@@ -732,6 +1027,12 @@ export const localEngine = {
     mergeArr(st.transactions, data.stores.transactions);
     mergeArr(st.budgets, data.stores.budgets);
     mergeArr(st.recurring, data.stores.recurring);
+    if (!Array.isArray(st.lifeTasks)) st.lifeTasks = [];
+    if (!Array.isArray(st.lifeHabits)) st.lifeHabits = [];
+    if (!Array.isArray(st.lifeGoals)) st.lifeGoals = [];
+    mergeArr(st.lifeTasks, data.stores.lifeTasks);
+    mergeArr(st.lifeHabits, data.stores.lifeHabits);
+    mergeArr(st.lifeGoals, data.stores.lifeGoals);
     if (Array.isArray(data.stores.counterpartyRules)) {
       if (!Array.isArray(st.counterpartyRules)) st.counterpartyRules = [];
       for (const r of data.stores.counterpartyRules) {

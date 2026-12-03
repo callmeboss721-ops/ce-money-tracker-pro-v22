@@ -22,6 +22,16 @@ import {
 } from './db.js';
 import { analyzeSlipBuffer } from './serverSlipVision.js';
 import {
+  extractNotionId,
+  getUserLifeSyncRow,
+  saveUserLifeSyncRow,
+  verifyCalendarFeedToken,
+  generateLifeIcsFeed,
+  createNotionDatabaseOnPage,
+  syncTasksWithNotion,
+  maybeAutoPushTaskToNotion,
+} from './lifeSync.js';
+import {
   startBotAndScheduler,
   handleTelegramUpdate,
   sendTelegramMessage,
@@ -296,6 +306,28 @@ async function handleApi(req, res, url) {
     }
 
     return sendJson(res, 404, { error: 'ไม่พบไฟล์สลิป' });
+  }
+
+  // Live Subscribed Calendar (.ics) feed for Apple Calendar (iPhone/Mac), Google Calendar & Outlook
+  if (pathname === '/api/life/calendar.ics' && (req.method === 'GET' || req.method === 'HEAD')) {
+    const qUid = url.searchParams.get('uid');
+    const qTok = url.searchParams.get('token');
+    let targetUid = null;
+    if (qUid && qTok && verifyCalendarFeedToken(qUid, qTok)) {
+      targetUid = qUid;
+    } else {
+      const authCal = authenticateRequest(req, res);
+      if (!authCal.ok) return sendJson(res, 401, { error: 'Invalid calendar token' });
+      targetUid = authCal.user.id;
+    }
+    const ics = generateLifeIcsFeed(targetUid);
+    res.writeHead(200, {
+      'Content-Type': 'text/calendar; charset=utf-8',
+      'Content-Disposition': 'inline; filename="ce-life-tasks.ics"',
+      'Cache-Control': 'no-cache, no-store, must-revalidate',
+    });
+    res.end(req.method === 'HEAD' ? '' : ics);
+    return;
   }
 
   // Every other API endpoint MUST pass authenticateRequest
@@ -842,6 +874,407 @@ async function handleApi(req, res, url) {
     return sendJson(res, 200, { ok: true });
   }
 
+  // Life OS: Tasks, 1-Tap Finance Bridge, Daily Habits, Life Goals & Real Platform Syncs
+  const advanceTaskYmd = (ymd, rec) => {
+    const [y, m, d] = ymd.split('-').map(Number);
+    const dt = new Date(y, m - 1, d);
+    if (rec === 'daily') dt.setDate(dt.getDate() + 1);
+    else if (rec === 'weekly') dt.setDate(dt.getDate() + 7);
+    else dt.setMonth(dt.getMonth() + 1);
+    return `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`;
+  };
+
+  const spawnNextRecurringTask = (taskRow) => {
+    if (!taskRow || !['daily', 'weekly', 'monthly'].includes(taskRow.recurrence) || !taskRow.due_date) return;
+    const nextDue = advanceTaskYmd(taskRow.due_date, taskRow.recurrence);
+    const exists = db
+      .prepare('SELECT id FROM life_tasks WHERE user_id = ? AND title = ? AND due_date = ? AND deleted_at IS NULL')
+      .get(user.id, taskRow.title, nextDue);
+    if (exists) return;
+    const nextId = uid();
+    const now = new Date().toISOString();
+    let resetSubtasks = '[]';
+    try {
+      const subs = JSON.parse(taskRow.subtasks_json || '[]');
+      resetSubtasks = JSON.stringify(subs.map((s) => ({ ...s, done: false })));
+    } catch {
+      resetSubtasks = '[]';
+    }
+    db.prepare(
+      `INSERT INTO life_tasks (
+         user_id, id, title, notes, area, priority, status, due_date, due_time,
+         recurrence, subtasks_json, linked_tx_json, linked_tx_id, notion_page_id, completed_at, deleted_at, created_at, updated_at
+       ) VALUES (?, ?, ?, ?, ?, ?, 'todo', ?, ?, ?, ?, ?, NULL, NULL, NULL, NULL, ?, ?)`,
+    ).run(
+      user.id,
+      nextId,
+      taskRow.title,
+      taskRow.notes || '',
+      taskRow.area || 'personal',
+      taskRow.priority || 'normal',
+      nextDue,
+      taskRow.due_time || null,
+      taskRow.recurrence,
+      resetSubtasks,
+      taskRow.linked_tx_json || null,
+      now,
+      now,
+    );
+    void maybeAutoPushTaskToNotion(user.id, nextId);
+  };
+
+  const taskBookMatch = pathname.match(/^\/api\/life\/tasks\/([a-zA-Z0-9_-]+)\/complete-with-tx$/);
+  if (taskBookMatch && req.method === 'POST') {
+    const taskId = taskBookMatch[1];
+    const body = await readJson(req);
+    const taskRow = db.prepare('SELECT * FROM life_tasks WHERE user_id = ? AND id = ? AND deleted_at IS NULL').get(user.id, taskId);
+    if (!taskRow) return sendJson(res, 404, { error: 'ไม่พบรายการสิ่งที่ต้องทำ' });
+
+    let ltx = {};
+    try {
+      ltx = JSON.parse(taskRow.linked_tx_json || '{}');
+    } catch {
+      ltx = {};
+    }
+    const mergedTx = { ...ltx, ...(body.tx || {}) };
+    const type = mergedTx.type === 'income' ? 'income' : 'expense';
+    const currency = mergedTx.currency === 'USDT' ? 'USDT' : 'THB';
+    const amount = roundAmount(mergedTx.amount || 0, currency);
+    if (!(amount > 0)) return sendJson(res, 400, { error: 'กรุณาระบุจำนวนเงินก่อนลงบัญชี' });
+
+    const now = new Date().toISOString();
+    let txId = taskRow.linked_tx_id || null;
+
+    if (!txId) {
+      txId = uid();
+      const walletRow =
+        (mergedTx.walletId && db.prepare('SELECT * FROM wallets WHERE user_id = ? AND id = ? AND deleted_at IS NULL').get(user.id, mergedTx.walletId)) ||
+        db.prepare('SELECT * FROM wallets WHERE user_id = ? AND currency = ? AND deleted_at IS NULL ORDER BY sort_order ASC LIMIT 1').get(user.id, currency) ||
+        db.prepare('SELECT * FROM wallets WHERE user_id = ? AND deleted_at IS NULL ORDER BY sort_order ASC LIMIT 1').get(user.id);
+      const walletId = walletRow?.id || 'w-cash-default';
+      const channel = walletRow?.grp === 'bank' ? 'BANK' : walletRow?.grp === 'ewallet' ? 'TRUEMONEY' : currency === 'USDT' ? 'USDT' : 'CASH';
+      const fxRate = currency === 'THB' ? 1 : Number(db.prepare('SELECT usdt_rate FROM users WHERE id = ?').get(user.id)?.usdt_rate || 34.5);
+      const amtThb = currency === 'THB' ? amount : roundAmount(amount * fxRate, 'THB');
+      const catId = mergedTx.categoryId || (type === 'income' ? 'inc-other' : 'exp-bills');
+      const mCode = mergedTx.merchantCode || detectMerchantCode(taskRow.title) || null;
+
+      db.prepare(
+        `INSERT INTO transactions (
+           user_id, id, type, amount, currency, fx_rate, amount_thb,
+           category_id, wallet_id, to_wallet_id, to_amount, fee,
+           channel, merchant_code, tx_date, reference, note, slip_id, tags_json, deleted_at, created_at, updated_at
+         ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, NULL, NULL, 0, ?, ?, ?, '', ?, NULL, '["LifeOS"]', NULL, ?, ?)`,
+      ).run(user.id, txId, type, amount, currency, fxRate, amtThb, catId, walletId, channel, mCode, now, taskRow.title, now, now);
+
+      recordTxHistory(user.id, txId, 'create', `ลงบัญชีจากสิ่งที่ต้องทำ: ${taskRow.title}`, {
+        type,
+        amount,
+        currency,
+        categoryId: catId,
+        walletId,
+      });
+    }
+
+    const wasDone = taskRow.status === 'done';
+    db.prepare(
+      `UPDATE life_tasks
+       SET status = 'done', completed_at = COALESCE(completed_at, ?), linked_tx_id = ?, updated_at = ?
+       WHERE user_id = ? AND id = ?`,
+    ).run(now, txId, now, user.id, taskId);
+
+    if (!wasDone) spawnNextRecurringTask(taskRow);
+    void maybeAutoPushTaskToNotion(user.id, taskId);
+
+    return sendJson(res, 200, { ok: true, id: taskId, txId });
+  }
+
+  const taskMatch = pathname.match(/^\/api\/life\/tasks\/([a-zA-Z0-9_-]+)$/);
+  if ((pathname === '/api/life/tasks' && req.method === 'POST') || (taskMatch && req.method === 'PUT')) {
+    const body = await readJson(req);
+    const id = taskMatch ? taskMatch[1] : body.id || uid();
+    const prev = db.prepare('SELECT * FROM life_tasks WHERE user_id = ? AND id = ?').get(user.id, id);
+    const title = String(body.title ?? prev?.title ?? '').trim().slice(0, 200);
+    if (!title) return sendJson(res, 400, { error: 'กรุณาระบุชื่อสิ่งที่ต้องทำ' });
+
+    const area = ['personal', 'business', 'finance', 'health'].includes(body.area) ? body.area : prev?.area || 'personal';
+    const priority = ['urgent', 'high', 'normal', 'low'].includes(body.priority) ? body.priority : prev?.priority || 'normal';
+    const status = body.status === 'done' ? 'done' : body.status === 'todo' ? 'todo' : prev?.status || 'todo';
+    const dueDate =
+      body.dueDate === null || body.dueDate === ''
+        ? null
+        : /^\d{4}-\d{2}-\d{2}$/.test(body.dueDate || '')
+          ? body.dueDate
+          : prev?.due_date || null;
+    const dueTime =
+      body.dueTime === null || body.dueTime === ''
+        ? null
+        : /^\d{2}:\d{2}$/.test(body.dueTime || '')
+          ? body.dueTime
+          : prev?.due_time || null;
+    const recurrence = ['none', 'daily', 'weekly', 'monthly'].includes(body.recurrence)
+      ? body.recurrence
+      : prev?.recurrence || 'none';
+    const notes = String(body.notes ?? prev?.notes ?? '').trim().slice(0, 1000);
+    const subtasksJson = Array.isArray(body.subtasks)
+      ? JSON.stringify(
+          body.subtasks.slice(0, 30).map((s) => ({
+            id: String(s.id || uid()),
+            title: String(s.title || '').trim().slice(0, 140),
+            done: Boolean(s.done),
+          })),
+        )
+      : prev?.subtasks_json || '[]';
+
+    let linkedTxJson = prev?.linked_tx_json || null;
+    if (body.linkedTx === null) {
+      linkedTxJson = null;
+    } else if (body.linkedTx && typeof body.linkedTx === 'object') {
+      const ltAmt = roundAmount(body.linkedTx.amount || 0, body.linkedTx.currency === 'USDT' ? 'USDT' : 'THB');
+      linkedTxJson =
+        body.linkedTx.enabled && ltAmt > 0
+          ? JSON.stringify({
+              enabled: true,
+              type: body.linkedTx.type === 'income' ? 'income' : 'expense',
+              amount: ltAmt,
+              currency: body.linkedTx.currency === 'USDT' ? 'USDT' : 'THB',
+              categoryId: String(body.linkedTx.categoryId || (body.linkedTx.type === 'income' ? 'inc-other' : 'exp-bills')),
+              walletId: body.linkedTx.walletId ? String(body.linkedTx.walletId) : null,
+              merchantCode: body.linkedTx.merchantCode ? String(body.linkedTx.merchantCode).slice(0, 32) : null,
+            })
+          : null;
+    }
+
+    const now = new Date().toISOString();
+    const completedAt = status === 'done' ? prev?.completed_at || now : null;
+    const linkedTxId = body.linkedTxId !== undefined ? body.linkedTxId : prev?.linked_tx_id || null;
+
+    db.prepare(
+      `INSERT INTO life_tasks (
+         user_id, id, title, notes, area, priority, status, due_date, due_time,
+         recurrence, subtasks_json, linked_tx_json, linked_tx_id, notion_page_id, completed_at, deleted_at, created_at, updated_at
+       ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL, ?, ?)
+       ON CONFLICT(user_id, id) DO UPDATE SET
+         title = excluded.title, notes = excluded.notes, area = excluded.area, priority = excluded.priority,
+         status = excluded.status, due_date = excluded.due_date, due_time = excluded.due_time,
+         recurrence = excluded.recurrence, subtasks_json = excluded.subtasks_json,
+         linked_tx_json = excluded.linked_tx_json, linked_tx_id = excluded.linked_tx_id,
+         completed_at = excluded.completed_at, deleted_at = NULL, updated_at = excluded.updated_at`,
+    ).run(
+      user.id,
+      id,
+      title,
+      notes,
+      area,
+      priority,
+      status,
+      dueDate,
+      dueTime,
+      recurrence,
+      subtasksJson,
+      linkedTxJson,
+      linkedTxId,
+      prev?.notion_page_id || null,
+      completedAt,
+      prev?.created_at || now,
+      now,
+    );
+
+    if (prev?.status !== 'done' && status === 'done') {
+      const updatedRow = db.prepare('SELECT * FROM life_tasks WHERE user_id = ? AND id = ?').get(user.id, id);
+      spawnNextRecurringTask(updatedRow);
+    }
+    void maybeAutoPushTaskToNotion(user.id, id);
+
+    return sendJson(res, 200, { ok: true, id });
+  }
+  if (taskMatch && req.method === 'DELETE') {
+    const id = taskMatch[1];
+    const now = new Date().toISOString();
+    db.prepare('UPDATE life_tasks SET deleted_at = ?, updated_at = ? WHERE user_id = ? AND id = ?').run(now, now, user.id, id);
+    void maybeAutoPushTaskToNotion(user.id, id);
+    return sendJson(res, 200, { ok: true });
+  }
+
+  // Daily Habits CRUD + 1-Tap Date Toggle
+  const habitToggleMatch = pathname.match(/^\/api\/life\/habits\/([a-zA-Z0-9_-]+)\/toggle$/);
+  if (habitToggleMatch && req.method === 'POST') {
+    const id = habitToggleMatch[1];
+    const body = await readJson(req);
+    const ymd = /^\d{4}-\d{2}-\d{2}$/.test(body.date || '') ? body.date : new Date().toISOString().slice(0, 10);
+    const row = db.prepare('SELECT * FROM life_habits WHERE user_id = ? AND id = ? AND deleted_at IS NULL').get(user.id, id);
+    if (!row) return sendJson(res, 404, { error: 'ไม่พบกิจวัตร' });
+    let dates = [];
+    try {
+      dates = JSON.parse(row.completed_dates_json || '[]');
+    } catch {
+      dates = [];
+    }
+    const set = new Set(dates);
+    if (set.has(ymd)) set.delete(ymd);
+    else set.add(ymd);
+    const nextDates = [...set].sort();
+    const now = new Date().toISOString();
+    db.prepare('UPDATE life_habits SET completed_dates_json = ?, updated_at = ? WHERE user_id = ? AND id = ?').run(
+      JSON.stringify(nextDates),
+      now,
+      user.id,
+      id,
+    );
+    return sendJson(res, 200, { ok: true, completedDates: nextDates });
+  }
+
+  const habitMatch = pathname.match(/^\/api\/life\/habits\/([a-zA-Z0-9_-]+)$/);
+  if ((pathname === '/api/life/habits' && req.method === 'POST') || (habitMatch && req.method === 'PUT')) {
+    const body = await readJson(req);
+    const id = habitMatch ? habitMatch[1] : body.id || uid();
+    const prev = db.prepare('SELECT * FROM life_habits WHERE user_id = ? AND id = ?').get(user.id, id);
+    const title = String(body.title ?? prev?.title ?? '').trim().slice(0, 120);
+    if (!title) return sendJson(res, 400, { error: 'กรุณาระบุชื่อกิจวัตร' });
+    const now = new Date().toISOString();
+    const completedDatesJson = Array.isArray(body.completedDates)
+      ? JSON.stringify([...new Set(body.completedDates.filter((d) => /^\d{4}-\d{2}-\d{2}$/.test(d)))].sort())
+      : prev?.completed_dates_json || '[]';
+
+    db.prepare(
+      `INSERT INTO life_habits (user_id, id, title, icon, color, frequency, completed_dates_json, sort_order, deleted_at, created_at, updated_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, NULL, ?, ?)
+       ON CONFLICT(user_id, id) DO UPDATE SET
+         title = excluded.title, icon = excluded.icon, color = excluded.color,
+         frequency = excluded.frequency, completed_dates_json = excluded.completed_dates_json,
+         deleted_at = NULL, updated_at = excluded.updated_at`,
+    ).run(
+      user.id,
+      id,
+      title,
+      String(body.icon || prev?.icon || 'sparkles').slice(0, 40),
+      String(body.color || prev?.color || '#E4C98B').slice(0, 20),
+      String(body.frequency || prev?.frequency || 'daily').slice(0, 20),
+      completedDatesJson,
+      prev?.sort_order ?? 99,
+      prev?.created_at || now,
+      now,
+    );
+    return sendJson(res, 200, { ok: true, id });
+  }
+  if (habitMatch && req.method === 'DELETE') {
+    const now = new Date().toISOString();
+    db.prepare('UPDATE life_habits SET deleted_at = ?, updated_at = ? WHERE user_id = ? AND id = ?').run(now, now, user.id, habitMatch[1]);
+    return sendJson(res, 200, { ok: true });
+  }
+
+  // Life Goals CRUD
+  const goalMatch = pathname.match(/^\/api\/life\/goals\/([a-zA-Z0-9_-]+)$/);
+  if ((pathname === '/api/life/goals' && req.method === 'POST') || (goalMatch && req.method === 'PUT')) {
+    const body = await readJson(req);
+    const id = goalMatch ? goalMatch[1] : body.id || uid();
+    const prev = db.prepare('SELECT * FROM life_goals WHERE user_id = ? AND id = ?').get(user.id, id);
+    const title = String(body.title ?? prev?.title ?? '').trim().slice(0, 140);
+    if (!title) return sendJson(res, 400, { error: 'กรุณาระบุชื่อเป้าหมาย' });
+    const targetValue = Math.max(0.01, Number(body.targetValue ?? prev?.target_value ?? 100));
+    const currentValue = Math.max(0, Number(body.currentValue ?? prev?.current_value ?? 0));
+    const unit = String(body.unit ?? prev?.unit ?? '%').trim().slice(0, 24) || '%';
+    const area = ['personal', 'business', 'finance', 'health'].includes(body.area) ? body.area : prev?.area || 'personal';
+    const deadline =
+      body.deadline === null || body.deadline === ''
+        ? null
+        : /^\d{4}-\d{2}-\d{2}$/.test(body.deadline || '')
+          ? body.deadline
+          : prev?.deadline || null;
+    const milestonesJson = Array.isArray(body.milestones)
+      ? JSON.stringify(body.milestones.slice(0, 25))
+      : prev?.milestones_json || '[]';
+    const now = new Date().toISOString();
+
+    db.prepare(
+      `INSERT INTO life_goals (user_id, id, title, area, target_value, current_value, unit, deadline, color, milestones_json, deleted_at, created_at, updated_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL, ?, ?)
+       ON CONFLICT(user_id, id) DO UPDATE SET
+         title = excluded.title, area = excluded.area, target_value = excluded.target_value,
+         current_value = excluded.current_value, unit = excluded.unit, deadline = excluded.deadline,
+         color = excluded.color, milestones_json = excluded.milestones_json,
+         deleted_at = NULL, updated_at = excluded.updated_at`,
+    ).run(
+      user.id,
+      id,
+      title,
+      area,
+      targetValue,
+      currentValue,
+      unit,
+      deadline,
+      String(body.color || prev?.color || '#E4C98B').slice(0, 20),
+      milestonesJson,
+      prev?.created_at || now,
+      now,
+    );
+    return sendJson(res, 200, { ok: true, id });
+  }
+  if (goalMatch && req.method === 'DELETE') {
+    const now = new Date().toISOString();
+    db.prepare('UPDATE life_goals SET deleted_at = ?, updated_at = ? WHERE user_id = ? AND id = ?').run(now, now, user.id, goalMatch[1]);
+    return sendJson(res, 200, { ok: true });
+  }
+
+  // Real Platform Sync Configuration & Notion 2-Way Sync Endpoints
+  if (pathname === '/api/life/sync-config' && req.method === 'PUT') {
+    const body = await readJson(req);
+    const patch = {};
+    if (body.clearNotion) {
+      patch.notionToken = '';
+      patch.notionDatabaseId = '';
+      patch.notionDatabaseTitle = '';
+      patch.notionDatabaseUrl = '';
+    } else {
+      if (typeof body.notionToken === 'string' && body.notionToken.trim()) {
+        patch.notionToken = body.notionToken.trim().slice(0, 200);
+      }
+      if (typeof body.notionDatabaseId === 'string') {
+        const extracted = extractNotionId(body.notionDatabaseId);
+        patch.notionDatabaseId = extracted || body.notionDatabaseId.trim().slice(0, 120);
+      }
+    }
+    if (typeof body.autoSyncNotion === 'boolean') {
+      patch.autoSyncNotion = body.autoSyncNotion;
+    }
+    if (body.rotateCalendarToken) {
+      patch.calendarToken = crypto.randomBytes(20).toString('hex');
+    }
+    saveUserLifeSyncRow(user.id, patch);
+    return sendJson(res, 200, { ok: true, lifeSync: getUserBootstrap(user.id).lifeSync });
+  }
+
+  if (pathname === '/api/life/notion/create-db' && req.method === 'POST') {
+    const body = await readJson(req);
+    const curCfg = getUserLifeSyncRow(user.id);
+    const token = String(body.notionToken || curCfg.notionToken || process.env.NOTION_API_KEY || '').trim();
+    if (!token) {
+      return sendJson(res, 400, { error: 'กรุณาใส่ Notion Integration Secret (ntn_... หรือ secret_...) ก่อนสร้างตาราง' });
+    }
+    const created = await createNotionDatabaseOnPage(token, body.parentPage);
+    saveUserLifeSyncRow(user.id, {
+      notionToken: token,
+      notionDatabaseId: created.databaseId,
+      notionDatabaseTitle: created.title,
+      notionDatabaseUrl: created.url,
+    });
+    const syncRes = await syncTasksWithNotion(user.id);
+    return sendJson(res, 200, { ok: true, ...created, ...syncRes, ...getUserBootstrap(user.id) });
+  }
+
+  if (pathname === '/api/life/notion/sync' && req.method === 'POST') {
+    const body = await readJson(req);
+    if (body?.notionToken || body?.notionDatabaseId) {
+      const patch = {};
+      if (typeof body.notionToken === 'string' && body.notionToken.trim()) patch.notionToken = body.notionToken.trim();
+      if (typeof body.notionDatabaseId === 'string' && body.notionDatabaseId.trim()) {
+        patch.notionDatabaseId = extractNotionId(body.notionDatabaseId) || body.notionDatabaseId.trim();
+      }
+      saveUserLifeSyncRow(user.id, patch);
+    }
+    const syncRes = await syncTasksWithNotion(user.id);
+    return sendJson(res, 200, { ok: true, ...syncRes, ...getUserBootstrap(user.id) });
+  }
+
   // Phase 3: Trash Restore (never permanently deletes user data)
   if (pathname === '/api/trash/restore' && req.method === 'POST') {
     const body = await readJson(req);
@@ -852,6 +1285,9 @@ async function handleApi(req, res, url) {
       category: 'categories',
       budget: 'budgets',
       recurring: 'recurring_rules',
+      life_task: 'life_tasks',
+      life_habit: 'life_habits',
+      life_goal: 'life_goals',
     };
     const tbl = tableMap[kind];
     if (!tbl || !id) return sendJson(res, 400, { error: 'ข้อมูลไม่ถูกต้อง' });
@@ -859,6 +1295,9 @@ async function handleApi(req, res, url) {
     db.prepare(`UPDATE ${tbl} SET deleted_at = NULL, updated_at = ? WHERE user_id = ? AND id = ?`).run(now, user.id, String(id));
     if (kind === 'transaction') {
       recordTxHistory(user.id, String(id), 'restore', 'กู้คืนรายการจากถังขยะ', {});
+    }
+    if (kind === 'life_task') {
+      void maybeAutoPushTaskToNotion(user.id, String(id));
     }
     return sendJson(res, 200, { ok: true });
   }
@@ -1222,6 +1661,105 @@ async function handleApi(req, res, url) {
           JSON.stringify(Array.isArray(cp.tags) ? cp.tags.slice(0, 15) : []),
           cp.type === 'income' ? 'income' : 'expense',
           cp.updatedAt || now,
+        );
+        merged++;
+      }
+    }
+
+    for (const lt of body.lifeTasks || []) {
+      if (!lt?.id || !lt?.title) continue;
+      const cur = db.prepare('SELECT updated_at FROM life_tasks WHERE user_id = ? AND id = ?').get(user.id, lt.id);
+      if (!cur || (lt.updatedAt || lt.createdAt || '') >= (cur.updated_at || '')) {
+        db.prepare(
+          `INSERT INTO life_tasks (
+             user_id, id, title, notes, area, priority, status, due_date, due_time,
+             recurrence, subtasks_json, linked_tx_json, linked_tx_id, notion_page_id, completed_at, deleted_at, created_at, updated_at
+           ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+           ON CONFLICT(user_id, id) DO UPDATE SET
+             title = excluded.title, notes = excluded.notes, area = excluded.area, priority = excluded.priority,
+             status = excluded.status, due_date = excluded.due_date, due_time = excluded.due_time,
+             recurrence = excluded.recurrence, subtasks_json = excluded.subtasks_json,
+             linked_tx_json = excluded.linked_tx_json, linked_tx_id = excluded.linked_tx_id,
+             notion_page_id = COALESCE(excluded.notion_page_id, life_tasks.notion_page_id),
+             completed_at = excluded.completed_at, deleted_at = excluded.deleted_at, updated_at = excluded.updated_at`,
+        ).run(
+          user.id,
+          String(lt.id),
+          String(lt.title).slice(0, 200),
+          String(lt.notes || '').slice(0, 1000),
+          String(lt.area || 'personal'),
+          String(lt.priority || 'normal'),
+          lt.status === 'done' ? 'done' : 'todo',
+          lt.dueDate || null,
+          lt.dueTime || null,
+          String(lt.recurrence || 'none'),
+          JSON.stringify(Array.isArray(lt.subtasks) ? lt.subtasks : []),
+          lt.linkedTx ? JSON.stringify(lt.linkedTx) : null,
+          lt.linkedTxId || null,
+          lt.notionPageId || null,
+          lt.completedAt || null,
+          lt.deletedAt || null,
+          lt.createdAt || now,
+          lt.updatedAt || now,
+        );
+        merged++;
+      }
+    }
+
+    for (const lh of body.lifeHabits || []) {
+      if (!lh?.id || !lh?.title) continue;
+      const cur = db.prepare('SELECT updated_at FROM life_habits WHERE user_id = ? AND id = ?').get(user.id, lh.id);
+      if (!cur || (lh.updatedAt || lh.createdAt || '') >= (cur.updated_at || '')) {
+        db.prepare(
+          `INSERT INTO life_habits (user_id, id, title, icon, color, frequency, completed_dates_json, sort_order, deleted_at, created_at, updated_at)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+           ON CONFLICT(user_id, id) DO UPDATE SET
+             title = excluded.title, icon = excluded.icon, color = excluded.color,
+             frequency = excluded.frequency, completed_dates_json = excluded.completed_dates_json,
+             deleted_at = excluded.deleted_at, updated_at = excluded.updated_at`,
+        ).run(
+          user.id,
+          String(lh.id),
+          String(lh.title).slice(0, 120),
+          String(lh.icon || 'sparkles'),
+          String(lh.color || '#E4C98B'),
+          String(lh.frequency || 'daily'),
+          JSON.stringify(Array.isArray(lh.completedDates) ? lh.completedDates : []),
+          lh.order ?? 99,
+          lh.deletedAt || null,
+          lh.createdAt || now,
+          lh.updatedAt || now,
+        );
+        merged++;
+      }
+    }
+
+    for (const lg of body.lifeGoals || []) {
+      if (!lg?.id || !lg?.title) continue;
+      const cur = db.prepare('SELECT updated_at FROM life_goals WHERE user_id = ? AND id = ?').get(user.id, lg.id);
+      if (!cur || (lg.updatedAt || lg.createdAt || '') >= (cur.updated_at || '')) {
+        db.prepare(
+          `INSERT INTO life_goals (user_id, id, title, area, target_value, current_value, unit, deadline, color, milestones_json, deleted_at, created_at, updated_at)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+           ON CONFLICT(user_id, id) DO UPDATE SET
+             title = excluded.title, area = excluded.area, target_value = excluded.target_value,
+             current_value = excluded.current_value, unit = excluded.unit, deadline = excluded.deadline,
+             color = excluded.color, milestones_json = excluded.milestones_json,
+             deleted_at = excluded.deleted_at, updated_at = excluded.updated_at`,
+        ).run(
+          user.id,
+          String(lg.id),
+          String(lg.title).slice(0, 140),
+          String(lg.area || 'personal'),
+          Number(lg.targetValue ?? 100),
+          Number(lg.currentValue ?? 0),
+          String(lg.unit || '%'),
+          lg.deadline || null,
+          String(lg.color || '#E4C98B'),
+          JSON.stringify(Array.isArray(lg.milestones) ? lg.milestones : []),
+          lg.deletedAt || null,
+          lg.createdAt || now,
+          lg.updatedAt || now,
         );
         merged++;
       }

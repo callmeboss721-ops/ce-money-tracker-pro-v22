@@ -1,5 +1,21 @@
 import { useMemo, useState } from 'react';
-import { Eye, EyeOff, Search, Bell, ChevronRight, ChevronLeft, Plus, Coins, Images, Sparkles } from 'lucide-react';
+import {
+  Eye,
+  EyeOff,
+  Search,
+  Bell,
+  ChevronRight,
+  ChevronLeft,
+  Plus,
+  Coins,
+  Images,
+  Sparkles,
+  CalendarCheck2,
+  CheckCircle2,
+  Circle,
+  Zap,
+  Flame,
+} from 'lucide-react';
 import { useStore } from '../lib/store';
 import {
   scopeBalance,
@@ -21,9 +37,11 @@ import {
   ExecutiveWalletCard,
   EmptyVisual,
   TitaniumCrest,
+  useUi,
   STROKE,
 } from '../components/ui';
 import { TxRow } from './Transactions';
+import { computeHabitStreak } from './LifeOS';
 
 const PERIODS = [
   { id: 'day', label: 'วันนี้' },
@@ -38,7 +56,21 @@ const THEME_CYCLE = [
 ];
 
 export default function Overview({ go, openSearch, openNotifications, openTx, openQuickAdd, openBatchSlips }) {
-  const { activeWallets, transactions, activeTx, categories, notifications, settings, usdtRate, updateSettings } = useStore();
+  const {
+    activeWallets,
+    transactions,
+    activeTx,
+    categories,
+    notifications,
+    settings,
+    usdtRate,
+    updateSettings,
+    activeLifeTasks,
+    activeLifeHabits,
+    saveLifeTask,
+    completeTaskWithTx,
+  } = useStore();
+  const { toast } = useUi();
   const [period, setPeriod] = useState('day'); // 'day' | 'week' | 'month' — matches Ref image 1 default!
   const [anchor, setAnchor] = useState(() => new Date());
 
@@ -78,6 +110,27 @@ export default function Overview({ go, openSearch, openNotifications, openTx, op
   const todayName = TH_DAYS[new Date().getDay()];
   const periodBadge = PERIODS.find((p) => p.id === period)?.label || '';
   const themeBadge = THEME_CYCLE.find((t) => t.id === curTheme)?.label || 'TITANIUM';
+
+  const todayYmd = useMemo(() => {
+    const d = new Date();
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  }, []);
+  const pendingLifeTasks = useMemo(
+    () =>
+      activeLifeTasks
+        .filter((t) => t.status !== 'done')
+        .sort((a, b) => (a.dueDate || '9999-12-31').localeCompare(b.dueDate || '9999-12-31'))
+        .slice(0, 3),
+    [activeLifeTasks],
+  );
+  const habitsDoneToday = useMemo(
+    () => activeLifeHabits.filter((h) => (h.completedDates || []).includes(todayYmd)).length,
+    [activeLifeHabits, todayYmd],
+  );
+  const bestStreak = useMemo(
+    () => activeLifeHabits.reduce((mx, h) => Math.max(mx, computeHabitStreak(h.completedDates)), 0),
+    [activeLifeHabits],
+  );
 
   return (
     <main className="screen stack" style={{ gap: 15 }}>
@@ -240,6 +293,119 @@ export default function Overview({ go, openSearch, openNotifications, openTx, op
           </button>
         )}
       </div>
+
+      {/* Executive Life OS Focus Card (Today's Tasks, 1-Tap Finance Bridge & Habit Streak) */}
+      <section className="card stack" style={{ gap: 10 }}>
+        <div className="between">
+          <div className="row" style={{ gap: 8 }}>
+            <CalendarCheck2 size={18} strokeWidth={STROKE} className="gold" />
+            <h2 className="h2" style={{ margin: 0 }}>สิ่งที่ต้องทำ & กิจวัตร</h2>
+            {activeLifeHabits.length > 0 && (
+              <span
+                className="num"
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: 3,
+                  padding: '2px 8px',
+                  borderRadius: 999,
+                  background: 'rgba(52,211,153,0.12)',
+                  color: 'var(--ok)',
+                  fontSize: 11.5,
+                  fontWeight: 600,
+                }}
+              >
+                {habitsDoneToday}/{activeLifeHabits.length}
+                {bestStreak > 0 && (
+                  <>
+                    <Flame size={12} style={{ color: 'var(--warn)', marginLeft: 2 }} />
+                    {bestStreak}
+                  </>
+                )}
+              </span>
+            )}
+          </div>
+          <button id="link-life-os" className="link" style={{ minHeight: 34 }} onClick={() => go('life')}>
+            จัดการชีวิต <ChevronRight size={16} strokeWidth={STROKE} />
+          </button>
+        </div>
+
+        {pendingLifeTasks.length === 0 ? (
+          <button
+            type="button"
+            className="pick-btn between"
+            style={{ minHeight: 48, background: 'rgba(255,255,255,0.025)' }}
+            onClick={() => go('life')}
+          >
+            <span className="label-xs">เพิ่มสิ่งที่ต้องทำ บิลรอจ่าย หรือซิงก์ปฏิทิน iPhone / Google / Notion</span>
+            <Plus size={17} className="gold" />
+          </button>
+        ) : (
+          <div className="stack" style={{ gap: 7 }}>
+            {pendingLifeTasks.map((t) => {
+              const ltx = t.linkedTx?.enabled && t.linkedTx?.amount > 0 && !t.linkedTxId ? t.linkedTx : null;
+              return (
+                <div
+                  key={t.id}
+                  className="between"
+                  style={{
+                    padding: '8px 10px',
+                    borderRadius: 12,
+                    background: 'rgba(255,255,255,0.03)',
+                    border: '1px solid var(--line-2)',
+                    gap: 8,
+                  }}
+                >
+                  <button
+                    type="button"
+                    className="row grow"
+                    style={{ gap: 8, minWidth: 0, textAlign: 'left' }}
+                    onClick={async () => {
+                      await saveLifeTask({ ...t, status: 'done' });
+                      toast('ทำเครื่องหมายเสร็จแล้ว ✓');
+                    }}
+                  >
+                    <Circle size={18} strokeWidth={1.9} className="gold" style={{ flexShrink: 0 }} />
+                    <div className="col" style={{ gap: 0, minWidth: 0 }}>
+                      <span className="truncate" style={{ fontSize: 14, fontWeight: 500 }}>{t.title}</span>
+                      {t.dueDate && (
+                        <span className="label-xs num">
+                          {t.dueDate === todayYmd ? 'วันนี้' : t.dueDate}
+                          {t.dueTime ? ` ${t.dueTime}` : ''}
+                        </span>
+                      )}
+                    </div>
+                  </button>
+                  {ltx ? (
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        await completeTaskWithTx(t.id);
+                        toast(`ลงบัญชี ${fmtCurrency(ltx.amount, ltx.currency || 'THB')} แล้ว`);
+                      }}
+                      style={{
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: 4,
+                        padding: '5px 9px',
+                        borderRadius: 999,
+                        background: 'rgba(228,201,139,0.16)',
+                        border: '1px solid rgba(228,201,139,0.45)',
+                        color: 'var(--gold)',
+                        fontSize: 12,
+                        fontWeight: 600,
+                        flexShrink: 0,
+                      }}
+                    >
+                      <Zap size={12} /> {fmtCurrency(ltx.amount, ltx.currency || 'THB')}
+                    </button>
+                  ) : null}
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </section>
 
       {/* Executive Metallic Wallet Card Deck (2026 Apple Card × Mercury × Revolut Ultra) */}
       <section className="card" style={{ paddingBottom: 14 }}>

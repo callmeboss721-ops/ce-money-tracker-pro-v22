@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { PieChart, ReceiptText, Plus, Wallet, SlidersHorizontal, Search, BellOff, ShieldAlert } from 'lucide-react';
+import { PieChart, ReceiptText, Plus, CalendarCheck2, Wallet, SlidersHorizontal, Search, BellOff, ShieldAlert } from 'lucide-react';
 import { useStore } from './lib/store';
 import { fmtCurrency, dateTimeLabel } from './lib/format';
 import { channelInfo, inferChannelFromWallet } from './lib/channels';
@@ -9,6 +9,7 @@ import { TxForm, TxDetail, WalletForm } from './components/forms';
 import BatchSlipSheet from './components/BatchSlipSheet';
 import Overview from './screens/Overview';
 import Transactions, { TxRow } from './screens/Transactions';
+import LifeOS from './screens/LifeOS';
 import Summary from './screens/Summary';
 import Account, { WalletsPage, CategoriesPage } from './screens/Account';
 import {
@@ -24,6 +25,7 @@ const TABS = [
   { id: 'overview', label: 'ภาพรวม', icon: PieChart },
   { id: 'transactions', label: 'รายการ', icon: ReceiptText },
   { id: 'plus', label: 'เพิ่ม' },
+  { id: 'life', label: 'ชีวิต', icon: CalendarCheck2 },
   { id: 'summary', label: 'บัญชี', icon: Wallet },
   { id: 'account', label: 'ตั้งค่า', icon: SlidersHorizontal },
 ];
@@ -87,6 +89,7 @@ export default function App() {
     <div className="app">
       {tab === 'overview' && <Overview {...common} />}
       {tab === 'transactions' && <Transactions {...common} />}
+      {tab === 'life' && <LifeOS {...common} />}
       {tab === 'summary' && <Summary key={summaryMode} defaultView={summaryMode} {...common} />}
       {tab === 'account' && <Account {...common} />}
 

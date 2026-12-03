@@ -640,7 +640,19 @@ export function SecurityPinPage({ onClose }) {
 
 /* ======================= 5. Trash & Edit History Page (ถังขยะ + ประวัติการแก้ไข) ======================= */
 export function TrashAndHistoryPage({ onClose }) {
-  const { transactions, wallets, categories, budgets, recurring, history, settings, restoreTrashItem } = useStore();
+  const {
+    transactions,
+    wallets,
+    categories,
+    budgets,
+    recurring,
+    lifeTasks,
+    lifeHabits,
+    lifeGoals,
+    history,
+    settings,
+    restoreTrashItem,
+  } = useStore();
   const { toast } = useUi();
   const [tab, setTab] = useState('trash');
 
@@ -673,8 +685,17 @@ export function TrashAndHistoryPage({ onClose }) {
     for (const r of recurring) {
       if (r.deletedAt) out.push({ kind: 'recurring', id: r.id, title: `รายการประจำ: ${r.note || fmtCurrency(r.amount, r.currency)}`, sub: r.frequency, deletedAt: r.deletedAt });
     }
+    for (const lt of lifeTasks || []) {
+      if (lt.deletedAt) out.push({ kind: 'life_task', id: lt.id, title: `สิ่งที่ต้องทำ: ${lt.title}`, sub: `ลบเมื่อ ${dateTimeLabel(lt.deletedAt, settings.yearFormat)}`, deletedAt: lt.deletedAt });
+    }
+    for (const lh of lifeHabits || []) {
+      if (lh.deletedAt) out.push({ kind: 'life_habit', id: lh.id, title: `กิจวัตร: ${lh.title}`, sub: `ลบเมื่อ ${dateTimeLabel(lh.deletedAt, settings.yearFormat)}`, deletedAt: lh.deletedAt });
+    }
+    for (const lg of lifeGoals || []) {
+      if (lg.deletedAt) out.push({ kind: 'life_goal', id: lg.id, title: `เป้าหมาย: ${lg.title}`, sub: `ลบเมื่อ ${dateTimeLabel(lg.deletedAt, settings.yearFormat)}`, deletedAt: lg.deletedAt });
+    }
     return out.sort((a, b) => (b.deletedAt || '').localeCompare(a.deletedAt || ''));
-  }, [transactions, wallets, categories, budgets, recurring, settings.yearFormat]);
+  }, [transactions, wallets, categories, budgets, recurring, lifeTasks, lifeHabits, lifeGoals, settings.yearFormat]);
 
   const handleRestore = async (item) => {
     await restoreTrashItem(item.kind, item.id);

@@ -15,6 +15,7 @@ import {
 import { parseBankNotification } from '../src/lib/bankParser.js';
 import { detectMerchantCode, merchantNameByCode } from '../src/lib/merchantRules.js';
 import { analyzeSlipBuffer } from './serverSlipVision.js';
+import { maybeAutoPushTaskToNotion } from './lifeSync.js';
 import { logger } from './logger.js';
 
 const MAX_BOT_SLIP_BYTES = 5 * 1024 * 1024;
@@ -126,6 +127,26 @@ export async function sendTelegramMessage(chatId, text, extra = {}) {
   }
 }
 
+async function answerCallbackQuery(callbackQueryId, text = '') {
+  const base = telegramApiBase();
+  if (!base || !callbackQueryId) return;
+  await fetch(`${base}/answerCallbackQuery`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ callback_query_id: callbackQueryId, text }),
+  }).catch(() => {});
+}
+
+async function editCallbackMessage(chatId, messageId, text) {
+  const base = telegramApiBase();
+  if (!base || !chatId || !messageId) return;
+  await fetch(`${base}/editMessageText`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ chat_id: chatId, message_id: messageId, text, parse_mode: 'HTML' }),
+  }).catch(() => {});
+}
+
 function fmtMoney(n) {
   return '฿ ' + new Intl.NumberFormat('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(Math.abs(Number(n) || 0));
 }
@@ -160,12 +181,15 @@ export function buildUserSummaryText(userId) {
     else if (t.type === 'expense') monthExp += t.amountTHB;
   }
 
+  const pendingTasks = (boot.lifeTasks || []).filter((t) => !t.deletedAt && t.status !== 'done').length;
+
   return (
-    `<b>📊 สรุปการเงิน CE Money Tracker Pro</b>\n` +
+    `<b>📊 สรุปการเงิน & ชีวิต CE Money Tracker Pro</b>\n` +
     `ยอดรวมทุกวอลเล็ท: <b>${totalThb < 0 ? '-' : ''}${fmtMoney(totalThb)}</b>\n` +
     `รายรับเดือนนี้: <b>+ ${fmtMoney(monthInc)}</b>\n` +
     `รายจ่ายเดือนนี้: <b>- ${fmtMoney(monthExp)}</b>\n` +
-    `คงเหลือสุทธิเดือนนี้: <b>${monthInc - monthExp < 0 ? '-' : '+ '}${fmtMoney(monthInc - monthExp)}</b>`
+    `คงเหลือสุทธิเดือนนี้: <b>${monthInc - monthExp < 0 ? '-' : '+ '}${fmtMoney(monthInc - monthExp)}</b>\n` +
+    `📌 สิ่งที่ต้องทำค้างอยู่: <b>${pendingTasks} รายการ</b>`
   );
 }
 
@@ -210,8 +234,190 @@ export function getEffectiveWebhookSecret() {
   return '';
 }
 
+function parseNaturalTodoCommand(raw) {
+  let s = String(raw || '').trim();
+  const { today } = bangkokNowParts();
+  let dueDate = today;
+  let dueTime = null;
+  let priority = 'normal';
+
+  if (/ด่วนที่สุด|ด่วนมาก|!!/.test(s)) {
+    priority = 'urgent';
+    s = s.replace(/ด่วนที่สุด|ด่วนมาก|!!/g, '').trim();
+  } else if (/ด่วน|สำคัญ|!/.test(s)) {
+    priority = 'high';
+    s = s.replace(/\bด่วน\b|สำคัญ|!/g, '').trim();
+  }
+
+  if (/พรุ่งนี้/.test(s)) {
+    const [y, m, d] = today.split('-').map(Number);
+    dueDate = new Date(Date.UTC(y, m - 1, d + 1)).toISOString().slice(0, 10);
+    s = s.replace(/พรุ่งนี้/g, '').trim();
+  } else {
+    const dm = s.match(/\b(20\d{2}-\d{2}-\d{2})\b/);
+    if (dm) {
+      dueDate = dm[1];
+      s = s.replace(dm[0], '').trim();
+    }
+  }
+
+  const tm = s.match(/(?:เวลา\s*)?\b([01]?\d|2[0-3]):([0-5]\d)\b/);
+  if (tm) {
+    dueTime = `${String(tm[1]).padStart(2, '0')}:${tm[2]}`;
+    s = s.replace(tm[0], '').trim();
+  }
+
+  let linkedTx = null;
+  const amtMatch = s.match(/(\+|-)?\s*(?:฿\s*)?([\d,]{2,10}(?:\.\d{1,2})?)\s*(?:บาท|บ\.|thb)/i) || s.match(/฿\s*([\d,]+(?:\.\d{1,2})?)/);
+  if (amtMatch) {
+    const isInc = amtMatch[1] === '+' || /เก็บเงิน|รับเงิน|ทวง|ลูกค้าจ่าย/.test(s);
+    const numStr = amtMatch[2] || amtMatch[1];
+    const amt = parseFloat(String(numStr).replace(/,/g, ''));
+    if (amt > 0) {
+      linkedTx = {
+        enabled: true,
+        type: isInc ? 'income' : 'expense',
+        amount: amt,
+        currency: 'THB',
+        categoryId: isInc ? 'inc-sales' : 'exp-other',
+        merchantCode: detectMerchantCode(s) || null,
+      };
+    }
+  }
+
+  return {
+    title: s.replace(/\s+/g, ' ').trim() || raw.trim(),
+    dueDate,
+    dueTime,
+    priority,
+    area: linkedTx ? 'finance' : /ลูกค้า|งาน|ประชุม|บิล|ภาษี|ออฟฟิศ/.test(s) ? 'business' : 'personal',
+    linkedTx,
+  };
+}
+
+function taskInlineKeyboard(task) {
+  const row1 = [{ text: '✅ เสร็จแล้ว', callback_data: `task_done:${task.id}` }];
+  if (task.linkedTx?.amount > 0 && !task.linkedTxId) {
+    row1.push({ text: `💰 เสร็จ + ลงบัญชี ฿${task.linkedTx.amount}`, callback_data: `task_book:${task.id}` });
+  }
+  row1.push({ text: '⏰ เลื่อน +1 วัน', callback_data: `task_snooze:${task.id}` });
+  return { inline_keyboard: [row1] };
+}
+
+async function handleTelegramCallbackQuery(cb) {
+  const fromId = cb?.from?.id;
+  if (!fromId) return;
+  if (process.env.OWNER_TELEGRAM_ID && String(fromId) !== String(process.env.OWNER_TELEGRAM_ID)) {
+    await answerCallbackQuery(cb.id, 'จำกัดสิทธิ์เฉพาะเจ้าของบัญชี');
+    return;
+  }
+
+  const userId = `tg_${fromId}`;
+  const chatId = cb.message?.chat?.id;
+  const messageId = cb.message?.message_id;
+  const data = String(cb.data || '');
+  const now = new Date().toISOString();
+
+  if (data.startsWith('task_done:')) {
+    const taskId = data.slice('task_done:'.length);
+    const row = db.prepare('SELECT * FROM life_tasks WHERE user_id = ? AND id = ?').get(userId, taskId);
+    if (!row) return answerCallbackQuery(cb.id, 'ไม่พบรายการงานนี้');
+    db.prepare("UPDATE life_tasks SET status = 'done', completed_at = ?, updated_at = ? WHERE user_id = ? AND id = ?").run(now, now, userId, taskId);
+    maybeAutoPushTaskToNotion(userId, taskId);
+    await answerCallbackQuery(cb.id, 'ติ๊กเสร็จเรียบร้อยแล้ว!');
+    await editCallbackMessage(chatId, messageId, `✅ <b>ทำเสร็จแล้ว:</b> <s>${row.title}</s>`);
+    return;
+  }
+
+  if (data.startsWith('task_book:')) {
+    const taskId = data.slice('task_book:'.length);
+    const row = db.prepare('SELECT * FROM life_tasks WHERE user_id = ? AND id = ?').get(userId, taskId);
+    if (!row) return answerCallbackQuery(cb.id, 'ไม่พบรายการงานนี้');
+    let ltx = null;
+    try { ltx = row.linked_tx_json ? JSON.parse(row.linked_tx_json) : null; } catch { ltx = null; }
+    let bookedText = '';
+    if (ltx?.amount > 0 && !row.linked_tx_id) {
+      const txId = crypto.randomUUID();
+      const walletRow =
+        db.prepare('SELECT id FROM wallets WHERE user_id = ? AND deleted_at IS NULL ORDER BY sort_order ASC LIMIT 1').get(userId) ||
+        { id: 'w-cash-default' };
+      const amt = roundAmount(ltx.amount, 'THB');
+      db.prepare(
+        `INSERT INTO transactions (
+           user_id, id, type, amount, currency, fx_rate, amount_thb,
+           category_id, wallet_id, channel, merchant_code, tx_date, reference, note, tags_json, created_at, updated_at
+         ) VALUES (?, ?, ?, ?, 'THB', 1, ?, ?, ?, 'BANK', ?, ?, '', ?, '[]', ?, ?)`,
+      ).run(
+        userId,
+        txId,
+        ltx.type === 'income' ? 'income' : 'expense',
+        amt,
+        amt,
+        ltx.categoryId || (ltx.type === 'income' ? 'inc-sales' : 'exp-other'),
+        ltx.walletId || walletRow.id,
+        ltx.merchantCode || detectMerchantCode(row.title) || null,
+        now,
+        row.title,
+        now,
+        now,
+      );
+      db.prepare("UPDATE life_tasks SET status = 'done', completed_at = ?, linked_tx_id = ?, updated_at = ? WHERE user_id = ? AND id = ?").run(
+        now,
+        txId,
+        now,
+        userId,
+        taskId,
+      );
+      recordTxHistory(userId, txId, 'create', 'บันทึกยอดจากรายการสิ่งที่ต้องทำผ่าน Telegram', { amount: amt, note: row.title });
+      bookedText = `\n💰 <b>บันทึก${ltx.type === 'income' ? 'รายรับ' : 'รายจ่าย'} ${fmtMoney(amt)} เข้าบัญชีเรียบร้อยแล้ว!</b>`;
+    } else {
+      db.prepare("UPDATE life_tasks SET status = 'done', completed_at = ?, updated_at = ? WHERE user_id = ? AND id = ?").run(now, now, userId, taskId);
+    }
+    maybeAutoPushTaskToNotion(userId, taskId);
+    await answerCallbackQuery(cb.id, 'เสร็จสิ้น + ลงบัญชีแล้ว!');
+    await editCallbackMessage(chatId, messageId, `✅ <b>ทำเสร็จแล้ว:</b> <s>${row.title}</s>${bookedText}`);
+    return;
+  }
+
+  if (data.startsWith('task_snooze:')) {
+    const taskId = data.slice('task_snooze:'.length);
+    const row = db.prepare('SELECT * FROM life_tasks WHERE user_id = ? AND id = ?').get(userId, taskId);
+    if (!row) return answerCallbackQuery(cb.id, 'ไม่พบรายการงานนี้');
+    const baseYmd = row.due_date && /^\d{4}-\d{2}-\d{2}$/.test(row.due_date) ? row.due_date : bangkokNowParts().today;
+    const [y, m, d] = baseYmd.split('-').map(Number);
+    const nextDue = new Date(Date.UTC(y, m - 1, d + 1)).toISOString().slice(0, 10);
+    db.prepare('UPDATE life_tasks SET due_date = ?, reminded_at = NULL, updated_at = ? WHERE user_id = ? AND id = ?').run(nextDue, now, userId, taskId);
+    maybeAutoPushTaskToNotion(userId, taskId);
+    await answerCallbackQuery(cb.id, `เลื่อนไปวันที่ ${nextDue} แล้ว`);
+    await editCallbackMessage(chatId, messageId, `⏰ <b>เลื่อนกำหนดส่งเป็น ${nextDue}:</b> ${row.title}`);
+    return;
+  }
+
+  if (data.startsWith('habit_done:')) {
+    const habitId = data.slice('habit_done:'.length);
+    const row = db.prepare('SELECT * FROM life_habits WHERE user_id = ? AND id = ?').get(userId, habitId);
+    if (!row) return answerCallbackQuery(cb.id, 'ไม่พบกิจวัตรนี้');
+    const { today } = bangkokNowParts();
+    const dates = new Set(JSON.parse(row.completed_dates_json || '[]'));
+    dates.add(today);
+    db.prepare('UPDATE life_habits SET completed_dates_json = ?, updated_at = ? WHERE user_id = ? AND id = ?').run(
+      JSON.stringify([...dates].sort()),
+      now,
+      userId,
+      habitId,
+    );
+    await answerCallbackQuery(cb.id, `เช็กชื่อ "${row.title}" วันนี้เรียบร้อย!`);
+    await editCallbackMessage(chatId, messageId, `🔥 <b>เช็กชื่อกิจวัตรวันนี้สำเร็จ:</b> ${row.title} (${today})`);
+  }
+}
+
 /** Handle incoming Telegram update (from webhook or polling). */
 export async function handleTelegramUpdate(update) {
+  if (update?.callback_query) {
+    await handleTelegramCallbackQuery(update.callback_query);
+    return;
+  }
+
   const msg = update?.message;
   if (!msg?.from?.id) return;
 
@@ -239,20 +445,21 @@ export async function handleTelegramUpdate(update) {
   const text = rawText;
   const appUrl = resolvePublicOrigin();
   const replyMarkup = appUrl
-    ? { inline_keyboard: [[{ text: '💰 เปิด CE Money Tracker Pro', web_app: { url: appUrl } }]] }
+    ? { inline_keyboard: [[{ text: '💰 เปิด CE Money & Life OS', web_app: { url: appUrl } }]] }
     : undefined;
 
   if (text.startsWith('/start') || text.startsWith('/help')) {
     await sendTelegramMessage(
       msg.chat.id,
-      `<b>ยินดีต้อนรับสู่ CE Money Tracker Pro</b> ✨\n\n` +
-        `คำสั่งด่วนผ่านแชท (ทำงานตลอด 24 ชม.):\n` +
+      `<b>ยินดีต้อนรับสู่ CE Money & Life OS</b> ✨\n\n` +
+        `<b>📌 จัดการชีวิต & สิ่งที่ต้องทำ (ซิงก์ 2 ทาง):</b>\n` +
+        `• <code>/todo จ่ายค่าไฟ PEA พรุ่งนี้ 14:00 2450 บาท</code> — เพิ่มงานพร้อมปุ่มติ๊กเสร็จ/ลงบัญชีทันที\n` +
+        `• <code>/tasks</code> — ดูงานค้างทั้งหมดพร้อมกดติ๊กเสร็จจากในแชท\n` +
+        `• <code>/habit</code> — เช็กชื่อกิจวัตรประจำวัน\n\n` +
+        `<b>💰 จัดการการเงิน & สแกนสลิปอัจฉริยะ:</b>\n` +
         `• <code>/summary</code> — ดูยอดคงเหลือและสรุปเดือนนี้\n` +
-        `• <b>ส่งรูปสลิปโอนเงิน/ใบเสร็จได้เลย (ไม่ต้องพิมพ์ข้อความก็ได้!)</b> — ระบบอ่านยอด ธนาคาร เลขอ้างอิง แยกรายจ่าย/รายรับ/โอนเอง และกันสลิปซ้ำให้อัตโนมัติ\n` +
-        `• <b>ส่งรูปถ่ายของจริงพร้อมพิมพ์ยอด</b> เช่น <code>85 ข้าวมันไก่</code> หรือ <code>+5000 ขายของ</code> — บันทึกพร้อมแนบรูปจริงทันที\n` +
-        `• <code>/out 120 กาแฟ Café Amazon</code> — บันทึกรายจ่ายด่วนพร้อมโลโก้แบรนด์จริง\n` +
-        `• <code>/in 5000 ขายสินค้า</code> — บันทึกรายรับด่วน\n` +
-        `• ส่งต่อข้อความแจ้งเตือนธนาคาร (K PLUS / SCB / MAKE / KTC / TrueMoney) เพื่อบันทึกอัตโนมัติ`,
+        `• <b>ส่งรูปสลิปโอนเงิน/ใบเสร็จได้เลย (ไม่ต้องพิมพ์ข้อความ)</b> — อ่านยอดและกันสลิปซ้ำอัตโนมัติ\n` +
+        `• <code>/out 120 กาแฟ Café Amazon</code> · <code>/in 5000 ขายสินค้า</code>`,
       replyMarkup ? { reply_markup: replyMarkup } : {},
     );
     return;
@@ -260,6 +467,90 @@ export async function handleTelegramUpdate(update) {
 
   if (text.startsWith('/summary')) {
     await sendTelegramMessage(msg.chat.id, buildUserSummaryText(user.id));
+    return;
+  }
+
+  // Life OS: /todo <task>
+  const todoMatch = text.match(/^\/(?:todo|task|งาน)\s+(.+)$/i);
+  if (todoMatch) {
+    const parsedTodo = parseNaturalTodoCommand(todoMatch[1]);
+    const id = crypto.randomUUID();
+    const now = new Date().toISOString();
+    db.prepare(
+      `INSERT INTO life_tasks (
+         user_id, id, title, notes, area, priority, status, due_date, due_time,
+         recurrence, subtasks_json, linked_tx_json, created_at, updated_at
+       ) VALUES (?, ?, ?, '', ?, ?, 'todo', ?, ?, 'none', '[]', ?, ?, ?)`,
+    ).run(
+      user.id,
+      id,
+      parsedTodo.title,
+      parsedTodo.area,
+      parsedTodo.priority,
+      parsedTodo.dueDate,
+      parsedTodo.dueTime,
+      parsedTodo.linkedTx ? JSON.stringify(parsedTodo.linkedTx) : null,
+      now,
+      now,
+    );
+    maybeAutoPushTaskToNotion(user.id, id);
+
+    const taskObj = { id, ...parsedTodo };
+    await sendTelegramMessage(
+      msg.chat.id,
+      `📌 <b>เพิ่มสิ่งที่ต้องทำแล้ว!</b>\n` +
+        `งาน: <b>${parsedTodo.title}</b>\n` +
+        `กำหนด: ${parsedTodo.dueDate}${parsedTodo.dueTime ? ` เวลา ${parsedTodo.dueTime}` : ''}` +
+        (parsedTodo.linkedTx ? `\nเชื่อมยอดเงิน: <b>${fmtMoney(parsedTodo.linkedTx.amount)}</b>` : ''),
+      { reply_markup: taskInlineKeyboard(taskObj) },
+    );
+    return;
+  }
+
+  // Life OS: /tasks (list pending tasks with interactive buttons)
+  if (/^\/(?:tasks|todos|รายการงาน)\b/i.test(text)) {
+    const pending = db
+      .prepare("SELECT * FROM life_tasks WHERE user_id = ? AND deleted_at IS NULL AND status != 'done' ORDER BY COALESCE(due_date, '9999-12-31') ASC LIMIT 8")
+      .all(user.id);
+    if (pending.length === 0) {
+      await sendTelegramMessage(msg.chat.id, '🎉 <b>ไม่มีงานค้างในขณะนี้!</b> พิมพ์ <code>/todo ชื่องาน</code> เพื่อเพิ่มงานใหม่ได้เลยครับ');
+      return;
+    }
+    for (const r of pending) {
+      const ltx = r.linked_tx_json ? JSON.parse(r.linked_tx_json) : null;
+      await sendTelegramMessage(
+        msg.chat.id,
+        `${r.priority === 'urgent' ? '🔥' : '📌'} <b>${r.title}</b>` +
+          (r.due_date ? `\n📅 กำหนด: ${r.due_date}${r.due_time ? ` ${r.due_time}` : ''}` : '') +
+          (ltx?.amount > 0 ? ` · 💰 ${fmtMoney(ltx.amount)}` : ''),
+        { reply_markup: taskInlineKeyboard({ id: r.id, linkedTx: ltx, linkedTxId: r.linked_tx_id }) },
+      );
+    }
+    return;
+  }
+
+  // Life OS: /habit (check off daily habits)
+  if (/^\/(?:habit|habits|กิจวัตร)\b/i.test(text)) {
+    const habits = db
+      .prepare('SELECT * FROM life_habits WHERE user_id = ? AND deleted_at IS NULL ORDER BY sort_order ASC LIMIT 10')
+      .all(user.id);
+    if (habits.length === 0) {
+      await sendTelegramMessage(msg.chat.id, '✨ ยังไม่มีกิจวัตรประจำวัน — สามารถเพิ่มได้ในแท็บ <b>ชีวิต</b> บนแอปครับ', replyMarkup ? { reply_markup: replyMarkup } : {});
+      return;
+    }
+    const { today } = bangkokNowParts();
+    for (const h of habits) {
+      const doneToday = JSON.parse(h.completed_dates_json || '[]').includes(today);
+      await sendTelegramMessage(
+        msg.chat.id,
+        `${doneToday ? '✅' : '⭕'} <b>${h.title}</b> (${doneToday ? 'เช็กชื่อวันนี้แล้ว' : 'ยังไม่ได้เช็กวันนี้'})`,
+        doneToday
+          ? {}
+          : { inline_keyboard: [[{ text: '☑️ เช็กชื่อวันนี้', callback_data: `habit_done:${h.id}` }]] }
+            ? { reply_markup: { inline_keyboard: [[{ text: '☑️ เช็กชื่อวันนี้', callback_data: `habit_done:${h.id}` }]] } }
+            : {},
+      );
+    }
     return;
   }
 
@@ -567,6 +858,33 @@ export async function runSchedulerTick({ fromCron = false } = {}) {
         }
       }
 
+      // Send due-today Life Task alerts with 1-tap inline buttons
+      if (process.env.BOT_TOKEN && u.telegram_id) {
+        const dueTasks = db
+          .prepare(
+            `SELECT * FROM life_tasks
+             WHERE user_id = ? AND deleted_at IS NULL AND status != 'done' AND due_date <= ? AND (reminded_at IS NULL OR substr(reminded_at, 1, 10) != ?)
+             LIMIT 5`,
+          )
+          .all(u.id, today, today);
+        const nowIso = new Date().toISOString();
+        for (const dt of dueTasks) {
+          let ltx = null;
+          try { ltx = dt.linked_tx_json ? JSON.parse(dt.linked_tx_json) : null; } catch { ltx = null; }
+          const sentTask = await sendTelegramMessage(
+            u.telegram_id,
+            `⏰ <b>แจ้งเตือนสิ่งที่ต้องทำวันนี้!</b>\n` +
+              `📌 <b>${dt.title}</b>` +
+              (dt.due_time ? ` (เวลา ${dt.due_time})` : '') +
+              (ltx?.amount > 0 ? `\n💰 ยอดที่เชื่อมไว้: <b>${fmtMoney(ltx.amount)}</b>` : ''),
+            { reply_markup: taskInlineKeyboard({ id: dt.id, linkedTx: ltx, linkedTxId: dt.linked_tx_id }) },
+          );
+          if (sentTask.ok) {
+            db.prepare('UPDATE life_tasks SET reminded_at = ? WHERE user_id = ? AND id = ?').run(nowIso, u.id, dt.id);
+          }
+        }
+      }
+
       const hourMatches = fromCron || curHour === Number(prefs.dailyHour ?? 20);
       if (process.env.BOT_TOKEN && u.telegram_id && prefs.dailySummary && hourMatches && prefs.lastDailyDate !== today) {
         const sent = await sendTelegramMessage(u.telegram_id, `🌙 <b>สรุปรายวันประจำวันที่ ${today}</b>\n\n` + buildUserSummaryText(u.id));
@@ -603,7 +921,7 @@ export async function registerTelegramWebhook(originOverride = '') {
       body: JSON.stringify({
         url: webhookUrl,
         secret_token: secretToken || undefined,
-        allowed_updates: ['message'],
+        allowed_updates: ['message', 'callback_query'],
         drop_pending_updates: false,
       }),
     });
@@ -626,7 +944,10 @@ export async function registerTelegramWebhook(originOverride = '') {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           commands: [
-            { command: 'start', description: 'เปิดแอป CE Money Tracker Pro และวิธีใช้งาน' },
+            { command: 'start', description: 'เปิดแอป CE Money & Life OS และวิธีใช้งาน' },
+            { command: 'todo', description: 'เพิ่มสิ่งที่ต้องทำ เช่น /todo จ่ายค่าไฟพรุ่งนี้ 2450 บาท' },
+            { command: 'tasks', description: 'ดูรายการสิ่งที่ต้องทำและกดติ๊กเสร็จจากในแชท' },
+            { command: 'habit', description: 'เช็กชื่อกิจวัตรประจำวัน' },
             { command: 'summary', description: 'ดูยอดรวมทุกวอลเล็ทและสรุปเดือนนี้' },
             { command: 'out', description: 'บันทึกรายจ่ายด่วน เช่น /out 120 ข้าวเที่ยง' },
             { command: 'in', description: 'บันทึกรายรับด่วน เช่น /in 5000 ขายของ' },
