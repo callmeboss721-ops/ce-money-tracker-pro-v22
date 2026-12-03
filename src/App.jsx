@@ -1,11 +1,13 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useStore } from './lib/store';
 import { fmtCurrency, dateTimeLabel } from './lib/format';
 import { channelInfo, inferChannelFromWallet } from './lib/channels';
 import { resolveTxMerchant } from './lib/merchants';
+import { sfx } from './lib/soundFx';
 import { Sheet, PngBadge, PngIcon, Menu26Icon } from './components/ui';
 import { TxForm, TxDetail, WalletForm } from './components/forms';
 import BatchSlipSheet from './components/BatchSlipSheet';
+import { ProfileStudioSheet, SoundStudioSheet } from './components/ProfileStudio';
 import Overview from './screens/Overview';
 import Transactions, { TxRow } from './screens/Transactions';
 import LifeOS from './screens/LifeOS';
@@ -41,6 +43,18 @@ export default function App() {
   const [walletForm, setWalletForm] = useState(false);
   const [batchSlips, setBatchSlips] = useState(false);
   const [appMenu, setAppMenu] = useState(false);
+  const [profileStudio, setProfileStudio] = useState(false);
+  const [soundStudio, setSoundStudio] = useState(false);
+
+  // Subtle global tactile sound feedback for navigation tabs, launchpad tiles, bento cards, and segmented controls
+  useEffect(() => {
+    const onPointerClick = (e) => {
+      const btn = e.target?.closest?.('.nav-item, .launchpad-tile, .bento-menu-card, .seg button, .inset-row');
+      if (btn) sfx.tap();
+    };
+    document.addEventListener('click', onPointerClick, { passive: true });
+    return () => document.removeEventListener('click', onPointerClick);
+  }, []);
 
   if (!ready) {
     return (
@@ -75,15 +89,20 @@ export default function App() {
     else setTab(where);
   };
   const openTx = (t) => setTxView(t);
-  const openQuickAdd = (defaultType) => setTxForm({ defaultType });
+  const openQuickAdd = (defaultType) => {
+    sfx.sheetOpen();
+    setTxForm({ defaultType });
+  };
   const common = {
     go,
     openTx,
     openQuickAdd,
-    openBatchSlips: () => setBatchSlips(true),
-    openSearch: () => setSearch(true),
-    openNotifications: () => setNotif(true),
-    openAppMenu: () => setAppMenu(true),
+    openBatchSlips: () => { sfx.sheetOpen(); setBatchSlips(true); },
+    openSearch: () => { sfx.sheetOpen(); setSearch(true); },
+    openNotifications: () => { sfx.sheetOpen(); setNotif(true); },
+    openAppMenu: () => { sfx.sheetOpen(); setAppMenu(true); },
+    openProfileStudio: () => { sfx.sheetOpen(); setProfileStudio(true); },
+    openSoundStudio: () => { sfx.sheetOpen(); setSoundStudio(true); },
   };
 
   return (
@@ -98,7 +117,7 @@ export default function App() {
         {TABS.map((t) => {
           if (t.id === 'plus') {
             return (
-              <button key="plus" id="nav-plus" className="nav-plus-wrap" onClick={() => setTxForm({})} aria-label="เพิ่มรายการ">
+              <button key="plus" id="nav-plus" className="nav-plus-wrap" onClick={() => { sfx.sheetOpen(); setTxForm({}); }} aria-label="เพิ่มรายการ">
                 <Menu26Icon name="nav-plus-orb" size={50} className="nav-orb-img" />
               </button>
             );
@@ -137,8 +156,12 @@ export default function App() {
           go={(dest) => { setAppMenu(false); go(dest); }}
           openQuickAdd={(tp) => { setAppMenu(false); openQuickAdd(tp); }}
           openBatchSlips={() => { setAppMenu(false); setBatchSlips(true); }}
+          openProfileStudio={() => { setAppMenu(false); setProfileStudio(true); }}
+          openSoundStudio={() => { setAppMenu(false); setSoundStudio(true); }}
         />
       )}
+      {profileStudio && <ProfileStudioSheet onClose={() => setProfileStudio(false)} />}
+      {soundStudio && <SoundStudioSheet onClose={() => setSoundStudio(false)} />}
       {search && <SearchSheet onClose={() => setSearch(false)} openTx={openTx} />}
       {notif && <NotificationsSheet onClose={() => setNotif(false)} />}
       {batchSlips && <BatchSlipSheet onClose={() => setBatchSlips(false)} />}
@@ -240,10 +263,11 @@ function NotificationsSheet({ onClose }) {
 }
 
 /** 2026 Signature Bento Command Menu Launcher */
-function CommandMenuSheet({ onClose, go, openQuickAdd, openBatchSlips }) {
+function CommandMenuSheet({ onClose, go, openQuickAdd, openBatchSlips, openProfileStudio, openSoundStudio }) {
   const { activeWallets, activeBudgets, activeLifeTasks, settings, updateSettings } = useStore();
   const pendingTasks = activeLifeTasks.filter((t) => t.status !== 'done').length;
   const isDark = settings.theme === 'slate';
+  const soundOn = settings?.soundPrefs?.enabled !== false;
 
   return (
     <Sheet title="ศูนย์เมนูและคำสั่งด่วน" onClose={onClose}>
@@ -288,7 +312,7 @@ function CommandMenuSheet({ onClose, go, openQuickAdd, openBatchSlips }) {
             </div>
             <div>
               <div className="bento-menu-title">จัดการชีวิต</div>
-              <div className="bento-menu-sub">ซิงก์ปฏิทิน · Notion</div>
+              <div className="bento-menu-sub">โฟกัส · ปฏิทิน · Notion</div>
             </div>
           </button>
 
@@ -317,6 +341,16 @@ function CommandMenuSheet({ onClose, go, openQuickAdd, openBatchSlips }) {
 
         {/* 3. Clean Grouped System Shortcuts */}
         <div className="inset-group">
+          <button type="button" className="inset-row" onClick={openProfileStudio}>
+            <Menu26Icon name="menu-profile" size={36} />
+            <span className="grow" style={{ fontWeight: 500 }}>ตกแต่งโปรไฟล์ส่วนตัว (Profile Studio)</span>
+            <PngIcon name="chevron-right" size={16} />
+          </button>
+          <button type="button" className="inset-row" onClick={openSoundStudio}>
+            <Menu26Icon name={soundOn ? 'menu-sound' : 'menu-sound-off'} size={36} />
+            <span className="grow" style={{ fontWeight: 500 }}>เอฟเฟคเสียง & การสั่นสัมผัส</span>
+            <span className="menu-hint-pill">{soundOn ? 'เปิดเสียง' : 'ปิดเสียง'}</span>
+          </button>
           <button type="button" className="inset-row" onClick={() => go('recurring')}>
             <Menu26Icon name="menu-recurring" size={36} />
             <span className="grow" style={{ fontWeight: 500 }}>รายการประจำอัตโนมัติ</span>

@@ -6,11 +6,21 @@ import { apiJson, apiUploadSlip, apiFetchSlipObjectUrl, apiDownloadCsv } from '.
 import { inferChannelFromWallet } from './channels';
 import { localEngine, safeSessionGet, safeSessionSet } from './localEngine';
 import { analyzeSlipClient } from './slipReader';
+import { configureSoundFx, sfx } from './soundFx';
 
 const StoreCtx = createContext(null);
 export const useStore = () => useContext(StoreCtx);
 
-const DEFAULT_SETTINGS = { hideBalance: false, yearFormat: 'BE', theme: 'titanium', ownerAliases: '' };
+const DEFAULT_SETTINGS = {
+  hideBalance: false,
+  yearFormat: 'BE',
+  theme: 'daylight',
+  ownerAliases: '',
+  monthlySpendTarget: 0,
+  profile: null,
+  soundPrefs: { enabled: true, pack: 'crystal', volume: 0.65, haptics: true },
+  quickPresets: [],
+};
 
 export function StoreProvider({ children }) {
   const [ready, setReady] = useState(false);
@@ -55,6 +65,10 @@ export function StoreProvider({ children }) {
     window.Telegram?.WebApp?.setBackgroundColor?.(bg);
   }, [settings.theme]);
 
+  useEffect(() => {
+    configureSoundFx(settings?.soundPrefs || {});
+  }, [settings?.soundPrefs]);
+
   const applyBootstrap = useCallback((data) => {
     if (data.user) setServerUser(data.user);
     setWallets((data.wallets || []).sort((a, b) => (a.order ?? 0) - (b.order ?? 0) || (a.createdAt || '').localeCompare(b.createdAt || '')));
@@ -69,7 +83,20 @@ export function StoreProvider({ children }) {
     setLifeHabits(data.lifeHabits || []);
     setLifeGoals(data.lifeGoals || []);
     if (data.lifeSync) setLifeSync((prev) => ({ ...prev, ...data.lifeSync }));
-    if (data.settings) setSettings({ ...DEFAULT_SETTINGS, ...data.settings });
+    if (data.settings) {
+      let mergedSettings = { ...DEFAULT_SETTINGS, ...data.settings };
+      if (!isStandaloneRef.current && data.user?.id && !mergedSettings.profile) {
+        try {
+          const cachedSet = JSON.parse(window.localStorage.getItem(`ce_settings_mirror_${data.user.id}`) || 'null');
+          if (cachedSet && typeof cachedSet === 'object') {
+            mergedSettings = { ...cachedSet, ...data.settings, profile: data.settings.profile || cachedSet.profile || null };
+          }
+        } catch {
+          /* ignore */
+        }
+      }
+      setSettings(mergedSettings);
+    }
     if (data.usdtRate) setUsdtRate(Number(data.usdtRate));
     if (typeof data.hasPin === 'boolean') {
       setHasPin(data.hasPin);
@@ -321,6 +348,8 @@ export function StoreProvider({ children }) {
       if (isStandaloneRef.current) {
         const rec = await localEngine.saveTransaction(draft, slip);
         await reload();
+        if (draft?.type === 'income') sfx.cashIn();
+        else sfx.cashOut();
         return rec;
       }
       const prev = draft.id ? transactions.find((t) => t.id === draft.id) : null;
@@ -346,6 +375,8 @@ export function StoreProvider({ children }) {
       if (draft.id) await apiJson(`/api/transactions/${encodeURIComponent(draft.id)}`, { method: 'PUT', body: payload });
       else await apiJson('/api/transactions', { method: 'POST', body: payload });
       await reload();
+      if (payload.type === 'income') sfx.cashIn();
+      else sfx.cashOut();
       return payload;
     },
     [transactions, reload],
@@ -353,7 +384,7 @@ export function StoreProvider({ children }) {
 
   const analyzeSlipFile = useCallback(
     async (file) => {
-      return analyzeSlipClient(file, {
+      const res = await analyzeSlipClient(file, {
         isStandalone: isStandaloneRef.current,
         settings,
         wallets,
@@ -361,6 +392,8 @@ export function StoreProvider({ children }) {
         activeTransactions: transactions.filter((t) => !t.deletedAt),
         user: serverUser,
       });
+      if (res?.amount > 0) sfx.scanSuccess();
+      return res;
     },
     [settings, wallets, counterpartyRules, transactions, serverUser],
   );
@@ -395,6 +428,7 @@ export function StoreProvider({ children }) {
         }
       }
       await reload();
+      if (savedCount > 0) sfx.cashIn();
       return savedCount;
     },
     [reload],
@@ -415,6 +449,7 @@ export function StoreProvider({ children }) {
 
   const deleteTransaction = useCallback(
     async (id) => {
+      sfx.warn();
       if (isStandaloneRef.current) {
         localEngine.deleteTransaction(id);
         await reload();
@@ -676,6 +711,16 @@ export function StoreProvider({ children }) {
     async (patch) => {
       const next = { ...settings, ...patch };
       setSettings(next);
+      if (patch.theme && patch.theme !== settings.theme) {
+        sfx.themeSwitch();
+      }
+      if (!isStandaloneRef.current && serverUser?.id) {
+        try {
+          window.localStorage.setItem(`ce_settings_mirror_${serverUser.id}`, JSON.stringify(next));
+        } catch {
+          /* ignore */
+        }
+      }
       if (isStandaloneRef.current) {
         localEngine.updateSettings(patch);
         await reload();
@@ -683,7 +728,7 @@ export function StoreProvider({ children }) {
       }
       await apiJson('/api/settings', { method: 'PUT', body: patch });
     },
-    [settings, reload],
+    [settings, serverUser, reload],
   );
 
   // ---------- Life OS & Real Non-Bank Platform Syncs ----------
@@ -706,6 +751,7 @@ export function StoreProvider({ children }) {
 
   const deleteLifeTask = useCallback(
     async (id) => {
+      sfx.warn();
       if (isStandaloneRef.current) {
         localEngine.deleteLifeTask(id);
         await reload();
@@ -722,6 +768,7 @@ export function StoreProvider({ children }) {
       if (isStandaloneRef.current) {
         const res = await localEngine.completeTaskWithTx(taskId, txOverride);
         await reload();
+        sfx.taskDone();
         return res;
       }
       const res = await apiJson(`/api/life/tasks/${encodeURIComponent(taskId)}/complete-with-tx`, {
@@ -729,6 +776,7 @@ export function StoreProvider({ children }) {
         body: { tx: txOverride },
       });
       await reload();
+      sfx.taskDone();
       return res;
     },
     [reload],
@@ -756,6 +804,7 @@ export function StoreProvider({ children }) {
       if (isStandaloneRef.current) {
         localEngine.toggleLifeHabit(id, dateYmd);
         await reload();
+        sfx.taskDone();
         return;
       }
       await apiJson(`/api/life/habits/${encodeURIComponent(id)}/toggle`, {
@@ -763,6 +812,7 @@ export function StoreProvider({ children }) {
         body: { date: dateYmd },
       });
       await reload();
+      sfx.taskDone();
     },
     [reload],
   );

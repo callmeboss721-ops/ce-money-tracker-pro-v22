@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
 import { useStore } from '../lib/store';
-import { telegramUser } from '../lib/telegram';
 import { walletBalance, walletBalanceTHB } from '../lib/calc';
 import { fmtTHB, fmtCurrency, HIDDEN, maskLast4, yearOf } from '../lib/format';
 import { GROUPS, findProvider } from '../lib/logos';
 import { Sheet, WalletLogo, CategoryIcon, BrandMark, Switch, PngBadge, PngIcon, Menu26Icon, useUi } from '../components/ui';
 import { WalletForm, CategoryForm } from '../components/forms';
+import { ExecutiveProfileCard, resolveUserProfile } from '../components/ProfileStudio';
 
 export const DISCLAIMER = 'เครื่องหมายการค้าเป็นของเจ้าของแต่ละราย แอปนี้ไม่ได้เกี่ยวข้องหรือได้รับการรับรองจากธนาคาร';
 
@@ -23,7 +23,7 @@ const QUICK_SOURCES = [
   { code: 'OTHER_BANK', label: 'ธนาคารอื่น', group: 'bank', currency: 'THB' },
 ];
 
-export default function Account({ go }) {
+export default function Account({ go, openProfileStudio, openSoundStudio }) {
   const {
     serverUser,
     settings,
@@ -56,7 +56,6 @@ export default function Account({ go }) {
   const [ownerAliasesDraft, setOwnerAliasesDraft] = useState(settings.ownerAliases || '');
   const [geminiKeyDraft, setGeminiKeyDraft] = useState(settings.geminiApiKey || '');
   const [canInstall, setCanInstall] = useState(() => Boolean(typeof window !== 'undefined' && window.__ceInstallPrompt));
-  const tgClientUser = telegramUser();
   const fileRef = useRef();
 
   useEffect(() => {
@@ -81,13 +80,8 @@ export default function Account({ go }) {
     }
   };
 
-  const fullName =
-    [serverUser?.firstName, serverUser?.lastName].filter(Boolean).join(' ') ||
-    tgClientUser?.name ||
-    'ผู้ใช้';
-  const username = serverUser?.username || tgClientUser?.username || '';
-  const photo = serverUser?.photoUrl || tgClientUser?.photo || '';
-  const isTelegramVerified = serverUser?.authMode === 'telegram' || serverUser?.authMode === 'telegram_local';
+  const userProfile = resolveUserProfile(settings, serverUser);
+  const soundEnabled = settings?.soundPrefs?.enabled !== false;
 
   const fxRates = { USDT: usdtRate || 34.5, ...(settings.fxRates || {}) };
 
@@ -212,11 +206,22 @@ export default function Account({ go }) {
 
   const menuGroups = [
     {
-      title: 'การจัดหมวดหมู่ & การแจ้งเตือน',
+      title: 'การตกแต่งส่วนตัว & เอฟเฟคเสียง',
       rows: [
-        { id: 'categories', menu26: 'menu-categories', label: 'หมวดหมู่รายรับ-รายจ่าย', hint: `${categories.filter((c) => !c.deletedAt).length} หมวด`, onClick: () => go('categories') },
-        { id: 'budgets_jump', menu26: 'menu-budgets', label: 'งบประมาณรายเดือน', hint: `${budgets.filter((b) => !b.deletedAt).length} งบ`, onClick: () => go('budgets') },
-        { id: 'bot', menu26: 'menu-bot', label: 'บอทแจ้งเตือน Telegram 24 ชม.', hint: botConfigured ? 'เชื่อมต่อแล้ว' : 'ตั้งค่า', onClick: () => go('bot') },
+        {
+          id: 'profile_studio',
+          menu26: 'menu-profile',
+          label: 'ตกแต่งโปรไฟล์ส่วนตัว (Profile Studio)',
+          hint: userProfile.coverId.toUpperCase(),
+          onClick: openProfileStudio,
+        },
+        {
+          id: 'sound_studio',
+          menu26: soundEnabled ? 'menu-sound' : 'menu-sound-off',
+          label: 'เอฟเฟคเสียง & การสั่นสัมผัส',
+          hint: soundEnabled ? (settings?.soundPrefs?.pack || 'crystal') : 'ปิดเสียง',
+          onClick: openSoundStudio,
+        },
         {
           id: 'display',
           menu26: 'menu-display',
@@ -224,6 +229,14 @@ export default function Account({ go }) {
           hint: `${settings.theme === 'slate' ? 'Slate Dark' : 'Daylight'} · ${settings.yearFormat === 'BE' ? 'พ.ศ.' : 'ค.ศ.'}`,
           onClick: () => setSub('display'),
         },
+      ],
+    },
+    {
+      title: 'การจัดหมวดหมู่ & การแจ้งเตือน',
+      rows: [
+        { id: 'categories', menu26: 'menu-categories', label: 'หมวดหมู่รายรับ-รายจ่าย', hint: `${categories.filter((c) => !c.deletedAt).length} หมวด`, onClick: () => go('categories') },
+        { id: 'budgets_jump', menu26: 'menu-budgets', label: 'งบประมาณรายเดือน', hint: `${budgets.filter((b) => !b.deletedAt).length} งบ`, onClick: () => go('budgets') },
+        { id: 'bot', menu26: 'menu-bot', label: 'บอทแจ้งเตือน Telegram 24 ชม.', hint: botConfigured ? 'เชื่อมต่อแล้ว' : 'ตั้งค่า', onClick: () => go('bot') },
       ],
     },
     {
@@ -241,31 +254,15 @@ export default function Account({ go }) {
     <main className="screen stack" style={{ gap: 18 }}>
       <h1 className="h1">เมนูและตั้งค่า</h1>
 
-      {/* 1. โปรไฟล์ */}
-      <section className="card stack" style={{ gap: 12 }}>
-        <div className="row" style={{ gap: 14 }}>
-          {photo ? (
-            <img src={photo} alt="" width="52" height="52" style={{ borderRadius: '50%', border: '1px solid var(--line)' }} />
-          ) : (
-            <BrandMark size={52} rounded={16} />
-          )}
-          <div className="col grow" style={{ gap: 2 }}>
-            <span className="label-xs">โปรไฟล์ส่วนตัว</span>
-            <div className="row" style={{ gap: 6 }}>
-              <span style={{ fontWeight: 600, fontSize: 16.5 }} className="truncate">{fullName}</span>
-              {isTelegramVerified && <PngIcon name="check-circle" size={16} />}
-            </div>
-            <span className="label-xs truncate">
-              {username ? `@${username}` : isTelegramVerified ? `Telegram ID: ${serverUser?.telegramId}` : 'ข้อมูลส่วนตัวสำหรับคุณคนเดียว'}
-            </span>
-          </div>
-        </div>
-        {canInstall && (
-          <button type="button" className="btn-gold" onClick={installPwa} style={{ minHeight: 44 }}>
-            <PngIcon name="smartphone" size={17} /> ติดตั้งแอปลงหน้าจอหลัก
-          </button>
-        )}
-      </section>
+      {/* 1. โปรไฟล์ตกแต่งเองได้ (Customizable Executive Profile Card) */}
+      <ExecutiveProfileCard
+        profile={userProfile}
+        onEditProfile={openProfileStudio}
+        onOpenSound={openSoundStudio}
+        soundEnabled={soundEnabled}
+        canInstall={canInstall}
+        onInstall={installPwa}
+      />
 
       {/* 2. 2026 Featured 2x2 Bento Menu Grid */}
       <section className="inset-section">

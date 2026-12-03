@@ -7,6 +7,7 @@ import { findMerchant, detectMerchantCode, merchantsForCategory, resolveTxMercha
 import { CHANNELS, channelInfo, inferChannelFromWallet } from '../lib/channels';
 import { parseBankNotification } from '../lib/bankParser';
 import { haptic } from '../lib/telegram';
+import { sfx } from '../lib/soundFx';
 import { Sheet, WalletLogo, MerchantLogo, CategoryIcon, TxRealAvatar, useUi, Icon, PngIcon } from './ui';
 import { CategoryGrid, WalletSelect, ProviderPicker, IconPicker, ColorPicker } from './pickers';
 
@@ -14,7 +15,7 @@ const MAX_SLIP = 5 * 1024 * 1024;
 
 /* ======================= Add / edit transaction (Expense / Income / Transfer + USDT + Tags + Real Photo & Official Brand) ======================= */
 export function TxForm({ initial, defaultType, onClose, onAddWallet }) {
-  const { activeWallets, categories, activeTx, settings, usdtRate, refreshRate, saveUsdtRate, saveTransaction, analyzeSlipFile, getSlipUrl } = useStore();
+  const { activeWallets, categories, activeTx, settings, updateSettings, usdtRate, refreshRate, saveUsdtRate, saveTransaction, analyzeSlipFile, getSlipUrl } = useStore();
   const { confirm, toast, openSlip } = useUi();
 
   const fxMap = useMemo(() => ({ USDT: usdtRate || 34.5, ...(settings?.fxRates || {}) }), [usdtRate, settings]);
@@ -316,6 +317,79 @@ export function TxForm({ initial, defaultType, onClose, onAddWallet }) {
     }
   };
 
+  const smartTemplates = useMemo(() => {
+    const pinned = (settings?.quickPresets || []).filter((p) => p.type === type);
+    const freqMap = new Map();
+    for (const t of activeTx) {
+      if (t.type !== type || !t.categoryId || t.amount <= 0) continue;
+      const cat = categories.find((c) => c.id === t.categoryId && !c.deletedAt);
+      if (!cat) continue;
+      const label = (t.note || cat.name || '').trim().slice(0, 22);
+      const key = `${t.categoryId}|${Math.round(t.amount)}|${label}`;
+      const cur = freqMap.get(key);
+      if (cur) cur.count += 1;
+      else {
+        freqMap.set(key, {
+          id: `auto_${key}`,
+          label: label || cat.name,
+          type: t.type,
+          amount: t.amount,
+          categoryId: t.categoryId,
+          walletId: t.walletId,
+          note: t.note || '',
+          count: 1,
+          auto: true,
+        });
+      }
+    }
+    const autoTop = [...freqMap.values()]
+      .sort((a, b) => b.count - a.count)
+      .slice(0, 4);
+    const combined = [...pinned];
+    for (const a of autoTop) {
+      if (combined.length >= 6) break;
+      if (!combined.some((p) => p.label === a.label && Number(p.amount) === Number(a.amount))) {
+        combined.push(a);
+      }
+    }
+    return combined;
+  }, [settings?.quickPresets, activeTx, categories, type]);
+
+  const applyQuickTemplate = (tpl) => {
+    sfx.tap();
+    if (tpl.amount > 0) setAmount(String(tpl.amount));
+    if (tpl.categoryId) setCategoryId(tpl.categoryId);
+    if (tpl.walletId && activeWallets.some((w) => w.id === tpl.walletId)) {
+      setWalletId(tpl.walletId);
+    }
+    if (typeof tpl.note === 'string') setNote(tpl.note);
+    toast(`เติมข้อมูลด่วน "${tpl.label}" แล้ว`);
+  };
+
+  const pinCurrentAsPreset = async () => {
+    if (!(amt > 0) || (type !== 'transfer' && !categoryId)) {
+      toast('กรุณากรอกยอดเงินและเลือกหมวดหมู่ก่อนปักหมุด');
+      return;
+    }
+    const cat = categories.find((c) => c.id === categoryId);
+    const label = (note.trim() || cat?.name || 'รายการด่วน').slice(0, 24);
+    const nextList = [
+      {
+        id: `qp_${Date.now()}`,
+        label,
+        type,
+        amount: amt,
+        categoryId: type === 'transfer' ? null : categoryId,
+        walletId,
+        note: note.trim().slice(0, 60),
+      },
+      ...(settings?.quickPresets || []).filter((p) => !(p.label === label && p.type === type)),
+    ].slice(0, 12);
+    await updateSettings({ quickPresets: nextList });
+    sfx.profileSave();
+    toast(`ปักหมุดปุ่มลัด "${label}" แล้ว`);
+  };
+
   return (
     <Sheet title={isEdit ? 'แก้ไขรายการ' : 'บันทึกรายการ'} onClose={onClose}>
       <div className="stack">
@@ -326,7 +400,7 @@ export function TxForm({ initial, defaultType, onClose, onAddWallet }) {
           <button type="button" id="tab-transfer" role="tab" aria-selected={type === 'transfer'} className={type === 'transfer' ? 'on t-transfer' : ''} onClick={() => setType('transfer')}>โอน</button>
         </div>
 
-        {/* 1-Tap Smart Slip Auto-Scan + Bank Notification Paste */}
+        {/* 1-Tap Smart Slip Auto-Scan + Bank Notification Paste + Smart Quick Templates */}
         {!isEdit && (
           <div className="stack" style={{ gap: 8 }}>
             <div className="row" style={{ gap: 8 }}>
@@ -358,6 +432,31 @@ export function TxForm({ initial, defaultType, onClose, onAddWallet }) {
                 <PngIcon name="paste" size={16} /> วางแจ้งเตือน
               </button>
             </div>
+
+            {type !== 'transfer' && (smartTemplates.length > 0 || amt > 0) && (
+              <div className="quick-tpl-bar">
+                {smartTemplates.map((tpl) => (
+                  <button
+                    key={tpl.id}
+                    type="button"
+                    className="quick-tpl-chip"
+                    onClick={() => applyQuickTemplate(tpl)}
+                  >
+                    <span>{tpl.label}</span>
+                    <strong className="num">฿{tpl.amount.toLocaleString()}</strong>
+                  </button>
+                ))}
+                {amt > 0 && categoryId && (
+                  <button
+                    type="button"
+                    className="quick-tpl-chip pin"
+                    onClick={pinCurrentAsPreset}
+                  >
+                    <PngIcon name="plus" size={12} /> ปักหมุดด่วน
+                  </button>
+                )}
+              </div>
+            )}
 
             {slipDupWarn && (
               <div

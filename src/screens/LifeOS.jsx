@@ -1,7 +1,8 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useStore } from '../lib/store';
 import { fmtTHB, fmtCurrency, HIDDEN } from '../lib/format';
 import { detectMerchantCode } from '../lib/merchantRules';
+import { sfx } from '../lib/soundFx';
 import {
   Sheet,
   MerchantLogo,
@@ -10,6 +11,7 @@ import {
   Icon,
   PngBadge,
   PngIcon,
+  Menu26Icon,
   useUi,
 } from '../components/ui';
 
@@ -142,6 +144,39 @@ export default function LifeOS({ go }) {
   const [goalModal, setGoalModal] = useState(null);
   const [syncSheet, setSyncSheet] = useState(false);
   const [bookingId, setBookingId] = useState(null);
+  const [focusOpen, setFocusOpen] = useState(false);
+  const [focusMins, setFocusMins] = useState(25);
+  const [focusSecLeft, setFocusSecLeft] = useState(25 * 60);
+  const [focusRunning, setFocusRunning] = useState(false);
+
+  useEffect(() => {
+    if (!focusRunning) return undefined;
+    const t = setInterval(() => {
+      setFocusSecLeft((prev) => {
+        if (prev <= 1) {
+          setFocusRunning(false);
+          sfx.taskDone({ force: true });
+          toast('ครบเวลาโฟกัสแล้ว! ยอดเยี่ยมมาก 🎉');
+          return focusMins * 60;
+        }
+        return prev - 1;
+      });
+    }, 1000);
+    return () => clearInterval(t);
+  }, [focusRunning, focusMins, toast]);
+
+  const selectFocusPreset = (mins) => {
+    sfx.tap();
+    setFocusRunning(false);
+    setFocusMins(mins);
+    setFocusSecLeft(mins * 60);
+  };
+
+  const fmtTimer = (sec) => {
+    const m = String(Math.floor(sec / 60)).padStart(2, '0');
+    const s = String(sec % 60).padStart(2, '0');
+    return `${m}:${s}`;
+  };
 
   const today = localTodayYmd();
   const hide = settings.hideBalance;
@@ -202,12 +237,15 @@ export default function LifeOS({ go }) {
       priority: areaFilter === 'today' ? 'urgent' : 'normal',
       dueDate: today,
     });
+    sfx.tap();
     toast('เพิ่มสิ่งที่ต้องทำแล้ว');
   };
 
   const handleToggleTask = async (task) => {
     const nextStatus = task.status === 'done' ? 'todo' : 'done';
     await saveLifeTask({ ...task, status: nextStatus });
+    if (nextStatus === 'done') sfx.taskDone();
+    else sfx.tap();
     toast(nextStatus === 'done' ? 'ทำเครื่องหมายเสร็จแล้ว ✓' : 'ย้ายกลับเป็นรอดำเนินการ');
   };
 
@@ -245,12 +283,25 @@ export default function LifeOS({ go }) {
           <h1 className="h1 truncate">จัดการชีวิต</h1>
           <span className="label-xs truncate">งาน · กิจวัตร · เป้าหมาย</span>
         </div>
-        <div className="row" style={{ gap: 7, flexShrink: 0 }}>
+        <div className="row" style={{ gap: 6, flexShrink: 0 }}>
+          <button
+            id="btn-life-focus"
+            type="button"
+            className={`btn-ghost ${focusOpen || focusRunning ? 'on' : ''}`}
+            style={{ minHeight: 38, padding: '0 10px', borderRadius: 12, fontSize: 13 }}
+            onClick={() => {
+              sfx.tap();
+              setFocusOpen((v) => !v);
+            }}
+          >
+            <Menu26Icon name="menu-focus" size={20} />
+            <span className="num">{focusRunning ? fmtTimer(focusSecLeft) : 'โฟกัส'}</span>
+          </button>
           <button
             id="btn-life-sync"
             type="button"
             className="btn-ghost"
-            style={{ minHeight: 38, padding: '0 11px', borderRadius: 12, fontSize: 13 }}
+            style={{ minHeight: 38, padding: '0 10px', borderRadius: 12, fontSize: 13 }}
             onClick={() => setSyncSheet(true)}
           >
             <PngIcon name="refresh" size={15} />
@@ -271,7 +322,7 @@ export default function LifeOS({ go }) {
             id="btn-add-life"
             type="button"
             className="btn-gold"
-            style={{ width: 'auto', minHeight: 38, padding: '0 13px', borderRadius: 12, fontSize: 13.5 }}
+            style={{ width: 'auto', minHeight: 38, padding: '0 12px', borderRadius: 12, fontSize: 13.5 }}
             onClick={() => {
               if (subTab === 'habits') setHabitModal({});
               else if (subTab === 'goals') setGoalModal({});
@@ -282,6 +333,64 @@ export default function LifeOS({ go }) {
           </button>
         </div>
       </header>
+
+      {/* Collapsible Executive Deep-Work Focus Timer */}
+      {focusOpen && (
+        <section className="card focus-timer-card stack" style={{ gap: 10, padding: '14px 16px' }}>
+          <div className="between">
+            <div className="row" style={{ gap: 10 }}>
+              <Menu26Icon name="menu-focus" size={38} />
+              <div className="col" style={{ gap: 1 }}>
+                <span style={{ fontWeight: 600, fontSize: 14 }}>โหมดจับเวลาโฟกัส (Deep Work)</span>
+                <span className="label-xs">แจ้งเตือนด้วยเสียงคริสตัลเมื่อครบเวลา</span>
+              </div>
+            </div>
+            <span className="num-lg" style={{ color: focusRunning ? 'var(--accent)' : 'var(--ink)' }}>
+              {fmtTimer(focusSecLeft)}
+            </span>
+          </div>
+          <div className="between" style={{ gap: 8, flexWrap: 'wrap' }}>
+            <div className="row" style={{ gap: 6 }}>
+              {[25, 50, 5].map((m) => (
+                <button
+                  key={m}
+                  type="button"
+                  className={`chip num ${focusMins === m ? 'on' : ''}`}
+                  style={{ minHeight: 32, padding: '0 10px', fontSize: 12.5 }}
+                  onClick={() => selectFocusPreset(m)}
+                >
+                  {m === 5 ? 'พัก 5น.' : `${m} นาที`}
+                </button>
+              ))}
+            </div>
+            <div className="row" style={{ gap: 6 }}>
+              <button
+                type="button"
+                className="btn-ghost"
+                style={{ minHeight: 34, padding: '0 11px', fontSize: 12.5 }}
+                onClick={() => {
+                  sfx.tap();
+                  setFocusRunning(false);
+                  setFocusSecLeft(focusMins * 60);
+                }}
+              >
+                รีเซ็ต
+              </button>
+              <button
+                type="button"
+                className="btn-gold"
+                style={{ width: 'auto', minHeight: 34, padding: '0 14px', fontSize: 13 }}
+                onClick={() => {
+                  sfx.tap();
+                  setFocusRunning((r) => !r);
+                }}
+              >
+                {focusRunning ? 'หยุดชั่วคราว' : 'เริ่มโฟกัส'}
+              </button>
+            </div>
+          </div>
+        </section>
+      )}
 
       {/* Lively Daily Momentum Hero Card with SVG Radial Progress Ring */}
       <section className="card hero-focal stack" style={{ gap: 14, padding: '18px' }}>

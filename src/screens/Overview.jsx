@@ -14,13 +14,13 @@ import {
 import { fmtTHB, fmtCurrency, HIDDEN, TH_DAYS, round2 } from '../lib/format';
 import {
   CategoryIcon,
-  BrandMark,
   ExecutiveWalletCard,
   EmptyVisual,
   PngIcon,
   Menu26Icon,
   useUi,
 } from '../components/ui';
+import { ProfileAvatar, resolveUserProfile, getThaiTimeGreeting } from '../components/ProfileStudio';
 import { TxRow } from './Transactions';
 import { computeHabitStreak } from './LifeOS';
 
@@ -30,9 +30,20 @@ const PERIODS = [
   { id: 'month', label: 'เดือน' },
 ];
 
-export default function Overview({ go, openSearch, openNotifications, openTx, openQuickAdd, openBatchSlips, openAppMenu }) {
+export default function Overview({
+  go,
+  openSearch,
+  openNotifications,
+  openTx,
+  openQuickAdd,
+  openBatchSlips,
+  openAppMenu,
+  openProfileStudio,
+}) {
   const {
+    serverUser,
     activeWallets,
+    activeBudgets,
     transactions,
     activeTx,
     categories,
@@ -53,6 +64,8 @@ export default function Overview({ go, openSearch, openNotifications, openTx, op
   const yf = settings.yearFormat;
   const isDark = settings.theme === 'slate';
   const unread = notifications.filter((n) => !n.read).length;
+  const userProfile = useMemo(() => resolveUserProfile(settings, serverUser), [settings, serverUser]);
+  const greeting = getThaiTimeGreeting();
 
   const toggleTheme = () => {
     const next = isDark ? 'daylight' : 'slate';
@@ -63,7 +76,24 @@ export default function Overview({ go, openSearch, openNotifications, openTx, op
   const fxMap = useMemo(() => ({ USDT: usdtRate || 34.5, ...(settings?.fxRates || {}) }), [usdtRate, settings]);
   const totalWalletTHB = scopeBalance(activeWallets, transactions, null, usdtRate);
   const pTotals = useMemo(() => periodTotals(activeTx, period, anchor, fxMap), [activeTx, period, anchor, fxMap]);
+  const thisMonthTotals = useMemo(() => periodTotals(activeTx, 'month', new Date(), fxMap), [activeTx, fxMap]);
   const week7 = useMemo(() => last7DaysExpense(activeTx, anchor, fxMap), [activeTx, anchor, fxMap]);
+
+  // Executive Financial Pulse: Daily Safe-to-Spend & Net Savings Rate
+  const pulse = useMemo(() => {
+    const now = new Date();
+    const daysInMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
+    const daysLeft = Math.max(1, daysInMonth - now.getDate() + 1);
+    const budgetSum = (activeBudgets || []).reduce((s, b) => s + Number(b.amount || 0), 0);
+    const monthlyCap = Number(settings?.monthlySpendTarget) > 0 ? Number(settings.monthlySpendTarget) : budgetSum;
+    const remainingMonthBudget = monthlyCap > 0 ? monthlyCap - thisMonthTotals.expense : null;
+    const safePerDay = remainingMonthBudget != null ? Math.max(0, Math.round(remainingMonthBudget / daysLeft)) : null;
+    const savingsRate =
+      thisMonthTotals.income > 0
+        ? Math.round(((thisMonthTotals.income - thisMonthTotals.expense) / thisMonthTotals.income) * 100)
+        : null;
+    return { monthlyCap, safePerDay, remainingMonthBudget, daysLeft, savingsRate };
+  }, [activeBudgets, settings?.monthlySpendTarget, thisMonthTotals]);
 
   const periodCats = useMemo(() => {
     const map = new Map();
@@ -113,18 +143,33 @@ export default function Overview({ go, openSearch, openNotifications, openTx, op
 
   return (
     <main className="screen stack" style={{ gap: 18 }}>
-      {/* Clean Modern Header + 1-Tap Bento Menu + Sun/Moon Theme Switcher */}
-      <header className="between">
-        <div className="row" style={{ gap: 11, minWidth: 0 }}>
-          <BrandMark size={38} rounded={12} />
-          <div className="col" style={{ gap: 0, minWidth: 0 }}>
-            <h1 className="en truncate" style={{ margin: 0, fontWeight: 800, fontSize: 16.5, letterSpacing: '-0.02em' }}>
-              CE Money
-            </h1>
-            <span className="label-xs">{todayName}</span>
-          </div>
+      {/* Personalized Profile Header + 1-Tap Bento Menu + Sun/Moon Theme Switcher */}
+      <header className="between" style={{ gap: 8 }}>
+        <div className="row" style={{ gap: 10, minWidth: 0, flex: 1 }}>
+          <ProfileAvatar profile={userProfile} size={40} onClick={openProfileStudio} />
+          <button
+            id="btn-header-profile"
+            type="button"
+            onClick={openProfileStudio}
+            style={{
+              background: 'transparent',
+              border: 'none',
+              padding: 0,
+              textAlign: 'left',
+              cursor: 'pointer',
+              minWidth: 0,
+              flex: 1,
+            }}
+          >
+            <div className="truncate" style={{ fontWeight: 700, fontSize: 15, color: 'var(--ink)', lineHeight: 1.25 }}>
+              {userProfile.displayName}
+            </div>
+            <div className="label-xs truncate" style={{ fontSize: 11.5 }}>
+              {greeting} · {todayName}
+            </div>
+          </button>
         </div>
-        <div className="row" style={{ gap: 6 }}>
+        <div className="row" style={{ gap: 6, flexShrink: 0 }}>
           {openAppMenu && (
             <button id="btn-app-menu" type="button" className="icon-btn" onClick={openAppMenu} title="ศูนย์เมนูและคำสั่งด่วน" aria-label="เปิดศูนย์เมนู">
               <Menu26Icon name="nav-menu-on" size={20} />
@@ -167,6 +212,25 @@ export default function Overview({ go, openSearch, openNotifications, openTx, op
 
         <div id="total-wallet-balance" className="num-xl" style={{ marginTop: -6 }}>
           {hide ? HIDDEN : fmtTHB(totalWalletTHB)}
+        </div>
+
+        {/* Executive Financial Pulse: Daily Safe-to-Spend & Monthly Net Savings Rate */}
+        <div className="pulse-strip">
+          <button type="button" className="pulse-pill" onClick={openProfileStudio} title="แตะเพื่อตั้งเพดานรายจ่ายต่อเดือน">
+            <PngIcon name="sparkles" size={14} />
+            {pulse.safePerDay != null ? (
+              <span>
+                ใช้ได้วันนี้ <strong className="num">{hide ? '••••' : fmtTHB(pulse.safePerDay)}</strong>
+              </span>
+            ) : (
+              <span>ตั้งงบใช้ต่อเดือน (Safe-to-Spend)</span>
+            )}
+          </button>
+          {pulse.savingsRate != null && (
+            <span className={`pulse-pill static ${pulse.savingsRate >= 20 ? 'good' : pulse.savingsRate < 0 ? 'warn' : ''}`}>
+              อัตราออมเดือนนี้ <strong className="num">{pulse.savingsRate}%</strong>
+            </span>
+          )}
         </div>
 
         {/* Compact Inline Period Selector + Date Stepper inside Focal Flow Summary */}

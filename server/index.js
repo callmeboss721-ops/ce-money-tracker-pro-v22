@@ -1432,11 +1432,59 @@ async function handleApi(req, res, url) {
     return sendJson(res, 200, { ok: true });
   }
 
-  // Settings (hideBalance, yearFormat, theme, fxRates, trackedSources, ownerAliases, geminiApiKey)
+  // Settings (hideBalance, yearFormat, theme, fxRates, trackedSources, ownerAliases, geminiApiKey, profile, soundPrefs, monthlySpendTarget, quickPresets)
   if (pathname === '/api/settings' && req.method === 'PUT') {
     const body = await readJson(req);
     const row = db.prepare('SELECT settings_json, usdt_rate FROM users WHERE id = ?').get(user.id);
     const cur = JSON.parse(row?.settings_json || '{}');
+
+    let sanitizedProfile;
+    if (body.profile && typeof body.profile === 'object') {
+      const p = body.profile;
+      const prevP = cur.profile && typeof cur.profile === 'object' ? cur.profile : {};
+      const rawAvatar = typeof p.avatarDataUrl === 'string' ? p.avatarDataUrl : prevP.avatarDataUrl || '';
+      const safeAvatar =
+        rawAvatar.startsWith('data:image/') && rawAvatar.length <= 120000 ? rawAvatar : rawAvatar === '' ? '' : prevP.avatarDataUrl || '';
+      sanitizedProfile = {
+        ...prevP,
+        ...(typeof p.displayName === 'string' ? { displayName: p.displayName.slice(0, 60) } : {}),
+        ...(typeof p.roleTitle === 'string' ? { roleTitle: p.roleTitle.slice(0, 80) } : {}),
+        ...(typeof p.bioMantra === 'string' ? { bioMantra: p.bioMantra.slice(0, 140) } : {}),
+        ...(typeof p.badgeLabel === 'string' ? { badgeLabel: p.badgeLabel.slice(0, 28) } : {}),
+        ...(typeof p.coverId === 'string' ? { coverId: p.coverId.slice(0, 20) } : {}),
+        ...(typeof p.ringId === 'string' ? { ringId: p.ringId.slice(0, 20) } : {}),
+        ...(typeof p.avatarMode === 'string' ? { avatarMode: p.avatarMode.slice(0, 24) } : {}),
+        ...(typeof p.monogram === 'string' ? { monogram: p.monogram.slice(0, 4) } : {}),
+        avatarDataUrl: safeAvatar,
+      };
+    }
+
+    let sanitizedSound;
+    if (body.soundPrefs && typeof body.soundPrefs === 'object') {
+      const sp = body.soundPrefs;
+      const prevSp = cur.soundPrefs && typeof cur.soundPrefs === 'object' ? cur.soundPrefs : {};
+      sanitizedSound = {
+        ...prevSp,
+        ...(typeof sp.enabled === 'boolean' ? { enabled: sp.enabled } : {}),
+        ...(['crystal', 'minimal', 'vault'].includes(sp.pack) ? { pack: sp.pack } : {}),
+        ...(typeof sp.volume === 'number' ? { volume: Math.max(0.05, Math.min(1, sp.volume)) } : {}),
+        ...(typeof sp.haptics === 'boolean' ? { haptics: sp.haptics } : {}),
+      };
+    }
+
+    let sanitizedPresets;
+    if (Array.isArray(body.quickPresets)) {
+      sanitizedPresets = body.quickPresets.slice(0, 16).map((qp) => ({
+        id: String(qp.id || uid()).slice(0, 40),
+        label: String(qp.label || '').slice(0, 40),
+        type: ['income', 'expense', 'transfer'].includes(qp.type) ? qp.type : 'expense',
+        amount: Number(qp.amount) > 0 ? Number(qp.amount) : 0,
+        categoryId: qp.categoryId ? String(qp.categoryId).slice(0, 40) : null,
+        walletId: qp.walletId ? String(qp.walletId).slice(0, 40) : null,
+        note: typeof qp.note === 'string' ? qp.note.slice(0, 80) : '',
+      }));
+    }
+
     const next = {
       ...cur,
       ...(typeof body.hideBalance === 'boolean' ? { hideBalance: body.hideBalance } : {}),
@@ -1446,6 +1494,12 @@ async function handleApi(req, res, url) {
       ...(Array.isArray(body.trackedSources) ? { trackedSources: body.trackedSources.slice(0, 30) } : {}),
       ...(typeof body.ownerAliases === 'string' ? { ownerAliases: body.ownerAliases.slice(0, 300) } : {}),
       ...(typeof body.geminiApiKey === 'string' ? { geminiApiKey: body.geminiApiKey.trim().slice(0, 160) } : {}),
+      ...(typeof body.monthlySpendTarget === 'number' && body.monthlySpendTarget >= 0
+        ? { monthlySpendTarget: Math.round(body.monthlySpendTarget) }
+        : {}),
+      ...(sanitizedProfile ? { profile: sanitizedProfile } : {}),
+      ...(sanitizedSound ? { soundPrefs: sanitizedSound } : {}),
+      ...(sanitizedPresets ? { quickPresets: sanitizedPresets } : {}),
     };
     const nextUsdt = next.fxRates?.USDT > 0 ? Number(next.fxRates.USDT) : Number(row?.usdt_rate || 34.5);
     db.prepare('UPDATE users SET settings_json = ?, usdt_rate = ?, updated_at = ? WHERE id = ?').run(
