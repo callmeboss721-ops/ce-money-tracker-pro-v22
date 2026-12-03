@@ -59,6 +59,25 @@ export function StoreProvider({ children }) {
     }
     if (data.botPrefs) setBotPrefs(data.botPrefs);
     if (typeof data.botConfigured === 'boolean') setBotConfigured(data.botConfigured);
+
+    // Save non-destructive client mirror so serverless /tmp cold-starts never lose user data
+    if (!isStandaloneRef.current && data.user?.id && ((data.transactions || []).length > 0 || (data.budgets || []).length > 0 || (data.counterpartyRules || []).length > 0)) {
+      try {
+        window.localStorage.setItem(
+          `ce_srv_mirror_${data.user.id}`,
+          JSON.stringify({
+            wallets: data.wallets || [],
+            categories: data.categories || [],
+            transactions: data.transactions || [],
+            budgets: data.budgets || [],
+            recurring: data.recurring || [],
+            counterpartyRules: data.counterpartyRules || [],
+          }),
+        );
+      } catch {
+        /* ignore quota */
+      }
+    }
   }, []);
 
   const probeServerHealth = useCallback(async () => {
@@ -90,7 +109,21 @@ export function StoreProvider({ children }) {
       applyBootstrap(localData);
       return localData;
     }
-    const data = await apiJson('/api/bootstrap');
+    let data = await apiJson('/api/bootstrap');
+    if (data?.user?.id && (data.transactions || []).length === 0) {
+      try {
+        const rawMirror = window.localStorage.getItem(`ce_srv_mirror_${data.user.id}`);
+        if (rawMirror) {
+          const mirror = JSON.parse(rawMirror);
+          if ((mirror.transactions || []).length > 0 || (mirror.budgets || []).length > 0) {
+            const rehydrated = await apiJson('/api/sync', { method: 'POST', body: mirror });
+            data = { ...data, ...rehydrated };
+          }
+        }
+      } catch {
+        /* ignore */
+      }
+    }
     applyBootstrap(data);
     return data;
   }, [applyBootstrap]);
@@ -109,6 +142,8 @@ export function StoreProvider({ children }) {
               categories: localSnap.categories || [],
               transactions: localSnap.transactions || [],
               budgets: localSnap.budgets || [],
+              recurring: localSnap.recurring || [],
+              counterpartyRules: localSnap.counterpartyRules || [],
             },
           });
           applyBootstrap(syncedSnap);

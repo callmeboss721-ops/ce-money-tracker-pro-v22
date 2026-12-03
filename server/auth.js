@@ -134,15 +134,18 @@ export function authenticateRequest(req, res) {
     return verifyTelegramInitData(String(initData), process.env.BOT_TOKEN, maxAge);
   }
 
-  const allowPreview = process.env.ALLOW_DEV_PREVIEW === 'true' && process.env.NODE_ENV !== 'production';
-  if (allowPreview) {
+  const allowBrowserSession =
+    (process.env.ALLOW_DEV_PREVIEW === 'true' && process.env.NODE_ENV !== 'production') ||
+    (process.env.ALLOW_BROWSER_SESSION === 'true' && !process.env.OWNER_TELEGRAM_ID);
+  if (allowBrowserSession) {
     const cookies = parseCookies(req.headers.cookie || '');
     let uid = verifyDevUid(cookies.ce_dev_session);
     if (!uid) {
       uid = `dev_${crypto.randomBytes(8).toString('hex')}`;
+      const isHttps = req.headers['x-forwarded-proto'] === 'https' || Boolean(process.env.VERCEL);
       res.setHeader(
         'Set-Cookie',
-        `ce_dev_session=${encodeURIComponent(signDevUid(uid))}; Path=/; HttpOnly; SameSite=Lax; Max-Age=2592000`,
+        `ce_dev_session=${encodeURIComponent(signDevUid(uid))}; Path=/; HttpOnly; SameSite=Lax${isHttps ? '; Secure' : ''}; Max-Age=31536000`,
       );
     }
     return {
@@ -150,11 +153,11 @@ export function authenticateRequest(req, res) {
       user: {
         id: uid,
         telegramId: null,
-        firstName: 'โหมดตัวอย่าง',
-        lastName: '(Preview)',
+        firstName: 'บัญชีส่วนตัว',
+        lastName: '',
         username: '',
         photoUrl: '',
-        authMode: 'preview',
+        authMode: 'browser_private',
       },
     };
   }
