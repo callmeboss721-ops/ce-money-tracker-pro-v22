@@ -249,7 +249,9 @@ addColumnIfMissing('slips', 'data_b64', 'TEXT');
 db.exec(`UPDATE transactions SET amount_thb = ROUND(amount * COALESCE(fx_rate, 1), 2) WHERE amount_thb IS NULL`);
 
 export function roundAmount(n, currency = 'THB') {
-  const factor = currency === 'USDT' ? 10000 : 100;
+  const c = String(currency || 'THB').toUpperCase();
+  const dec = c === 'BTC' ? 8 : c === 'ETH' ? 6 : ['USDT', 'USDC', 'SOL', 'BNB', 'XRP'].includes(c) ? 4 : 2;
+  const factor = 10 ** dec;
   return Math.round((Number(n || 0) + Number.EPSILON) * factor) / factor;
 }
 

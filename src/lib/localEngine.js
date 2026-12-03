@@ -408,7 +408,10 @@ export const localEngine = {
     const last4 = w.last4 ? String(w.last4).replace(/\D/g, '').slice(-4) : null;
     const idx = w.id ? st.wallets.findIndex((x) => x.id === w.id) : -1;
     const prev = idx >= 0 ? st.wallets[idx] : null;
-    const cur = w.currency === 'USDT' ? 'USDT' : 'THB';
+    const cur = String(w.currency || 'THB').trim().toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6) || 'THB';
+    const dec = cur === 'BTC' ? 8 : cur === 'ETH' ? 6 : ['USDT', 'USDC', 'SOL', 'BNB', 'XRP'].includes(cur) ? 4 : 2;
+    const factor = 10 ** dec;
+    const roundedInit = Math.round((Number(w.initialBalance || 0) + Number.EPSILON) * factor) / factor;
     const rec = {
       order: st.wallets.length,
       deletedAt: null,
@@ -418,7 +421,7 @@ export const localEngine = {
       id: prev?.id || w.id || makeUid(),
       currency: cur,
       last4: last4 && last4.length === 4 ? last4 : null,
-      initialBalance: cur === 'USDT' ? round4(w.initialBalance || 0) : round2(w.initialBalance || 0),
+      initialBalance: roundedInit,
       updatedAt: now,
     };
     if (idx >= 0) st.wallets[idx] = rec;

@@ -49,10 +49,11 @@ function MonthlyBarChart({ series }) {
 }
 
 export default function Summary({ defaultView = 'wallets' }) {
-  const { activeTx, activeWallets, transactions, categories, wallets, settings, usdtRate, exportCsv } = useStore();
+  const { activeTx, activeWallets, transactions, categories, wallets, settings, fxMap: storeFxMap, syncCryptoRates, exportCsv } = useStore();
   const { toast } = useUi();
   const [view, setView] = useState(defaultView);
   const [wForm, setWForm] = useState(null);
+  const [syncingPrices, setSyncingPrices] = useState(false);
   const now = new Date();
   const [sel, setSel] = useState({ y: now.getFullYear(), m: now.getMonth() });
   const [catType, setCatType] = useState('expense');
@@ -65,7 +66,7 @@ export default function Summary({ defaultView = 'wallets' }) {
     setSel({ y: d.getFullYear(), m: d.getMonth() });
   };
 
-  const fxMap = useMemo(() => ({ USDT: usdtRate, ...(settings.fxRates || {}) }), [usdtRate, settings.fxRates]);
+  const fxMap = storeFxMap;
   const monthTx = useMemo(() => activeTx.filter((t) => inMonth(t, sel.y, sel.m)), [activeTx, sel]);
   const totals = useMemo(() => monthTotals(activeTx, sel.y, sel.m, fxMap), [activeTx, sel, fxMap]);
   const net = round2(totals.income - totals.expense);
@@ -132,16 +133,55 @@ export default function Summary({ defaultView = 'wallets' }) {
     }
   };
 
+  const handleSyncPrices = async () => {
+    if (syncingPrices) return;
+    setSyncingPrices(true);
+    try {
+      const res = await syncCryptoRates();
+      toast(`อัปเดตราคาเหรียญ & เรทสดสำเร็จ (${res?.source || 'live'})`);
+    } catch (err) {
+      toast(err.message || 'ดึงราคาตลาดไม่สำเร็จ');
+    } finally {
+      setSyncingPrices(false);
+    }
+  };
+
   let acc = 0;
   const R = 52;
   const C = 2 * Math.PI * R;
-  const grandTotal = scopeBalance(activeWallets, transactions, null, usdtRate);
+  const grandTotal = scopeBalance(activeWallets, transactions, null, fxMap);
+
+  const allocation = useMemo(() => {
+    const meta = [
+      { group: 'bank', label: 'ธนาคาร', color: '#2563EB' },
+      { group: 'crypto', label: 'คริปโต & Web3', color: '#F59E0B' },
+      { group: 'ewallet', label: 'อีวอลเล็ท', color: '#10B981' },
+      { group: 'cash', label: 'เงินสด', color: '#64748B' },
+    ];
+    const items = meta.map((m) => {
+      const val = activeWallets
+        .filter((w) => w.group === m.group)
+        .reduce((s, w) => s + Math.max(0, walletBalanceTHB(w, transactions, fxMap)), 0);
+      return { ...m, val: round2(val) };
+    });
+    const posSum = items.reduce((s, i) => s + i.val, 0);
+    return items.map((i) => ({ ...i, pct: posSum > 0 ? Math.round((i.val / posSum) * 100) : 0 }));
+  }, [activeWallets, transactions, fxMap]);
+
+  const TICKER_COINS = [
+    { sym: 'BTC', provider: 'BTC' },
+    { sym: 'ETH', provider: 'ETH' },
+    { sym: 'SOL', provider: 'SOL' },
+    { sym: 'BNB', provider: 'BNB' },
+    { sym: 'USDT', provider: 'USDT' },
+    { sym: 'USDC', provider: 'USDC' },
+  ];
 
   return (
     <main className="screen stack" style={{ gap: 16 }}>
       <header className="between">
         <h1 className="h1">
-          {view === 'wallets' ? 'บัญชีและวอลเล็ท' : view === 'summary' ? 'สรุปรายเดือน' : 'งบประมาณ'}
+          {view === 'wallets' ? 'บัญชีและพอร์ตทรัพย์สิน' : view === 'summary' ? 'สรุปรายเดือน' : 'งบประมาณ'}
         </h1>
         {view === 'wallets' && (
           <button className="btn-ghost" onClick={() => setWForm({})}>
@@ -151,21 +191,85 @@ export default function Summary({ defaultView = 'wallets' }) {
       </header>
 
       <div className="period-seg" role="tablist">
-        <button role="tab" aria-selected={view === 'wallets'} className={view === 'wallets' ? 'on' : ''} onClick={() => setView('wallets')}>บัญชี</button>
+        <button role="tab" aria-selected={view === 'wallets'} className={view === 'wallets' ? 'on' : ''} onClick={() => setView('wallets')}>บัญชี & เหรียญ</button>
         <button id="tab-summary-sub" role="tab" aria-selected={view === 'summary'} className={view === 'summary' ? 'on' : ''} onClick={() => setView('summary')}>สรุป & CSV</button>
         <button id="tab-budgets-sub" role="tab" aria-selected={view === 'budgets'} className={view === 'budgets' ? 'on' : ''} onClick={() => setView('budgets')}>งบประมาณ</button>
       </div>
 
       {view === 'wallets' ? (
         <div className="stack" style={{ gap: 16 }}>
-          <section className="card hero-focal" style={{ padding: '20px 18px' }}>
-            <span className="label">ยอดรวมสุทธิทุกบัญชี (บาท)</span>
-            <div className="num-xl" style={{ marginTop: 6 }}>{hide ? HIDDEN : fmtTHB(grandTotal)}</div>
+          <section className="card hero-focal stack" style={{ gap: 12, padding: '20px 18px' }}>
+            <span className="label">มูลค่าพอร์ตทรัพย์สินสุทธิรวม (บาท)</span>
+            <div className="num-xl" style={{ marginTop: -4 }}>{hide ? HIDDEN : fmtTHB(grandTotal)}</div>
+
+            {/* Asset Allocation Bar */}
+            <div className="flow-meter" style={{ height: 8 }} aria-hidden="true">
+              {allocation.some((a) => a.val > 0) ? (
+                allocation
+                  .filter((a) => a.val > 0)
+                  .map((a) => <span key={a.group} style={{ width: `${Math.max(4, a.pct)}%`, background: a.color }} />)
+              ) : (
+                <span style={{ width: '100%', background: 'var(--line)' }} />
+              )}
+            </div>
+            <div className="row" style={{ gap: 10, flexWrap: 'wrap' }}>
+              {allocation.map((a) => (
+                <span key={a.group} className="row label-xs" style={{ gap: 5 }}>
+                  <span style={{ width: 8, height: 8, borderRadius: 99, background: a.color, flexShrink: 0 }} />
+                  {a.label} <strong className="num">{a.pct}%</strong>
+                </span>
+              ))}
+            </div>
           </section>
+
+          {/* Live Crypto & FX Price Board */}
+          <section className="card stack" style={{ gap: 10, padding: '14px 16px' }}>
+            <div className="between">
+              <div className="col" style={{ gap: 1 }}>
+                <span style={{ fontWeight: 600, fontSize: 14 }}>กระดานราคาเหรียญ & เรทสด (THB)</span>
+                <span className="label-xs">ใช้คำนวณมูลค่ากระเป๋าคริปโตและเงินตราต่างประเทศอัตโนมัติ</span>
+              </div>
+              <button
+                id="btn-sync-crypto-rates"
+                type="button"
+                className="btn-ghost"
+                disabled={syncingPrices}
+                style={{ minHeight: 34, padding: '0 11px', fontSize: 12.5, flexShrink: 0 }}
+                onClick={handleSyncPrices}
+              >
+                <PngIcon name="refresh" size={13} className={syncingPrices ? 'spin' : ''} />
+                {syncingPrices ? 'กำลังดึง...' : 'อัปเดตราคาสด'}
+              </button>
+            </div>
+            <div className="bento-menu-grid">
+              {TICKER_COINS.map((c) => (
+                <div
+                  key={c.sym}
+                  className="row"
+                  style={{
+                    gap: 9,
+                    padding: '9px 11px',
+                    borderRadius: 14,
+                    background: 'var(--bg-2)',
+                    border: '1px solid var(--line)',
+                  }}
+                >
+                  <WalletLogo code={c.provider} size={28} />
+                  <div className="col" style={{ gap: 0, minWidth: 0 }}>
+                    <span className="en" style={{ fontWeight: 700, fontSize: 12.5 }}>{c.sym}</span>
+                    <span className="num label-xs" style={{ fontWeight: 600, color: 'var(--text)' }}>
+                      {fmtTHB(fxMap[c.sym] || 0)}
+                    </span>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </section>
+
           <div className="exec-deck" role="region" aria-label="การ์ดบัญชีและวอลเล็ท">
             {activeWallets.map((w) => {
-              const b = walletBalance(w, transactions);
-              const bThb = walletBalanceTHB(w, transactions, usdtRate);
+              const b = walletBalance(w, transactions, null, fxMap);
+              const bThb = walletBalanceTHB(w, transactions, fxMap);
               return (
                 <ExecutiveWalletCard
                   key={w.id}
@@ -188,8 +292,8 @@ export default function Summary({ defaultView = 'wallets' }) {
                 </div>
                 <div className="inset-group">
                   {list.map((w) => {
-                    const b = walletBalance(w, transactions);
-                    const bThb = walletBalanceTHB(w, transactions, usdtRate);
+                    const b = walletBalance(w, transactions, null, fxMap);
+                    const bThb = walletBalanceTHB(w, transactions, fxMap);
                     return (
                       <button key={w.id} className="inset-row" onClick={() => setWForm(w)}>
                         <WalletLogo code={w.providerCode} />
@@ -201,7 +305,7 @@ export default function Summary({ defaultView = 'wallets' }) {
                           <span className="num-md" style={{ color: b < 0 ? 'var(--expense)' : 'var(--text)' }}>
                             {hide ? HIDDEN : fmtCurrency(b, w.currency)}
                           </span>
-                          {w.currency === 'USDT' && !hide && <span className="label-xs num">≈ {fmtTHB(bThb)}</span>}
+                          {w.currency && w.currency !== 'THB' && !hide && <span className="label-xs num">≈ {fmtTHB(bThb)}</span>}
                         </div>
                       </button>
                     );

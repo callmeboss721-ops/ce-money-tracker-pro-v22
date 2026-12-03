@@ -1,6 +1,20 @@
 import { daysInMonth, round2, round4, shortDate, monthLabel, TH_DAYS_SHORT, dayKey } from './format';
+import { DEFAULT_MARKET_RATES_THB, roundByCurrency } from './cryptoHub';
 
 export const alive = (x) => !x.deletedAt;
+
+export function resolveRateTHB(currency, rateOrMap = 34.5) {
+  const cur = String(currency || 'THB').toUpperCase();
+  if (cur === 'THB') return 1;
+  if (rateOrMap && typeof rateOrMap === 'object') {
+    if (Number(rateOrMap[cur]) > 0) return Number(rateOrMap[cur]);
+    if (cur === 'USDT' && Number(rateOrMap.USDT) > 0) return Number(rateOrMap.USDT);
+  }
+  if (typeof rateOrMap === 'number' && rateOrMap > 0 && (cur === 'USDT' || cur === 'USDC' || cur === 'USD')) {
+    return rateOrMap;
+  }
+  return DEFAULT_MARKET_RATES_THB[cur] || 0;
+}
 
 /**
  * Value of transaction in THB.
@@ -11,6 +25,7 @@ export function hasFxRate(tx, fxRates = {}) {
   if (!tx.currency || tx.currency === 'THB') return true;
   if (tx.fxRate && Number(tx.fxRate) > 0) return true;
   if (fxRates && Number(fxRates[tx.currency]) > 0) return true;
+  if (DEFAULT_MARKET_RATES_THB[tx.currency] > 0) return true;
   return false;
 }
 
@@ -19,13 +34,11 @@ export function txTHB(tx, rateOrMap = 34.5) {
   if (tx.fxRate && Number(tx.fxRate) > 0) {
     return tx.amountTHB != null ? Number(tx.amountTHB) : round2((Number(tx.amount) || 0) * Number(tx.fxRate));
   }
-  if (rateOrMap && typeof rateOrMap === 'object' && Number(rateOrMap[tx.currency]) > 0) {
-    return round2((Number(tx.amount) || 0) * Number(rateOrMap[tx.currency]));
+  const resolved = resolveRateTHB(tx.currency, rateOrMap);
+  if (resolved > 0) {
+    return round2((Number(tx.amount) || 0) * resolved);
   }
-  if (tx.currency === 'USDT' && typeof rateOrMap === 'number' && rateOrMap > 0) {
-    return round2((Number(tx.amount) || 0) * rateOrMap);
-  }
-  return 0; // Unmapped foreign currency: excluded from THB total until rate is set
+  return 0;
 }
 
 /** Signed THB effect for net daily / monthly display (transfers only affect net by any fee). */
@@ -33,16 +46,16 @@ export function signed(tx, fallbackRate = 34.5) {
   if (tx.type === 'income') return txTHB(tx, fallbackRate);
   if (tx.type === 'expense') return -txTHB(tx, fallbackRate);
   if (tx.type === 'transfer' && tx.fee) {
-    const fx = tx.currency && tx.currency !== 'THB' ? Number(tx.fxRate || fallbackRate) : 1;
+    const fx = tx.currency && tx.currency !== 'THB' ? Number(tx.fxRate || resolveRateTHB(tx.currency, fallbackRate) || 34.5) : 1;
     return -round2(Number(tx.fee) * fx);
   }
   return 0;
 }
 
-/** Balance of a wallet in its own currency (THB or USDT). */
-export function walletBalance(wallet, txs, before = null) {
+/** Balance of a wallet in its own native currency (THB, USDT, BTC, ETH, SOL, BNB, USD, etc.). */
+export function walletBalance(wallet, txs, before = null, rateOrMap = 34.5) {
   let b = Number(wallet.initialBalance) || 0;
-  const wCur = wallet.currency || 'THB';
+  const wCur = (wallet.currency || 'THB').toUpperCase();
 
   for (const t of txs) {
     if (t.deletedAt) continue;
@@ -57,25 +70,29 @@ export function walletBalance(wallet, txs, before = null) {
       }
     } else if (t.walletId === wallet.id) {
       let amt = Number(t.amount) || 0;
-      const tCur = t.currency || 'THB';
+      const tCur = (t.currency || 'THB').toUpperCase();
       if (tCur !== wCur) {
-        const fx = Number(t.fxRate || 34.5);
-        amt = wCur === 'THB' ? amt * fx : amt / fx;
+        const tRate = Number(t.fxRate) > 0 ? Number(t.fxRate) : resolveRateTHB(tCur, rateOrMap) || 1;
+        const wRate = resolveRateTHB(wCur, rateOrMap) || 1;
+        amt = (amt * tRate) / wRate;
       }
       b += t.type === 'income' ? amt : -amt;
     }
   }
-  return wCur === 'USDT' ? round4(b) : round2(b);
+  return roundByCurrency(b, wCur);
 }
 
-export function walletBalanceTHB(wallet, txs, usdtRate = 34.5, before = null) {
-  const native = walletBalance(wallet, txs, before);
-  return wallet.currency === 'USDT' ? round2(native * (usdtRate || 34.5)) : round2(native);
+export function walletBalanceTHB(wallet, txs, rateOrMap = 34.5, before = null) {
+  const native = walletBalance(wallet, txs, before, rateOrMap);
+  const wCur = (wallet.currency || 'THB').toUpperCase();
+  if (wCur === 'THB') return round2(native);
+  const r = resolveRateTHB(wCur, rateOrMap);
+  return round2(native * r);
 }
 
 /** Total balance in THB across a set of wallets. */
-export function scopeBalance(wallets, txs, before = null, usdtRate = 34.5) {
-  return round2(wallets.reduce((s, w) => s + walletBalanceTHB(w, txs, usdtRate, before), 0));
+export function scopeBalance(wallets, txs, before = null, rateOrMap = 34.5) {
+  return round2(wallets.reduce((s, w) => s + walletBalanceTHB(w, txs, rateOrMap, before), 0));
 }
 
 export function inMonth(t, y, m) {

@@ -5,6 +5,8 @@ export const TH_DAYS_SHORT = ['อา.', 'จ.', 'อ.', 'พ.', 'พฤ.', 'ศ
 
 const nf2 = new Intl.NumberFormat('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const nfUsdt = new Intl.NumberFormat('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 4 });
+const nfEth = new Intl.NumberFormat('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 6 });
+const nfBtc = new Intl.NumberFormat('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 8 });
 
 /** ฿ 7,928.92 — always absolute; colour conveys direction (no minus sign). */
 export function fmtTHB(n) {
@@ -17,9 +19,15 @@ export function fmtUSDT(n) {
 }
 
 export function fmtCurrency(n, currency = 'THB') {
-  if (!currency || currency === 'THB') return fmtTHB(n);
-  if (currency === 'USDT') return fmtUSDT(n);
-  return `${nf2.format(Math.abs(Number(n) || 0))} ${currency}`;
+  const cur = String(currency || 'THB').toUpperCase();
+  const abs = Math.abs(Number(n) || 0);
+  if (cur === 'THB') return fmtTHB(abs);
+  if (cur === 'USDT') return fmtUSDT(abs);
+  if (cur === 'BTC') return `${nfBtc.format(abs)} BTC`;
+  if (cur === 'ETH') return `${nfEth.format(abs)} ETH`;
+  if (['USDC', 'SOL', 'BNB', 'XRP'].includes(cur)) return `${nfUsdt.format(abs)} ${cur}`;
+  if (cur === 'USD') return `$${nf2.format(abs)}`;
+  return `${nf2.format(abs)} ${cur}`;
 }
 
 export const HIDDEN = '฿ ••••••';

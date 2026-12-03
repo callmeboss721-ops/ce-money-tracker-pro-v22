@@ -318,6 +318,7 @@ export function ExecutiveBriefSheet({ onClose }) {
     activeLifeTasks,
     activeLifeHabits,
     usdtRate,
+    fxMap,
     settings,
   } = useStore();
   const { toast } = useUi();
@@ -326,9 +327,8 @@ export function ExecutiveBriefSheet({ onClose }) {
   const profile = useMemo(() => resolveUserProfile(settings, serverUser), [settings, serverUser]);
   const now = new Date();
   const monthLabel = `${TH_MONTHS[now.getMonth()]} ${yearOf(now.getFullYear(), settings.yearFormat)}`;
-  const fxMap = useMemo(() => ({ USDT: usdtRate || 34.5, ...(settings?.fxRates || {}) }), [usdtRate, settings]);
 
-  const netWorthTHB = scopeBalance(activeWallets, transactions, null, usdtRate);
+  const netWorthTHB = scopeBalance(activeWallets, transactions, null, fxMap);
   const monthTotals = useMemo(() => periodTotals(activeTx, 'month', now, fxMap), [activeTx, fxMap]); // eslint-disable-line
   const savingsRate =
     monthTotals.income > 0

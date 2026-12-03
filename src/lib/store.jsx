@@ -7,6 +7,7 @@ import { inferChannelFromWallet } from './channels';
 import { localEngine, safeSessionGet, safeSessionSet } from './localEngine';
 import { analyzeSlipClient } from './slipReader';
 import { configureSoundFx, sfx } from './soundFx';
+import { DEFAULT_MARKET_RATES_THB, fetchLiveMarketRatesTHB, roundByCurrency, sanitizeWalletCurrency } from './cryptoHub';
 
 const StoreCtx = createContext(null);
 export const useStore = () => useContext(StoreCtx);
@@ -342,6 +343,28 @@ export function StoreProvider({ children }) {
     return res.rate;
   }, []);
 
+  const syncCryptoRates = useCallback(async () => {
+    if (isStandaloneRef.current) {
+      const live = await fetchLiveMarketRatesTHB();
+      if (live?.rates) {
+        const nextFx = { ...(settings?.fxRates || {}), ...live.rates };
+        localEngine.updateSettings({ fxRates: nextFx, cryptoRatesUpdatedAt: live.updatedAt });
+        if (live.rates.USDT > 0) setUsdtRate(live.rates.USDT);
+        await reload();
+        sfx.profileSave();
+        return { rates: nextFx, source: live.source, updatedAt: live.updatedAt };
+      }
+      return { rates: settings?.fxRates || DEFAULT_MARKET_RATES_THB, source: 'saved' };
+    }
+    const res = await apiJson('/api/crypto-rates');
+    if (res?.rates) {
+      setSettings((prev) => ({ ...prev, fxRates: { ...(prev.fxRates || {}), ...res.rates }, cryptoRatesUpdatedAt: res.updatedAt || prev.cryptoRatesUpdatedAt }));
+      if (res.usdtRate > 0) setUsdtRate(Number(res.usdtRate));
+      sfx.profileSave();
+    }
+    return res;
+  }, [settings, reload]);
+
   // ---------- transactions ----------
   const saveTransaction = useCallback(
     async (draft, slip) => {
@@ -362,13 +385,13 @@ export function StoreProvider({ children }) {
       } else if (slip === null) {
         slipId = null;
       }
-      const cur = String(draft.currency || 'THB').toUpperCase();
+      const cur = sanitizeWalletCurrency(draft.currency);
       const payload = {
         ...prev,
         ...draft,
         id: draft.id || uid(),
         currency: cur,
-        amount: cur === 'USDT' ? round4(draft.amount) : round2(draft.amount),
+        amount: roundByCurrency(draft.amount, cur),
         slipId,
         slipHash,
       };
@@ -414,12 +437,12 @@ export function StoreProvider({ children }) {
             slipId = uploaded.id;
             if (!slipHash && uploaded.slipHash) slipHash = uploaded.slipHash;
           }
-          const cur = String(draft.currency || 'THB').toUpperCase();
+          const cur = sanitizeWalletCurrency(draft.currency);
           const payload = {
             ...draft,
             id: draft.id || uid(),
             currency: cur,
-            amount: cur === 'USDT' ? round4(draft.amount) : round2(draft.amount),
+            amount: roundByCurrency(draft.amount, cur),
             slipId,
             slipHash,
           };
@@ -489,13 +512,13 @@ export function StoreProvider({ children }) {
         return;
       }
       const last4 = w.last4 ? String(w.last4).replace(/\D/g, '').slice(-4) : null;
-      const cur = w.currency === 'USDT' ? 'USDT' : 'THB';
+      const cur = sanitizeWalletCurrency(w.currency);
       const payload = {
         ...w,
         id: w.id || uid(),
         currency: cur,
         last4: last4 && last4.length === 4 ? last4 : null,
-        initialBalance: cur === 'USDT' ? round4(w.initialBalance || 0) : round2(w.initialBalance || 0),
+        initialBalance: roundByCurrency(w.initialBalance || 0, cur),
       };
       if (w.id) await apiJson(`/api/wallets/${encodeURIComponent(w.id)}`, { method: 'PUT', body: payload });
       else await apiJson('/api/wallets', { method: 'POST', body: payload });
@@ -1002,8 +1025,10 @@ export function StoreProvider({ children }) {
       activeLifeTasks: lifeTasks.filter((t) => !t.deletedAt),
       activeLifeHabits: lifeHabits.filter((h) => !h.deletedAt),
       activeLifeGoals: lifeGoals.filter((g) => !g.deletedAt),
+      fxMap: { ...DEFAULT_MARKET_RATES_THB, USDT: usdtRate || 34.0, ...(settings?.fxRates || {}) },
       refreshRate,
       saveUsdtRate,
+      syncCryptoRates,
       saveTransaction,
       analyzeSlipFile,
       saveBatchTransactions,
@@ -1074,6 +1099,7 @@ export function StoreProvider({ children }) {
       botMeta,
       refreshRate,
       saveUsdtRate,
+      syncCryptoRates,
       saveTransaction,
       analyzeSlipFile,
       saveBatchTransactions,

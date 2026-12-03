@@ -5,6 +5,7 @@ import crypto from 'node:crypto';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { authenticateRequest, signSlipToken, verifySlipToken } from './auth.js';
 import { detectMerchantCode, merchantNameByCode } from '../src/lib/merchantRules.js';
+import { fetchLiveMarketRatesTHB, sanitizeWalletCurrency } from '../src/lib/cryptoHub.js';
 import {
   db,
   SLIPS_DIR,
@@ -375,6 +376,26 @@ async function handleApi(req, res, url) {
     return sendJson(res, 200, { ok: true, rate });
   }
 
+  // Live Multi-Coin & FX Market Rates (USDT, USDC, USD, BTC, ETH, SOL, BNB, XRP, TRX -> THB)
+  if (pathname === '/api/crypto-rates' && req.method === 'GET') {
+    const live = await fetchLiveMarketRatesTHB();
+    const row = db.prepare('SELECT settings_json, usdt_rate FROM users WHERE id = ?').get(user.id);
+    const curSettings = JSON.parse(row?.settings_json || '{}');
+    if (live?.rates) {
+      const nextFx = { ...(curSettings.fxRates || {}), ...live.rates };
+      const nextUsdt = Number(live.rates.USDT || row?.usdt_rate || 34.5);
+      const nextSettings = { ...curSettings, fxRates: nextFx, cryptoRatesUpdatedAt: live.updatedAt };
+      db.prepare('UPDATE users SET settings_json = ?, usdt_rate = ?, updated_at = ? WHERE id = ?').run(
+        JSON.stringify(nextSettings),
+        nextUsdt,
+        live.updatedAt,
+        user.id,
+      );
+      return sendJson(res, 200, { ok: true, rates: nextFx, usdtRate: nextUsdt, source: live.source, updatedAt: live.updatedAt });
+    }
+    return sendJson(res, 200, { ok: true, rates: curSettings.fxRates || {}, usdtRate: Number(row?.usdt_rate || 34.5), source: 'saved' });
+  }
+
   // POST /api/slips/analyze — Hybrid Slip & Receipt Auto-Reader (Mini-QR + Gemini Vision / Local Tesseract OCR)
   if (pathname === '/api/slips/analyze' && req.method === 'POST') {
     const ct = (req.headers['content-type'] || '').toLowerCase();
@@ -680,7 +701,7 @@ async function handleApi(req, res, url) {
     const body = await readJson(req);
     const id = walletMatch ? walletMatch[1] : body.id || uid();
     const last4 = sanitizeLast4(body.last4);
-    const currency = body.currency === 'USDT' ? 'USDT' : 'THB';
+    const currency = sanitizeWalletCurrency(body.currency);
     const now = new Date().toISOString();
     const prev = db.prepare('SELECT created_at, sort_order FROM wallets WHERE user_id = ? AND id = ?').get(user.id, id);
     const order = prev?.sort_order ?? (body.order ?? 99);
@@ -1521,7 +1542,7 @@ async function handleApi(req, res, url) {
       if (!w?.id) continue;
       const cur = db.prepare('SELECT updated_at FROM wallets WHERE user_id = ? AND id = ?').get(user.id, w.id);
       if (!cur || (w.updatedAt || w.createdAt || '') >= (cur.updated_at || '')) {
-        const curCode = w.currency === 'USDT' ? 'USDT' : 'THB';
+        const curCode = sanitizeWalletCurrency(w.currency);
         db.prepare(
           `INSERT INTO wallets (user_id, id, provider_code, grp, name, last4, initial_balance, currency, sort_order, deleted_at, created_at, updated_at)
            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)

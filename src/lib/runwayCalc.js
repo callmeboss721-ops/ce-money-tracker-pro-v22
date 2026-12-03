@@ -3,6 +3,8 @@
  * Shared between Browser UI (ExecutiveSuites.jsx / Overview.jsx) and Telegram Bot (server/bot.js)
  */
 
+import { DEFAULT_MARKET_RATES_THB } from './cryptoHub.js';
+
 function toYmd(dt) {
   const y = dt.getFullYear();
   const m = String(dt.getMonth() + 1).padStart(2, '0');
@@ -30,11 +32,12 @@ export function compute30DayRunway({
   usdtRate = 34.5,
   fxRates = {},
 }) {
-  const fx = { USDT: Number(usdtRate || 34.5), ...fxRates };
+  const fx = { ...DEFAULT_MARKET_RATES_THB, USDT: Number(usdtRate || 34.5), ...fxRates };
   const toThb = (amt, cur = 'THB', explicitRate = 1) => {
     const n = Number(amt || 0);
     if (!cur || cur === 'THB') return n;
-    const r = Number(explicitRate) > 0 && explicitRate !== 1 ? Number(explicitRate) : Number(fx[cur] || usdtRate || 34.5);
+    const key = String(cur).toUpperCase();
+    const r = Number(explicitRate) > 0 && explicitRate !== 1 ? Number(explicitRate) : Number(fx[key] || usdtRate || 34.5);
     return n * r;
   };
 

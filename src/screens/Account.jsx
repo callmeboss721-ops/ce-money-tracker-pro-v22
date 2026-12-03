@@ -696,7 +696,7 @@ function PrivacyPolicySheet({ onClose }) {
 
 /* ---------- Wallets page ---------- */
 export function WalletsPage({ onClose }) {
-  const { activeWallets, transactions, settings, usdtRate } = useStore();
+  const { activeWallets, transactions, settings, fxMap } = useStore();
   const [form, setForm] = useState(null);
   const hide = settings.hideBalance;
   return (
@@ -710,8 +710,8 @@ export function WalletsPage({ onClose }) {
               <span className="label" style={{ paddingLeft: 4 }}>{g.label}</span>
               <div className="list">
                 {list.map((w) => {
-                  const b = walletBalance(w, transactions);
-                  const bThb = walletBalanceTHB(w, transactions, usdtRate);
+                  const b = walletBalance(w, transactions, null, fxMap);
+                  const bThb = walletBalanceTHB(w, transactions, fxMap);
                   return (
                     <button key={w.id} className="item" onClick={() => setForm(w)}>
                       <WalletLogo code={w.providerCode} />
@@ -726,7 +726,7 @@ export function WalletsPage({ onClose }) {
                         <span className="num-md" style={{ color: b < 0 ? 'var(--expense)' : 'var(--text)' }}>
                           {hide ? HIDDEN : fmtCurrency(b, w.currency)}
                         </span>
-                        {w.currency === 'USDT' && !hide && <span className="label-xs num">≈ {fmtTHB(bThb)}</span>}
+                        {w.currency && w.currency !== 'THB' && !hide && <span className="label-xs num">≈ {fmtTHB(bThb)}</span>}
                       </div>
                     </button>
                   );

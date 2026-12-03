@@ -253,7 +253,7 @@ export function ExecutiveWalletCard({ wallet, balance, balanceThb, hide, onClick
         <span className="num-lg" style={{ fontSize: 18.5, fontWeight: 800, color: balance < 0 ? 'var(--expense)' : 'var(--text)' }}>
           {hide ? HIDDEN : fmtCurrency(balance, cur)}
         </span>
-        {cur === 'USDT' && !hide && (
+        {cur !== 'THB' && !hide && (
           <span className="label-xs num" style={{ fontSize: 11 }}>≈ {fmtTHB(balanceThb)}</span>
         )}
       </div>

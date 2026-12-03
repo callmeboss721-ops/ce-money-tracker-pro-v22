@@ -8,17 +8,18 @@ import { CHANNELS, channelInfo, inferChannelFromWallet } from '../lib/channels';
 import { parseBankNotification } from '../lib/bankParser';
 import { haptic } from '../lib/telegram';
 import { sfx } from '../lib/soundFx';
+import { WALLET_CURRENCIES, fetchPublicAddressBalance, DEFAULT_MARKET_RATES_THB } from '../lib/cryptoHub';
 import { Sheet, WalletLogo, MerchantLogo, CategoryIcon, TxRealAvatar, useUi, Icon, PngIcon } from './ui';
 import { CategoryGrid, WalletSelect, ProviderPicker, IconPicker, ColorPicker } from './pickers';
 
 const MAX_SLIP = 5 * 1024 * 1024;
 
-/* ======================= Add / edit transaction (Expense / Income / Transfer + USDT + Tags + Real Photo & Official Brand) ======================= */
+/* ======================= Add / edit transaction (Expense / Income / Transfer + Multi-Coin + Tags + Real Photo & Official Brand) ======================= */
 export function TxForm({ initial, defaultType, onClose, onAddWallet }) {
   const { activeWallets, categories, activeTx, settings, updateSettings, usdtRate, refreshRate, saveUsdtRate, saveTransaction, analyzeSlipFile, getSlipUrl } = useStore();
   const { confirm, toast, openSlip } = useUi();
 
-  const fxMap = useMemo(() => ({ USDT: usdtRate || 34.5, ...(settings?.fxRates || {}) }), [usdtRate, settings]);
+  const fxMap = useMemo(() => ({ ...DEFAULT_MARKET_RATES_THB, USDT: usdtRate || 34.5, ...(settings?.fxRates || {}) }), [usdtRate, settings]);
   const currencyOptions = useMemo(() => ['THB', ...Object.keys(fxMap).filter((c) => c !== 'THB')], [fxMap]);
 
   const isEdit = Boolean(initial?.id);
@@ -1003,7 +1004,7 @@ function MerchantPickerSheet({ categoryId, value, onClose, onSelect }) {
 
 /* ======================= Transaction detail + Edit History ======================= */
 export function TxDetail({ tx, onClose, onEdit }) {
-  const { categories, wallets, settings, usdtRate, deleteTransaction, getSlipUrl, fetchTxHistory } = useStore();
+  const { categories, wallets, settings, fxMap, deleteTransaction, getSlipUrl, fetchTxHistory } = useStore();
   const { confirm, toast, openSlip } = useUi();
   const [slip, setSlip] = useState(null);
   const [hist, setHist] = useState([]);
@@ -1051,8 +1052,8 @@ export function TxDetail({ tx, onClose, onEdit }) {
               : `${tx.type === 'income' ? 'รายรับ' : 'รายจ่าย'} · ${merchant ? `${merchant.name} · ` : ''}${cat?.name || ''}`}
           </span>
           <span className={`num-xl ${tx.type}`}>{fmtCurrency(tx.amount, tx.currency)}</span>
-          {tx.currency === 'USDT' && (
-            <span className="label-xs num">≈ {fmtTHB(txTHB(tx, usdtRate))} (เรท {tx.fxRate})</span>
+          {tx.currency && tx.currency !== 'THB' && (
+            <span className="label-xs num">≈ {fmtTHB(txTHB(tx, fxMap))}{tx.fxRate && tx.fxRate !== 1 ? ` (เรท ${tx.fxRate})` : ''}</span>
           )}
         </div>
 
@@ -1157,16 +1158,35 @@ function Row({ label, children }) {
 }
 
 /* ======================= Wallet form (supports THB & USDT) ======================= */
+/* ======================= Wallet form (Multi-Coin THB / USDT / USDC / USD / BTC / ETH / SOL / BNB + Read-Only On-Chain Sync) ======================= */
 export function WalletForm({ initial, onClose }) {
-  const { saveWallet, deleteWallet, transactions } = useStore();
+  const { saveWallet, deleteWallet, transactions, fxMap } = useStore();
   const { confirm, toast } = useUi();
   const [code, setCode] = useState(initial?.providerCode || null);
   const [name, setName] = useState(initial?.name || '');
   const [currency, setCurrency] = useState(initial?.currency || 'THB');
   const [last4, setLast4] = useState(initial?.last4 || '');
   const [initBal, setInitBal] = useState(initial ? String(initial.initialBalance ?? 0) : '');
+  const [pubAddr, setPubAddr] = useState('');
+  const [syncingChain, setSyncingChain] = useState(false);
   const [picker, setPicker] = useState(!initial);
   const p = code ? findProvider(code) : null;
+
+  const handleOnChainCheck = async () => {
+    if (!pubAddr.trim() || syncingChain) return;
+    setSyncingChain(true);
+    try {
+      const res = await fetchPublicAddressBalance(pubAddr, currency);
+      setCurrency(res.currency);
+      setInitBal(String(res.balance));
+      sfx.scanSuccess();
+      toast(`ดึงยอดจริง ${res.balance} ${res.currency} (${res.chain}) สำเร็จ!`);
+    } catch (err) {
+      toast(err.message || 'ดึงยอด On-Chain ไม่สำเร็จ');
+    } finally {
+      setSyncingChain(false);
+    }
+  };
 
   const save = async () => {
     if (!code) return;
@@ -1180,6 +1200,7 @@ export function WalletForm({ initial, onClose }) {
       initialBalance: parseFloat(String(initBal).replace(/,/g, '')) || 0,
     });
     haptic('success');
+    sfx.cashIn();
     toast('บันทึกวอลเล็ทแล้ว');
     onClose();
   };
@@ -1191,33 +1212,85 @@ export function WalletForm({ initial, onClose }) {
     onClose();
   };
 
+  const liveRate = currency !== 'THB' ? Number(fxMap?.[currency] || 0) : 1;
+  const previewThb = currency !== 'THB' && liveRate > 0 ? (parseFloat(String(initBal).replace(/,/g, '')) || 0) * liveRate : null;
+
   return (
     <Sheet title={initial ? 'แก้ไขวอลเล็ท' : 'เพิ่มวอลเล็ท'} onClose={onClose}>
       <div className="stack">
         <button type="button" className="pick-btn" onClick={() => setPicker(true)}>
           {code ? <WalletLogo code={code} /> : <span className="logo-fallback">?</span>}
           <span className="col grow">
-            <span>{p?.th || 'เลือกธนาคาร / วอลเล็ท'}</span>
+            <span>{p?.th || 'เลือกธนาคาร / แอปเหรียญ'}</span>
             {p && <span className="label-xs num">{p.code}</span>}
           </span>
           <PngIcon name="chevron-right" size={18} />
         </button>
 
         <div className="field">
-          <span className="label">สกุลเงินของวอลเล็ท</span>
-          <div className="seg">
-            <button type="button" className={currency === 'THB' ? 'on' : ''} onClick={() => setCurrency('THB')}>บาท (THB)</button>
-            <button type="button" className={currency === 'USDT' ? 'on' : ''} onClick={() => setCurrency('USDT')}>USDT</button>
+          <span className="label">สกุลเงิน / เหรียญประจำกระเป๋า</span>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, paddingTop: 2 }}>
+            {WALLET_CURRENCIES.map((wc) => (
+              <button
+                key={wc.code}
+                type="button"
+                className={`chip num ${currency === wc.code ? 'on' : ''}`}
+                onClick={() => {
+                  sfx.tap();
+                  setCurrency(wc.code);
+                }}
+              >
+                {wc.code}
+              </button>
+            ))}
           </div>
+          {currency !== 'THB' && liveRate > 0 && (
+            <span className="label-xs num" style={{ color: 'var(--accent)' }}>
+              เรทตลาดปัจจุบัน: 1 {currency} ≈ {fmtTHB(liveRate)}
+            </span>
+          )}
         </div>
+
+        {p?.group === 'crypto' && (
+          <div className="card stack" style={{ gap: 8, padding: '12px 14px', background: 'var(--bg-2)' }}>
+            <div className="between">
+              <span className="row" style={{ gap: 6, fontWeight: 600, fontSize: 13 }}>
+                <PngIcon name="coins" size={15} /> ดึงยอดจริงจาก Public Address (ไม่บังคับ)
+              </span>
+              <span className="label-xs en" style={{ color: 'var(--income)', fontWeight: 700, flexShrink: 0 }}>READ-ONLY SAFE</span>
+            </div>
+            <div className="row" style={{ gap: 8 }}>
+              <input
+                id="w-pub-address"
+                placeholder="วางที่อยู่ Solana (Phantom) / 0x... (ETH, BNB) / bc1... (BTC)"
+                value={pubAddr}
+                onChange={(e) => setPubAddr(e.target.value)}
+                style={{ fontSize: 12.5, minHeight: 38 }}
+              />
+              <button
+                id="btn-sync-onchain"
+                type="button"
+                className="btn-ghost"
+                disabled={!pubAddr.trim() || syncingChain}
+                style={{ minHeight: 38, padding: '0 12px', fontSize: 12.5, flexShrink: 0 }}
+                onClick={handleOnChainCheck}
+              >
+                {syncingChain ? 'กำลังอ่าน...' : 'ดึงยอด'}
+              </button>
+            </div>
+            <span className="label-xs" style={{ fontSize: 11 }}>
+              ปลอดภัย 100%: ใช้เฉพาะที่อยู่รับเหรียญสาธารณะ (Public Address) ห้ามใส่ Seed Phrase หรือ Private Key
+            </span>
+          </div>
+        )}
 
         <div className="field">
           <label className="label" htmlFor="w-name">ชื่อที่แสดง</label>
-          <input id="w-name" placeholder={p?.th || 'เช่น บัญชีออมทรัพย์'} value={name} onChange={(e) => setName(e.target.value)} />
+          <input id="w-name" placeholder={p?.th || 'เช่น พอร์ตหลัก / ออมทรัพย์'} value={name} onChange={(e) => setName(e.target.value)} />
         </div>
         {p?.group !== 'cash' && (
           <div className="field">
-            <label className="label" htmlFor="w-last4">เลขบัญชี 4 ตัวท้าย (ไม่บังคับ)</label>
+            <label className="label" htmlFor="w-last4">เลขท้าย 4 ตัว (ไม่บังคับ)</label>
             <input
               id="w-last4"
               inputMode="numeric"
@@ -1232,7 +1305,12 @@ export function WalletForm({ initial, onClose }) {
         <div className="field">
           <label className="label" htmlFor="w-init">ยอดเริ่มต้น ({currency})</label>
           <input id="w-init" inputMode="decimal" className="num" placeholder="0.00" value={initBal} onChange={(e) => setInitBal(e.target.value.replace(/[^\d.,-]/g, ''))} />
-          {initial && <span className="label-xs">ยอดปัจจุบัน {fmtCurrency(walletBalance({ ...initial, currency, initialBalance: parseFloat(initBal) || 0 }, transactions), currency)}</span>}
+          {previewThb != null && previewThb > 0 && (
+            <span className="label-xs num" style={{ color: 'var(--income)', fontWeight: 600 }}>
+              มูลค่าเทียบเท่า ≈ {fmtTHB(previewThb)}
+            </span>
+          )}
+          {initial && <span className="label-xs">ยอดปัจจุบัน {fmtCurrency(walletBalance({ ...initial, currency, initialBalance: parseFloat(initBal) || 0 }, transactions, null, fxMap), currency)}</span>}
         </div>
         <button className="btn-gold" disabled={!code} onClick={save}>บันทึก</button>
         {initial && <button className="btn-danger" onClick={del}><PngIcon name="trash" size={18} /> ลบวอลเล็ท</button>}

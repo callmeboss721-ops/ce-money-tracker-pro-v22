@@ -52,7 +52,7 @@ export default function Overview({
     categories,
     notifications,
     settings,
-    usdtRate,
+    fxMap,
     updateSettings,
     activeLifeTasks,
     activeLifeHabits,
@@ -76,8 +76,7 @@ export default function Overview({
     toast(next === 'daylight' ? 'สลับเป็นโหมดสว่างสบายตา (Daylight)' : 'สลับเป็นโหมดมืดนุ่มตา (Slate Dark)');
   };
 
-  const fxMap = useMemo(() => ({ USDT: usdtRate || 34.5, ...(settings?.fxRates || {}) }), [usdtRate, settings]);
-  const totalWalletTHB = scopeBalance(activeWallets, transactions, null, usdtRate);
+  const totalWalletTHB = scopeBalance(activeWallets, transactions, null, fxMap);
   const pTotals = useMemo(() => periodTotals(activeTx, period, anchor, fxMap), [activeTx, period, anchor, fxMap]);
   const thisMonthTotals = useMemo(() => periodTotals(activeTx, 'month', new Date(), fxMap), [activeTx, fxMap]);
   const week7 = useMemo(() => last7DaysExpense(activeTx, anchor, fxMap), [activeTx, anchor, fxMap]);
@@ -345,8 +344,8 @@ export default function Overview({
         </div>
         <div className="exec-deck" role="region" aria-label="การ์ดบัญชีและวอลเล็ท">
           {activeWallets.map((w) => {
-            const b = walletBalance(w, transactions);
-            const bThb = walletBalanceTHB(w, transactions, usdtRate);
+            const b = walletBalance(w, transactions, null, fxMap);
+            const bThb = walletBalanceTHB(w, transactions, fxMap);
             return (
               <ExecutiveWalletCard
                 key={w.id}
