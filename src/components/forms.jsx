@@ -9,7 +9,7 @@ import { parseBankNotification } from '../lib/bankParser';
 import { haptic } from '../lib/telegram';
 import { sfx } from '../lib/soundFx';
 import { WALLET_CURRENCIES, fetchPublicAddressBalance, DEFAULT_MARKET_RATES_THB } from '../lib/cryptoHub';
-import { Sheet, WalletLogo, MerchantLogo, CategoryIcon, TxRealAvatar, useUi, Icon, PngIcon } from './ui';
+import { Sheet, WalletLogo, MerchantLogo, CategoryIcon, TxRealAvatar, useUi, Icon, PngIcon, Steps, NumericStepper } from './ui';
 import { CategoryGrid, WalletSelect, ProviderPicker, IconPicker, ColorPicker } from './pickers';
 
 const MAX_SLIP = 5 * 1024 * 1024;
@@ -1214,10 +1214,23 @@ export function WalletForm({ initial, onClose }) {
 
   const liveRate = currency !== 'THB' ? Number(fxMap?.[currency] || 0) : 1;
   const previewThb = currency !== 'THB' && liveRate > 0 ? (parseFloat(String(initBal).replace(/,/g, '')) || 0) * liveRate : null;
+  const walletWizardStep = !code
+    ? 0
+    : parseFloat(String(initBal).replace(/,/g, '')) > 0 || Boolean(pubAddr.trim())
+      ? 2
+      : 1;
 
   return (
     <Sheet title={initial ? 'แก้ไขวอลเล็ท' : 'เพิ่มวอลเล็ท'} onClose={onClose}>
       <div className="stack">
+        {!initial && (
+          <Steps
+            steps={['เลือกแอป', 'ตั้งค่าเหรียญ', 'บันทึก']}
+            activeStep={walletWizardStep}
+            onStepClick={(idx) => idx === 0 && setPicker(true)}
+          />
+        )}
+
         <button type="button" className="pick-btn" onClick={() => setPicker(true)}>
           {code ? <WalletLogo code={code} /> : <span className="logo-fallback">?</span>}
           <span className="col grow">
@@ -1410,8 +1423,19 @@ export function BudgetForm({ initial, onClose }) {
   return (
     <Sheet title={initial ? 'แก้ไขงบประมาณ' : 'เพิ่มงบประมาณ'} onClose={onClose}>
       <div className="stack">
-        <div className="card" style={{ padding: '12px 16px' }}>
-          <span className="label">งบต่อเดือน (บาท)</span>
+        <div className="card stack" style={{ padding: '12px 16px', gap: 8 }}>
+          <div className="between">
+            <span className="label">งบต่อเดือน (บาท)</span>
+            <NumericStepper
+              value={amt > 0 ? amt : 0}
+              onChange={(v) => setAmount(String(v))}
+              min={0}
+              max={1000000}
+              step={500}
+              unit="฿"
+              ariaLabel="ปรับงบประมาณทีละ 500 บาท"
+            />
+          </div>
           <div className="row" style={{ gap: 6 }}>
             <span className="num-lg gold">฿</span>
             <input id="b-amount" className="amount-input" inputMode="decimal" placeholder="0.00" value={amount} onChange={(e) => setAmount(e.target.value.replace(/[^\d.,]/g, ''))} />

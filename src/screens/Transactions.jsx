@@ -25,6 +25,8 @@ import {
 import { CHANNELS, channelInfo, inferChannelFromWallet } from '../lib/channels';
 import { resolveTxMerchant, findMerchant } from '../lib/merchants';
 import { CategoryIcon, WalletLogo, MerchantLogo, TxRealAvatar, EmptyVisual, Sheet, PngIcon, useUi } from '../components/ui';
+import DataTableView from '../components/DataTableView';
+import InteractiveDonut from '../components/InteractiveDonut';
 
 export function TxRow({ tx, onClick, showDate }) {
   const { categories, wallets, settings } = useStore();
@@ -105,7 +107,7 @@ const PERIODS = [
 ];
 
 export default function Transactions({ openTx, openQuickAdd, openBatchSlips }) {
-  const { activeWallets, activeTx, settings, categories, usdtRate } = useStore();
+  const { activeWallets, activeTx, settings, categories, fxMap } = useStore();
   const [period, setPeriod] = useState('month');
   const [anchor, setAnchor] = useState(() => new Date());
   const [scope, setScope] = useState('all');
@@ -117,6 +119,22 @@ export default function Transactions({ openTx, openQuickAdd, openBatchSlips }) {
   const [slipOnly, setSlipOnly] = useState(false);
   const [tagFilter, setTagFilter] = useState('all');
   const [dayFilter, setDayFilter] = useState('');
+  const [viewMode, setViewMode] = useState(() => {
+    try {
+      return localStorage.getItem('ce_tx_view_mode') === 'table' ? 'table' : 'cards';
+    } catch {
+      return 'cards';
+    }
+  });
+
+  const changeViewMode = (next) => {
+    setViewMode(next);
+    try {
+      localStorage.setItem('ce_tx_view_mode', next);
+    } catch {
+      /* ignore */
+    }
+  };
 
   const [pickCat, setPickCat] = useState(false);
   const [pickCh, setPickCh] = useState(false);
@@ -127,7 +145,6 @@ export default function Transactions({ openTx, openQuickAdd, openBatchSlips }) {
   const hide = settings.hideBalance;
   const yf = settings.yearFormat;
 
-  const fxMap = useMemo(() => ({ USDT: usdtRate || 34.5, ...(settings?.fxRates || {}) }), [usdtRate, settings]);
   const allTags = useMemo(() => collectAllTags(activeTx), [activeTx]);
   const scopeWallets = scope === 'all' ? activeWallets : activeWallets.filter((w) => w.id === scope);
   const scopeIds = new Set(scopeWallets.map((w) => w.id));
@@ -474,11 +491,11 @@ export default function Transactions({ openTx, openQuickAdd, openBatchSlips }) {
         </section>
       )}
 
-      {/* Slim Summary Strip + Optional Category Donut Toggle */}
+      {/* Slim Summary Strip + View Mode Toggle (การ์ดรายวัน ⇄ ตารางข้อมูล) + Interactive Donut */}
       {filteredTx.length > 0 && (
         <section className="card stack" style={{ gap: 12, padding: '12px 15px' }}>
           <div className="between" style={{ flexWrap: 'wrap', gap: 8 }}>
-            <div className="row" style={{ gap: 14, flexWrap: 'wrap' }}>
+            <div className="row" style={{ gap: 12, flexWrap: 'wrap' }}>
               <span className="label-xs">
                 รับ <b className="num income">+{hide ? '••••' : fmtTHB(filteredTotals.income)}</b>
               </span>
@@ -489,75 +506,65 @@ export default function Transactions({ openTx, openQuickAdd, openBatchSlips }) {
                 สุทธิ <b className={`num ${filteredTotals.net >= 0 ? 'income' : 'expense'}`}>{hide ? '••••' : fmtTHB(filteredTotals.net)}</b>
               </span>
             </div>
-            {breakdown.slices.length > 0 && (
-              <button type="button" className="link" style={{ minHeight: 28, fontSize: 13 }} onClick={() => setShowChart((s) => !s)}>
-                {showChart ? 'ซ่อนกราฟ' : 'ดูสัดส่วน'}
-              </button>
-            )}
+            <div className="row" style={{ gap: 8 }}>
+              {breakdown.slices.length > 0 && (
+                <button type="button" id="btn-tx-toggle-donut" className="link" style={{ minHeight: 28, fontSize: 12.5 }} onClick={() => setShowChart((s) => !s)}>
+                  {showChart ? 'ซ่อนกราฟ' : 'กราฟสัดส่วน'}
+                </button>
+              )}
+              <div className="seg" role="tablist" aria-label="รูปแบบการแสดงผล" style={{ width: 152, minHeight: 32 }}>
+                <button
+                  type="button"
+                  id="btn-view-cards"
+                  role="tab"
+                  aria-selected={viewMode === 'cards'}
+                  style={{ minHeight: 28, fontSize: 12, padding: '0 8px' }}
+                  className={viewMode === 'cards' ? 'on' : ''}
+                  onClick={() => changeViewMode('cards')}
+                >
+                  การ์ดรายวัน
+                </button>
+                <button
+                  type="button"
+                  id="btn-view-table"
+                  role="tab"
+                  aria-selected={viewMode === 'table'}
+                  style={{ minHeight: 28, fontSize: 12, padding: '0 8px' }}
+                  className={viewMode === 'table' ? 'on' : ''}
+                  onClick={() => changeViewMode('table')}
+                >
+                  ตารางข้อมูล
+                </button>
+              </div>
+            </div>
           </div>
 
           {showChart && breakdown.slices.length > 0 && (
-            <div className="stack" style={{ gap: 12, paddingTop: 8, borderTop: '1px solid var(--line-2)' }}>
-              <div className="row" style={{ gap: 16 }}>
-                <div style={{ position: 'relative', width: 120, height: 120, flexShrink: 0 }}>
-                  <svg viewBox="0 0 124 124" width="120" height="120" style={{ transform: 'rotate(-90deg)' }} role="img" aria-label="สัดส่วนตามหมวดหมู่">
-                    <circle cx="62" cy="62" r={R} fill="none" stroke="var(--bg-2)" strokeWidth="14" />
-                    {breakdown.slices.map((s, i) => {
-                      const len = breakdown.total > 0 ? (s.val / breakdown.total) * C : 0;
-                      const el = (
-                        <circle
-                          key={i}
-                          cx="62"
-                          cy="62"
-                          r={R}
-                          fill="none"
-                          stroke={s.cat?.color || '#64748B'}
-                          strokeWidth="14"
-                          strokeDasharray={`${Math.max(0, len - 1.5)} ${C}`}
-                          strokeDashoffset={-acc}
-                        />
-                      );
-                      acc += len;
-                      return el;
-                    })}
-                  </svg>
-                  <div style={{ position: 'absolute', inset: 0, display: 'grid', placeItems: 'center', textAlign: 'center' }}>
-                    <span className="label-xs">{breakdown.catCount} หมวด</span>
-                  </div>
-                </div>
-
-                <div className="list grow">
-                  {breakdown.slices.map((s) => {
-                    const pct = breakdown.total > 0 ? Math.round((s.val / breakdown.total) * 100) : 0;
-                    return (
-                      <button
-                        key={s.id}
-                        type="button"
-                        className="between"
-                        style={{ minHeight: 30, padding: '2px 0' }}
-                        onClick={() => s.id !== '__others__' && setCatFilter(catFilter === s.id ? 'all' : s.id)}
-                      >
-                        <span className="row truncate" style={{ gap: 6, fontSize: 13 }}>
-                          <span style={{ width: 8, height: 8, borderRadius: 3, background: s.cat?.color || '#64748B', flexShrink: 0 }} />
-                          <span className="truncate">{s.cat?.name || 'อื่นๆ'}</span>
-                        </span>
-                        <span className="num label-xs" style={{ fontWeight: 600 }}>{pct}%</span>
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
+            <div style={{ paddingTop: 10, borderTop: '1px solid var(--line-2)' }}>
+              <InteractiveDonut
+                items={breakdown.slices.map((s) => ({
+                  id: s.id,
+                  name: s.cat?.name || 'อื่นๆ',
+                  value: s.val,
+                  color: s.cat?.color || '#64748B',
+                }))}
+                hide={hide}
+                tone={breakdown.targetType}
+                totalLabel={breakdown.targetType === 'income' ? 'รายรับรวม' : 'รายจ่ายรวม'}
+                horizontal
+                onSelectSlice={(s) => s.id !== '__others__' && setCatFilter(catFilter === s.id ? 'all' : s.id)}
+              />
             </div>
           )}
         </section>
       )}
 
-      {/* Grouped daily transaction list */}
-      {groups.length === 0 ? (
+      {/* Main Content: NameThatUI Sortable Data Table OR Grouped Daily Cards */}
+      {filteredTx.length === 0 ? (
         <EmptyVisual
           kind="ledger"
           title={activeFilterCount > 0 ? 'ไม่พบรายการที่ตรงกับตัวกรอง' : `ไม่มีรายการในช่วง ${periodLabel}`}
-          subtitle="ธุรกรรมทุกรายการของคุณจะแสดงแยกตามวันพร้อมสัดส่วนอัตโนมัติ"
+          subtitle="ธุรกรรมทุกรายการของคุณจะแสดงแยกตามวันหรือแบบตารางข้อมูลจัดเรียงคอลัมน์"
         >
           {activeFilterCount > 0 && (
             <button className="btn-ghost" style={{ marginTop: 6 }} onClick={clearFilters}>
@@ -565,6 +572,14 @@ export default function Transactions({ openTx, openQuickAdd, openBatchSlips }) {
             </button>
           )}
         </EmptyVisual>
+      ) : viewMode === 'table' ? (
+        <DataTableView
+          rows={filteredTx}
+          fxMap={fxMap}
+          hide={hide}
+          yearFormat={yf}
+          onOpenTx={openTx}
+        />
       ) : (
         groups.map((g) => (
           <section key={g.k} id={`day-${g.k}`} className="card" style={{ padding: '12px 14px', scrollMarginTop: 12 }}>

@@ -5,7 +5,7 @@ import { fmtTHB, round2 } from '../lib/format';
 import { findMerchant } from '../lib/merchants';
 import { inferChannelFromWallet } from '../lib/channels';
 import { haptic } from '../lib/telegram';
-import { Sheet, WalletLogo, MerchantLogo, CategoryIcon, PngBadge, PngIcon, useUi } from './ui';
+import { Sheet, WalletLogo, MerchantLogo, CategoryIcon, PngBadge, PngIcon, Steps, useUi } from './ui';
 
 const MAX_SLIP = 5 * 1024 * 1024;
 
@@ -239,9 +239,16 @@ export default function BatchSlipSheet({ onClose }) {
     }
   };
 
+  const activeWizardStep = saving ? 2 : rows.length > 0 ? 1 : 0;
+
   return (
     <Sheet title="สแกนนำเข้าสลิปหลายใบพร้อมกัน" onClose={onClose} full>
       <div className="stack" style={{ gap: 14 }}>
+        <Steps
+          steps={['เลือกรูปสลิป', 'ตรวจสอบรายการ', 'บันทึกเข้าบัญชี']}
+          activeStep={activeWizardStep}
+        />
+
         {/* Multi-file Picker Banner */}
         <section
           className="card stack"

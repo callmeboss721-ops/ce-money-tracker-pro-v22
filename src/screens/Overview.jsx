@@ -22,6 +22,7 @@ import {
 } from '../components/ui';
 import { ProfileAvatar, resolveUserProfile, getThaiTimeGreeting } from '../components/ProfileStudio';
 import { QuickCommandBar } from '../components/ExecutiveSuites';
+import { compute30DayRunway } from '../lib/runwayCalc';
 import { TxRow } from './Transactions';
 import { computeHabitStreak } from './LifeOS';
 
@@ -47,11 +48,13 @@ export default function Overview({
     serverUser,
     activeWallets,
     activeBudgets,
+    activeRecurring,
     transactions,
     activeTx,
     categories,
     notifications,
     settings,
+    usdtRate,
     fxMap,
     updateSettings,
     activeLifeTasks,
@@ -96,6 +99,20 @@ export default function Overview({
         : null;
     return { monthlyCap, safePerDay, remainingMonthBudget, daysLeft, savingsRate };
   }, [activeBudgets, settings?.monthlySpendTarget, thisMonthTotals]);
+
+  const runway = useMemo(
+    () =>
+      compute30DayRunway({
+        wallets: activeWallets,
+        transactions,
+        recurring: activeRecurring,
+        lifeTasks: activeLifeTasks,
+        categories,
+        usdtRate,
+        fxRates: settings?.fxRates || {},
+      }),
+    [activeWallets, transactions, activeRecurring, activeLifeTasks, categories, usdtRate, settings?.fxRates],
+  );
 
   const periodCats = useMemo(() => {
     const map = new Map();
@@ -144,7 +161,7 @@ export default function Overview({
   );
 
   return (
-    <main className="screen stack" style={{ gap: 18 }}>
+    <main className="screen stack" style={{ gap: 16 }}>
       {/* Personalized Profile Header + 1-Tap Bento Menu + Sun/Moon Theme Switcher */}
       <header className="between" style={{ gap: 8 }}>
         <div className="row" style={{ gap: 10, minWidth: 0, flex: 1 }}>
@@ -197,116 +214,155 @@ export default function Overview({
         </div>
       </header>
 
-      {/* Focal Net-Worth & Cashflow Hero Card */}
-      <section className="card hero-focal stack" style={{ gap: 14, padding: '20px 18px 18px' }}>
-        <div className="between">
-          <span className="label" style={{ fontWeight: 500 }}>ทรัพย์สินสุทธิรวมทุกบัญชี</span>
-          <button
-            id="btn-eye"
-            className="icon-btn plain"
-            style={{ width: 34, height: 34 }}
-            onClick={() => updateSettings({ hideBalance: !hide })}
-            aria-label={hide ? 'แสดงยอด' : 'ซ่อนยอด'}
-          >
-            <PngIcon name={hide ? 'eye-off' : 'eye'} size={18} />
-          </button>
-        </div>
-
-        <div id="total-wallet-balance" className="num-xl" style={{ marginTop: -6 }}>
-          {hide ? HIDDEN : fmtTHB(totalWalletTHB)}
-        </div>
-
-        {/* Executive Financial Pulse: Daily Safe-to-Spend, 30d Runway & 1-Page Brief */}
-        <div className="pulse-strip">
-          <button type="button" className="pulse-pill" onClick={openProfileStudio} title="แตะเพื่อตั้งเพดานรายจ่ายต่อเดือน">
-            <PngIcon name="sparkles" size={14} />
-            {pulse.safePerDay != null ? (
-              <span>
-                ใช้ได้วันนี้ <strong className="num">{hide ? '••••' : fmtTHB(pulse.safePerDay)}</strong>
-              </span>
-            ) : (
-              <span>ตั้งงบรายวัน</span>
-            )}
-          </button>
-          {openRunway && (
-            <button id="btn-open-runway" type="button" className="pulse-pill" onClick={openRunway}>
-              <Menu26Icon name="menu-runway" size={16} />
-              <span>พยากรณ์ 30 วัน</span>
-            </button>
-          )}
-          {openExecutiveBrief && (
-            <button id="btn-open-brief" type="button" className="pulse-pill" onClick={openExecutiveBrief}>
-              <Menu26Icon name="menu-brief" size={16} />
-              <span>สรุป 1 หน้า</span>
-            </button>
-          )}
-          {pulse.savingsRate != null && (
-            <span className={`pulse-pill static ${pulse.savingsRate >= 20 ? 'good' : pulse.savingsRate < 0 ? 'warn' : ''}`}>
-              ออม <strong className="num">{pulse.savingsRate}%</strong>
-            </span>
-          )}
-        </div>
-
-        {/* Compact Inline Period Selector + Date Stepper inside Focal Flow Summary */}
-        <div className="period-bar" style={{ paddingTop: 2 }}>
-          <div className="period-seg" role="tablist" aria-label="เลือกช่วงเวลา" style={{ flex: 1 }}>
-            {PERIODS.map((p) => (
-              <button
-                key={p.id}
-                id={`ov-period-${p.id}`}
-                role="tab"
-                aria-selected={period === p.id}
-                className={period === p.id ? 'on' : ''}
-                onClick={() => {
-                  setPeriod(p.id);
-                  setAnchor(new Date());
-                }}
-              >
-                {p.label}
-              </button>
-            ))}
-          </div>
-          <div className="period-stepper">
-            <button className="icon-btn plain" style={{ width: 30, height: 30 }} onClick={() => setAnchor((a) => stepAnchor(period, a, -1))} aria-label="ย้อนกลับ">
-              <PngIcon name="chevron-left" size={17} />
-            </button>
-            <span className="title">{periodNavigatorLabel(period, anchor, yf)}</span>
-            <button className="icon-btn plain" style={{ width: 30, height: 30 }} onClick={() => setAnchor((a) => stepAnchor(period, a, 1))} aria-label="ถัดไป">
-              <PngIcon name="chevron-right" size={17} />
-            </button>
-          </div>
-        </div>
-
-        {/* Visual Cashflow Ratio Bar (Income vs Expense) */}
-        <div className="stack" style={{ gap: 8, paddingTop: 4 }}>
+      {/* NameThatUI True Spanning Bento Grid (Hero 2×2 + Safe-to-Spend 1×1 + Runway 1×1 + Brief/Savings 2×1) */}
+      <section className="nt-bento" aria-label="ตารางเบนโตะภาพรวมการเงิน">
+        {/* Compartment 1: Spanning Hero Tile */}
+        <div className="bento-tile bento-hero hero-focal">
           <div className="between">
-            <div className="col" style={{ gap: 1 }}>
-              <span className="label-xs">รายรับ ({periodBadge})</span>
-              <span className="num-md income">+{hide ? '••••' : fmtTHB(pTotals.income)}</span>
+            <span className="label" style={{ fontWeight: 500 }}>ทรัพย์สินสุทธิรวมทุกบัญชี</span>
+            <button
+              id="btn-eye"
+              className="icon-btn plain"
+              style={{ width: 32, height: 32 }}
+              onClick={() => updateSettings({ hideBalance: !hide })}
+              aria-label={hide ? 'แสดงยอด' : 'ซ่อนยอด'}
+            >
+              <PngIcon name={hide ? 'eye-off' : 'eye'} size={18} />
+            </button>
+          </div>
+
+          <div id="total-wallet-balance" className="num-xl" style={{ marginTop: -6 }}>
+            {hide ? HIDDEN : fmtTHB(totalWalletTHB)}
+          </div>
+
+          <div className="period-bar" style={{ paddingTop: 2 }}>
+            <div className="period-seg" role="tablist" aria-label="เลือกช่วงเวลา" style={{ flex: 1 }}>
+              {PERIODS.map((p) => (
+                <button
+                  key={p.id}
+                  id={`ov-period-${p.id}`}
+                  role="tab"
+                  aria-selected={period === p.id}
+                  className={period === p.id ? 'on' : ''}
+                  onClick={() => {
+                    setPeriod(p.id);
+                    setAnchor(new Date());
+                  }}
+                >
+                  {p.label}
+                </button>
+              ))}
             </div>
-            <div className="col" style={{ gap: 1, alignItems: 'center' }}>
-              <span className="label-xs">สุทธิ</span>
-              <span className={`num-md ${pTotals.net >= 0 ? 'income' : 'expense'}`}>
-                {hide ? '••••' : `${pTotals.net < 0 ? '-' : '+'}${fmtTHB(Math.abs(pTotals.net))}`}
-              </span>
-            </div>
-            <div className="col" style={{ gap: 1, alignItems: 'flex-end' }}>
-              <span className="label-xs">รายจ่าย ({periodBadge})</span>
-              <span className="num-md expense">-{hide ? '••••' : fmtTHB(pTotals.expense)}</span>
+            <div className="period-stepper">
+              <button className="icon-btn plain" style={{ width: 28, height: 28 }} onClick={() => setAnchor((a) => stepAnchor(period, a, -1))} aria-label="ย้อนกลับ">
+                <PngIcon name="chevron-left" size={16} />
+              </button>
+              <span className="title">{periodNavigatorLabel(period, anchor, yf)}</span>
+              <button className="icon-btn plain" style={{ width: 28, height: 28 }} onClick={() => setAnchor((a) => stepAnchor(period, a, 1))} aria-label="ถัดไป">
+                <PngIcon name="chevron-right" size={16} />
+              </button>
             </div>
           </div>
 
-          <div className="flow-meter" aria-hidden="true">
-            {flowSum > 0 ? (
-              <>
-                {pTotals.income > 0 && <span style={{ width: `${incPct}%`, background: 'var(--income)' }} />}
-                {pTotals.expense > 0 && <span style={{ width: `${expPct}%`, background: 'var(--expense)' }} />}
-              </>
-            ) : (
-              <span style={{ width: '100%', background: 'var(--line)' }} />
-            )}
+          <div className="stack" style={{ gap: 7, paddingTop: 2 }}>
+            <div className="between">
+              <div className="col" style={{ gap: 1 }}>
+                <span className="label-xs">รายรับ ({periodBadge})</span>
+                <span className="num-md income">+{hide ? '••••' : fmtTHB(pTotals.income)}</span>
+              </div>
+              <div className="col" style={{ gap: 1, alignItems: 'center' }}>
+                <span className="label-xs">สุทธิ</span>
+                <span className={`num-md ${pTotals.net >= 0 ? 'income' : 'expense'}`}>
+                  {hide ? '••••' : `${pTotals.net < 0 ? '-' : '+'}${fmtTHB(Math.abs(pTotals.net))}`}
+                </span>
+              </div>
+              <div className="col" style={{ gap: 1, alignItems: 'flex-end' }}>
+                <span className="label-xs">รายจ่าย ({periodBadge})</span>
+                <span className="num-md expense">-{hide ? '••••' : fmtTHB(pTotals.expense)}</span>
+              </div>
+            </div>
+
+            <div className="flow-meter" aria-hidden="true">
+              {flowSum > 0 ? (
+                <>
+                  {pTotals.income > 0 && <span style={{ width: `${incPct}%`, background: 'var(--income)' }} />}
+                  {pTotals.expense > 0 && <span style={{ width: `${expPct}%`, background: 'var(--expense)' }} />}
+                </>
+              ) : (
+                <span style={{ width: '100%', background: 'var(--line)' }} />
+              )}
+            </div>
           </div>
         </div>
+
+        {/* Compartment 2: 1×1 Safe-to-Spend Tile */}
+        <button
+          type="button"
+          id="bento-safe-spend"
+          className="bento-tile interactive"
+          onClick={openProfileStudio}
+          title="แตะเพื่อตั้งเพดานรายจ่ายต่อเดือน"
+        >
+          <div className="between" style={{ width: '100%' }}>
+            <span className="label-xs" style={{ fontWeight: 600 }}>ใช้ได้วันนี้</span>
+            <PngIcon name="sparkles" size={16} />
+          </div>
+          <div className="col" style={{ gap: 2 }}>
+            <span className="num-lg" style={{ color: pulse.safePerDay != null ? 'var(--accent)' : 'var(--text)', fontSize: 18 }}>
+              {pulse.safePerDay != null ? (hide ? '••••' : fmtTHB(pulse.safePerDay)) : 'ตั้งงบรายวัน'}
+            </span>
+            <span className="label-xs truncate" style={{ fontSize: 11.5 }}>
+              {pulse.safePerDay != null ? `เหลืออีก ${pulse.daysLeft} วันในเดือนนี้` : 'แตะกำหนดเพดานเดือน'}
+            </span>
+          </div>
+        </button>
+
+        {/* Compartment 3: 1×1 30-Day Runway Tile */}
+        <button
+          type="button"
+          id="btn-open-runway"
+          className="bento-tile interactive"
+          onClick={openRunway}
+        >
+          <div className="between" style={{ width: '100%' }}>
+            <span className="label-xs" style={{ fontWeight: 600 }}>พยากรณ์ 30 วัน</span>
+            <Menu26Icon name="menu-runway" size={22} />
+          </div>
+          <div className="col" style={{ gap: 2 }}>
+            <span className={`num-lg ${runway.projectedNetWorth30d >= 0 ? 'income' : 'expense'}`} style={{ fontSize: 18 }}>
+              {hide ? '••••' : fmtTHB(runway.projectedNetWorth30d)}
+            </span>
+            <span className="label-xs truncate" style={{ fontSize: 11.5, color: runway.shortfallWallets.length > 0 ? 'var(--expense)' : 'var(--text-3)' }}>
+              {runway.shortfallWallets.length > 0 ? `ต้องเติม ${runway.shortfallWallets.length} บัญชี` : `บิลรอตัด ${runway.upcomingItems.length} รายการ`}
+            </span>
+          </div>
+        </button>
+
+        {/* Compartment 4: 2×1 Spanning Savings & Executive Brief Tile */}
+        <button
+          type="button"
+          id="btn-open-brief"
+          className="bento-tile bento-span-2 interactive"
+          onClick={openExecutiveBrief}
+        >
+          <div className="between" style={{ width: '100%' }}>
+            <div className="row" style={{ gap: 10, minWidth: 0 }}>
+              <Menu26Icon name="menu-brief" size={34} />
+              <div className="col" style={{ gap: 1, minWidth: 0 }}>
+                <span className="truncate" style={{ fontWeight: 700, fontSize: 14 }}>การ์ดสรุปผู้บริหาร 1 หน้า</span>
+                <span className="label-xs truncate" style={{ fontSize: 11.5 }}>
+                  ส่งออกภาพ PNG / PDF คมชัดสูงพร้อมสัดส่วนรายเดือน
+                </span>
+              </div>
+            </div>
+            <div className="col" style={{ alignItems: 'flex-end', gap: 1, flexShrink: 0 }}>
+              <span className="label-xs" style={{ fontSize: 11 }}>อัตราออม</span>
+              <span className={`num-md ${pulse.savingsRate != null && pulse.savingsRate >= 20 ? 'income' : pulse.savingsRate != null && pulse.savingsRate < 0 ? 'expense' : 'gold'}`}>
+                {pulse.savingsRate != null ? `${pulse.savingsRate}%` : '—'}
+              </span>
+            </div>
+          </div>
+        </button>
       </section>
 
       {/* 2026 4-Tile Glass-Jewel Quick Launchpad: รายรับ · รายจ่าย · โอนเงิน · หลายสลิป */}

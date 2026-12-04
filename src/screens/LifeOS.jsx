@@ -12,6 +12,7 @@ import {
   PngBadge,
   PngIcon,
   Menu26Icon,
+  NumericStepper,
   useUi,
 } from '../components/ui';
 
@@ -350,7 +351,16 @@ export default function LifeOS({ go }) {
             </span>
           </div>
           <div className="between" style={{ gap: 8, flexWrap: 'wrap' }}>
-            <div className="row" style={{ gap: 6 }}>
+            <div className="row" style={{ gap: 6, flexWrap: 'wrap' }}>
+              <NumericStepper
+                value={focusMins}
+                onChange={(m) => selectFocusPreset(m)}
+                min={5}
+                max={120}
+                step={5}
+                unit="น."
+                ariaLabel="ปรับเวลาโฟกัสทีละ 5 นาที"
+              />
               {[25, 50, 5].map((m) => (
                 <button
                   key={m}
@@ -359,7 +369,7 @@ export default function LifeOS({ go }) {
                   style={{ minHeight: 32, padding: '0 10px', fontSize: 12.5 }}
                   onClick={() => selectFocusPreset(m)}
                 >
-                  {m === 5 ? 'พัก 5น.' : `${m} นาที`}
+                  {m === 5 ? 'พัก 5น.' : `${m}น.`}
                 </button>
               ))}
             </div>

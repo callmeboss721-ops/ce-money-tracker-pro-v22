@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useStore } from './lib/store';
 import { fmtCurrency, dateTimeLabel } from './lib/format';
 import { channelInfo, inferChannelFromWallet } from './lib/channels';
@@ -26,15 +26,16 @@ import {
 const TABS = [
   { id: 'overview', label: 'ภาพรวม', navKey: 'overview' },
   { id: 'transactions', label: 'รายการ', navKey: 'tx' },
-  { id: 'plus', label: 'เพิ่ม', navKey: 'plus' },
   { id: 'life', label: 'ชีวิต', navKey: 'life' },
   { id: 'summary', label: 'บัญชี', navKey: 'wallet' },
   { id: 'account', label: 'เมนู', navKey: 'menu' },
 ];
 
 export default function App() {
-  const { ready, authError, hasPin, pinUnlocked, reload } = useStore();
+  const { ready, authError, hasPin, pinUnlocked, reload, activeLifeTasks, notifications } = useStore();
   const [tab, setTab] = useState('overview');
+  const [visitedTabs, setVisitedTabs] = useState(() => new Set(['overview']));
+  const scrollPosRef = useRef({ overview: 0 });
   const [summaryMode, setSummaryMode] = useState('wallets');
   const [page, setPage] = useState(null);
   const [txForm, setTxForm] = useState(null);
@@ -49,10 +50,32 @@ export default function App() {
   const [runwayOpen, setRunwayOpen] = useState(false);
   const [briefOpen, setBriefOpen] = useState(false);
 
+  const switchTab = (nextTab) => {
+    scrollPosRef.current[tab] = window.scrollY || 0;
+    setVisitedTabs((prev) => {
+      if (prev.has(nextTab)) return prev;
+      const next = new Set(prev);
+      next.add(nextTab);
+      return next;
+    });
+    setTab(nextTab);
+    requestAnimationFrame(() => {
+      window.scrollTo(0, scrollPosRef.current[nextTab] || 0);
+    });
+  };
+
+  // Count badges for Bottom Navigation destinations
+  const pendingLifeBadge = useMemo(() => {
+    const d = new Date();
+    const todayYmd = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    return (activeLifeTasks || []).filter((t) => t.status !== 'done' && (!t.dueDate || t.dueDate <= todayYmd)).length;
+  }, [activeLifeTasks]);
+  const unreadNotifBadge = useMemo(() => (notifications || []).filter((n) => !n.read).length, [notifications]);
+
   // Subtle global tactile sound feedback for navigation tabs, launchpad tiles, bento cards, and segmented controls
   useEffect(() => {
     const onPointerClick = (e) => {
-      const btn = e.target?.closest?.('.nav-item, .launchpad-tile, .bento-menu-card, .seg button, .inset-row');
+      const btn = e.target?.closest?.('.nav-item, .nt-fab-plus, .launchpad-tile, .bento-menu-card, .bento-tile.interactive, .seg button, .inset-row');
       if (btn) sfx.tap();
     };
     document.addEventListener('click', onPointerClick, { passive: true });
@@ -87,9 +110,9 @@ export default function App() {
   const OVERLAY_PAGES = new Set(['wallets', 'categories', 'recurring', 'reports', 'security', 'trash', 'bot']);
   const go = (where) => {
     if (OVERLAY_PAGES.has(where)) setPage(where);
-    else if (where === 'budgets') { setSummaryMode('budgets'); setTab('summary'); }
-    else if (where === 'summary') { setSummaryMode('summary'); setTab('summary'); }
-    else setTab(where);
+    else if (where === 'budgets') { setSummaryMode('budgets'); switchTab('summary'); }
+    else if (where === 'summary') { setSummaryMode('summary'); switchTab('summary'); }
+    else switchTab(where);
   };
   const openTx = (t) => setTxView(t);
   const openQuickAdd = (defaultType) => {
@@ -112,35 +135,71 @@ export default function App() {
 
   return (
     <div className="app">
-      {tab === 'overview' && <Overview {...common} />}
-      {tab === 'transactions' && <Transactions {...common} />}
-      {tab === 'life' && <LifeOS {...common} />}
-      {tab === 'summary' && <Summary key={summaryMode} defaultView={summaryMode} {...common} />}
-      {tab === 'account' && <Account {...common} />}
+      {visitedTabs.has('overview') && (
+        <div className={tab === 'overview' ? '' : 'tab-pane-hidden'}>
+          <Overview {...common} />
+        </div>
+      )}
+      {visitedTabs.has('transactions') && (
+        <div className={tab === 'transactions' ? '' : 'tab-pane-hidden'}>
+          <Transactions {...common} />
+        </div>
+      )}
+      {visitedTabs.has('life') && (
+        <div className={tab === 'life' ? '' : 'tab-pane-hidden'}>
+          <LifeOS {...common} />
+        </div>
+      )}
+      {visitedTabs.has('summary') && (
+        <div className={tab === 'summary' ? '' : 'tab-pane-hidden'}>
+          <Summary key={summaryMode} defaultView={summaryMode} {...common} />
+        </div>
+      )}
+      {visitedTabs.has('account') && (
+        <div className={tab === 'account' ? '' : 'tab-pane-hidden'}>
+          <Account {...common} />
+        </div>
+      )}
 
-      <nav className="nav" aria-label="เมนูหลัก">
+      {/* Floating Quick-Add Action Button (separated from pure 5-destination Tab Bar per NameThatUI) */}
+      <button
+        id="nav-plus"
+        type="button"
+        className="nt-fab-plus"
+        onClick={() => {
+          sfx.sheetOpen();
+          setTxForm({});
+        }}
+        title="บันทึกรายการใหม่"
+        aria-label="เพิ่มรายการ"
+      >
+        <Menu26Icon name="nav-plus-orb" size={44} className="nav-orb-img" />
+      </button>
+
+      <nav className="nav nt-tabbar" aria-label="เมนูหลัก">
         {TABS.map((t) => {
-          if (t.id === 'plus') {
-            return (
-              <button key="plus" id="nav-plus" className="nav-plus-wrap" onClick={() => { sfx.sheetOpen(); setTxForm({}); }} aria-label="เพิ่มรายการ">
-                <Menu26Icon name="nav-plus-orb" size={50} className="nav-orb-img" />
-              </button>
-            );
-          }
           const isOn = tab === t.id;
+          const badgeCount = t.id === 'life' ? pendingLifeBadge : t.id === 'account' ? unreadNotifBadge : 0;
           return (
             <button
               key={t.id}
               id={`nav-${t.id}`}
+              type="button"
               className={`nav-item ${isOn ? 'on' : ''}`}
               onClick={() => {
-                if (t.id === 'summary') setSummaryMode('wallets');
-                setTab(t.id);
-                window.scrollTo(0, 0);
+                if (t.id === 'summary' && tab !== 'summary') setSummaryMode('wallets');
+                switchTab(t.id);
               }}
               aria-current={isOn ? 'page' : undefined}
             >
-              <Menu26Icon name={`nav-${t.navKey}-${isOn ? 'on' : 'off'}`} size={24} />
+              <span className="nt-tab-ic-wrap">
+                <Menu26Icon name={`nav-${t.navKey}-${isOn ? 'on' : 'off'}`} size={24} />
+                {badgeCount > 0 && (
+                  <span className="nt-tab-badge" aria-label={`${badgeCount} รายการรอดำเนินการ`}>
+                    {badgeCount > 99 ? '99+' : badgeCount}
+                  </span>
+                )}
+              </span>
               <span>{t.label}</span>
             </button>
           );

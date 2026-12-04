@@ -678,3 +678,85 @@ function SlipLightbox({ src: initialSrc, slipId, caption, onClose }) {
 export function Switch({ on, onChange, label }) {
   return <button role="switch" aria-checked={on} aria-label={label} className={`switch ${on ? 'on' : ''}`} onClick={() => onChange(!on)} />;
 }
+
+/**
+ * NameThatUI Ordered Steps Indicator (<ol className="nt-steps">)
+ * Driven from a single zero-based `activeStep` index:
+ * - Completed stages (< activeStep) replace their number with a checkmark and tint their rail
+ * - Current stage (=== activeStep) carries `aria-current="step"`
+ * - Future stages (> activeStep) stay muted
+ */
+export function Steps({ steps = [], activeStep = 0, onStepClick }) {
+  return (
+    <ol className="nt-steps" aria-label="ลำดับขั้นตอน">
+      {steps.map((label, idx) => {
+        const isDone = idx < activeStep;
+        const isCurrent = idx === activeStep;
+        const canClick = typeof onStepClick === 'function' && idx <= activeStep;
+        return (
+          <li
+            key={idx}
+            className="row"
+            style={{
+              gap: 6,
+              flex: idx < steps.length - 1 ? 1 : '0 1 auto',
+              minWidth: 0,
+            }}
+          >
+            <div
+              className={`nt-step ${isDone ? 'done' : ''}`}
+              aria-current={isCurrent ? 'step' : undefined}
+              onClick={canClick ? () => onStepClick(idx) : undefined}
+              style={{ cursor: canClick ? 'pointer' : 'default' }}
+            >
+              <span className="nt-step-ind" aria-hidden="true">
+                {isDone ? '✓' : idx + 1}
+              </span>
+              <span className="nt-step-label">{label}</span>
+            </div>
+            {idx < steps.length - 1 && (
+              <span className={`nt-step-rail ${isDone ? 'done' : ''}`} aria-hidden="true" />
+            )}
+          </li>
+        );
+      })}
+    </ol>
+  );
+}
+
+/**
+ * NameThatUI Numeric Stepper (− / + pair bound to numeric value with min/max/step)
+ */
+export function NumericStepper({ value, onChange, min = 1, max = 999, step = 1, unit = '', ariaLabel = 'ปรับค่าตัวเลข' }) {
+  const num = Number(value) || 0;
+  const decDisabled = num - step < min;
+  const incDisabled = num + step > max;
+
+  return (
+    <div className="nt-stepper" role="group" aria-label={ariaLabel}>
+      <button
+        type="button"
+        className="nt-stepper-btn"
+        disabled={decDisabled}
+        aria-label="ลดค่า"
+        onClick={() => !decDisabled && onChange(Math.max(min, Math.round((num - step) * 100) / 100))}
+      >
+        −
+      </button>
+      <span className="nt-stepper-val">
+        {num}
+        {unit ? ` ${unit}` : ''}
+      </span>
+      <button
+        type="button"
+        className="nt-stepper-btn"
+        disabled={incDisabled}
+        aria-label="เพิ่มค่า"
+        onClick={() => !incDisabled && onChange(Math.min(max, Math.round((num + step) * 100) / 100))}
+      >
+        +
+      </button>
+    </div>
+  );
+}
+

@@ -6,6 +6,7 @@ import { GROUPS } from '../lib/logos';
 import { CHANNELS, inferChannelFromWallet } from '../lib/channels';
 import { CategoryIcon, WalletLogo, HeroCaustics, ExecutiveWalletCard, EmptyVisual, useUi, Icon, PngIcon } from '../components/ui';
 import { WalletForm } from '../components/forms';
+import InteractiveDonut from '../components/InteractiveDonut';
 import Budgets from './Budgets';
 
 const COLORS = { expense: 'var(--expense)', income: 'var(--income)' };
@@ -198,73 +199,79 @@ export default function Summary({ defaultView = 'wallets' }) {
 
       {view === 'wallets' ? (
         <div className="stack" style={{ gap: 16 }}>
-          <section className="card hero-focal stack" style={{ gap: 12, padding: '20px 18px' }}>
-            <span className="label">มูลค่าพอร์ตทรัพย์สินสุทธิรวม (บาท)</span>
-            <div className="num-xl" style={{ marginTop: -4 }}>{hide ? HIDDEN : fmtTHB(grandTotal)}</div>
-
-            {/* Asset Allocation Bar */}
-            <div className="flow-meter" style={{ height: 8 }} aria-hidden="true">
-              {allocation.some((a) => a.val > 0) ? (
-                allocation
-                  .filter((a) => a.val > 0)
-                  .map((a) => <span key={a.group} style={{ width: `${Math.max(4, a.pct)}%`, background: a.color }} />)
-              ) : (
-                <span style={{ width: '100%', background: 'var(--line)' }} />
-              )}
-            </div>
-            <div className="row" style={{ gap: 10, flexWrap: 'wrap' }}>
-              {allocation.map((a) => (
-                <span key={a.group} className="row label-xs" style={{ gap: 5 }}>
-                  <span style={{ width: 8, height: 8, borderRadius: 99, background: a.color, flexShrink: 0 }} />
-                  {a.label} <strong className="num">{a.pct}%</strong>
-                </span>
-              ))}
-            </div>
-          </section>
-
-          {/* Live Crypto & FX Price Board */}
-          <section className="card stack" style={{ gap: 10, padding: '14px 16px' }}>
-            <div className="between">
-              <div className="col" style={{ gap: 1 }}>
-                <span style={{ fontWeight: 600, fontSize: 14 }}>กระดานราคาเหรียญ & เรทสด (THB)</span>
-                <span className="label-xs">ใช้คำนวณมูลค่ากระเป๋าคริปโตและเงินตราต่างประเทศอัตโนมัติ</span>
+          <div className="nt-bento">
+            <section className="bento-tile bento-hero hero-focal" style={{ gap: 12 }}>
+              <div className="col" style={{ gap: 6 }}>
+                <span className="label">มูลค่าพอร์ตทรัพย์สินสุทธิรวม (บาท)</span>
+                <div className="num-xl" style={{ marginTop: -2 }}>{hide ? HIDDEN : fmtTHB(grandTotal)}</div>
               </div>
-              <button
-                id="btn-sync-crypto-rates"
-                type="button"
-                className="btn-ghost"
-                disabled={syncingPrices}
-                style={{ minHeight: 34, padding: '0 11px', fontSize: 12.5, flexShrink: 0 }}
-                onClick={handleSyncPrices}
-              >
-                <PngIcon name="refresh" size={13} className={syncingPrices ? 'spin' : ''} />
-                {syncingPrices ? 'กำลังดึง...' : 'อัปเดตราคาสด'}
-              </button>
-            </div>
-            <div className="bento-menu-grid">
-              {TICKER_COINS.map((c) => (
-                <div
-                  key={c.sym}
-                  className="row"
-                  style={{
-                    gap: 9,
-                    padding: '9px 11px',
-                    borderRadius: 14,
-                    background: 'var(--bg-2)',
-                    border: '1px solid var(--line)',
-                  }}
-                >
-                  <WalletLogo code={c.provider} size={28} />
-                  <div className="col" style={{ gap: 0, minWidth: 0 }}>
-                    <span className="en" style={{ fontWeight: 700, fontSize: 12.5 }}>{c.sym}</span>
-                    <span className="num label-xs" style={{ fontWeight: 600, color: 'var(--text)' }}>
-                      {fmtTHB(fxMap[c.sym] || 0)}
-                    </span>
-                  </div>
+
+              {/* Asset Allocation Bar */}
+              <div className="stack" style={{ gap: 8 }}>
+                <div className="flow-meter" style={{ height: 8 }} aria-hidden="true">
+                  {allocation.some((a) => a.val > 0) ? (
+                    allocation
+                      .filter((a) => a.val > 0)
+                      .map((a) => <span key={a.group} style={{ width: `${Math.max(4, a.pct)}%`, background: a.color }} />)
+                  ) : (
+                    <span style={{ width: '100%', background: 'var(--line)' }} />
+                  )}
                 </div>
-              ))}
-            </div>
-          </section>
+                <div className="row" style={{ gap: 10, flexWrap: 'wrap' }}>
+                  {allocation.map((a) => (
+                    <span key={a.group} className="row label-xs" style={{ gap: 5 }}>
+                      <span style={{ width: 8, height: 8, borderRadius: 99, background: a.color, flexShrink: 0 }} />
+                      {a.label} <strong className="num">{a.pct}%</strong>
+                    </span>
+                  ))}
+                </div>
+              </div>
+            </section>
+
+            {/* Live Crypto & FX Price Board */}
+            <section className="bento-tile bento-span-2" style={{ gap: 10 }}>
+              <div className="between">
+                <div className="col" style={{ gap: 1 }}>
+                  <span style={{ fontWeight: 600, fontSize: 14 }}>กระดานราคาเหรียญ & เรทสด (THB)</span>
+                  <span className="label-xs">คำนวณมูลค่าคริปโตและเงินตราต่างประเทศอัตโนมัติ</span>
+                </div>
+                <button
+                  id="btn-sync-crypto-rates"
+                  type="button"
+                  className="btn-ghost"
+                  disabled={syncingPrices}
+                  style={{ minHeight: 34, padding: '0 11px', fontSize: 12.5, flexShrink: 0 }}
+                  onClick={handleSyncPrices}
+                >
+                  <PngIcon name="refresh" size={13} className={syncingPrices ? 'spin' : ''} />
+                  {syncingPrices ? 'กำลังดึง...' : 'อัปเดตราคาสด'}
+                </button>
+              </div>
+              <div className="bento-menu-grid">
+                {TICKER_COINS.map((c) => (
+                  <div
+                    key={c.sym}
+                    className="row"
+                    style={{
+                      gap: 9,
+                      padding: '9px 11px',
+                      borderRadius: 14,
+                      background: 'var(--bg-2)',
+                      border: '1px solid var(--line)',
+                    }}
+                  >
+                    <WalletLogo code={c.provider} size={28} />
+                    <div className="col" style={{ gap: 0, minWidth: 0 }}>
+                      <span className="en" style={{ fontWeight: 700, fontSize: 12.5 }}>{c.sym}</span>
+                      <span className="num label-xs" style={{ fontWeight: 600, color: 'var(--text)' }}>
+                        {fmtTHB(fxMap[c.sym] || 0)}
+                      </span>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </section>
+          </div>
 
           <div className="exec-deck" role="region" aria-label="การ์ดบัญชีและวอลเล็ท">
             {activeWallets.map((w) => {
@@ -379,55 +386,17 @@ export default function Summary({ defaultView = 'wallets' }) {
             {catRows.length === 0 ? (
               <EmptyVisual compact kind="ledger" title={`ไม่มีรายการ${catType === 'expense' ? 'รายจ่าย' : 'รายรับ'}ในเดือนนี้`} />
             ) : (
-              <>
-                <div style={{ position: 'relative', width: 164, height: 164, margin: '4px auto' }}>
-                  <svg viewBox="0 0 140 140" width="164" height="164" style={{ transform: 'rotate(-90deg)' }} role="img" aria-label="สัดส่วนตามหมวดหมู่">
-                    <circle cx="70" cy="70" r={R} fill="none" stroke="var(--bg-2)" strokeWidth="16" />
-                    {catRows.map((r, i) => {
-                      const len = (r.v / catTotal) * C;
-                      const el = (
-                        <circle
-                          key={i}
-                          cx="70"
-                          cy="70"
-                          r={R}
-                          fill="none"
-                          stroke={r.cat?.color || '#7A8497'}
-                          strokeWidth="16"
-                          strokeDasharray={`${len} ${C - len}`}
-                          strokeDashoffset={-acc}
-                        />
-                      );
-                      acc += len;
-                      return el;
-                    })}
-                  </svg>
-                  <div style={{ position: 'absolute', inset: 0, display: 'grid', placeItems: 'center', textAlign: 'center' }}>
-                    <div className="col" style={{ gap: 0, alignItems: 'center' }}>
-                      <span className="label-xs">รวม</span>
-                      <span className={`num-md ${catType}`}>{hide ? '••••' : fmtTHB(catTotal)}</span>
-                    </div>
-                  </div>
-                </div>
-
-                <div className="list">
-                  {catRows.map((r, i) => (
-                    <div key={i} className="item" style={{ cursor: 'default' }}>
-                      <CategoryIcon cat={r.cat} />
-                      <div className="col grow" style={{ gap: 4 }}>
-                        <div className="between">
-                          <span className="truncate">{r.cat?.name || 'ไม่ระบุ'}</span>
-                          <span className={`num-md ${catType}`}>{hide ? '••••' : fmtTHB(r.v)}</span>
-                        </div>
-                        <div className="between" style={{ gap: 10 }}>
-                          <div className="progress grow"><i style={{ width: `${(r.v / catTotal) * 100}%`, background: r.cat?.color || '#7A8497' }} /></div>
-                          <span className="label-xs num" style={{ width: 52, textAlign: 'right' }}>{((r.v / catTotal) * 100).toFixed(1)}%</span>
-                        </div>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </>
+              <InteractiveDonut
+                items={catRows.map((r, i) => ({
+                  id: r.cat?.id || `cat-${i}`,
+                  name: r.cat?.name || 'ไม่ระบุ',
+                  value: r.v,
+                  color: r.cat?.color || '#7A8497',
+                }))}
+                hide={hide}
+                tone={catType}
+                totalLabel={catType === 'expense' ? 'รายจ่ายรวม' : 'รายรับรวม'}
+              />
             )}
           </section>
 
