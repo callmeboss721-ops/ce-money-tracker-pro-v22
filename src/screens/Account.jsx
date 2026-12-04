@@ -199,7 +199,7 @@ export default function Account({ go, openProfileStudio, openSoundStudio, openRu
   const featuredBento = [
     {
       id: 'secret_vault',
-      menu26: 'menu-security',
+      menu26: 'menu-vault',
       title: 'ตู้เซฟ & Seed Phrase',
       sub: 'เก็บ 12/24 คำ · โปรเจกต์ลับ',
       hint: vaultCount > 0 ? `${vaultCount} รายการ` : 'AES-256',

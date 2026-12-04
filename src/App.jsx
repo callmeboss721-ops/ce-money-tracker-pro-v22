@@ -176,7 +176,7 @@ export default function App() {
         title="บันทึกรายการใหม่"
         aria-label="เพิ่มรายการ"
       >
-        <Menu26Icon name="nav-plus-orb" size={44} className="nav-orb-img" />
+        <Menu26Icon name="nav-plus-orb" size={56} className="nav-orb-img" />
       </button>
 
       <nav className="nav nt-tabbar" aria-label="เมนูหลัก">
@@ -368,7 +368,7 @@ function CommandMenuSheet({ onClose, go, openQuickAdd, openBatchSlips, openProfi
 
         {/* Highlighted Vault Banner inside Quick Menu */}
         <button type="button" className="vault-entry-card" onClick={openVault}>
-          <Menu26Icon name="menu-security" size={42} />
+          <Menu26Icon name="menu-vault" size={42} />
           <div className="col grow" style={{ gap: 1, minWidth: 0 }}>
             <span style={{ fontWeight: 700, fontSize: 14.5 }}>ตู้เซฟลับ & โปรเจกต์สำคัญ</span>
             <span className="label-xs truncate">เก็บ Seed Phrase 12/24 คำ · API Key · ของสำคัญกันลืม</span>

@@ -72,7 +72,7 @@ export function VaultQuickBanner({ onOpen }) {
       className="vault-entry-card"
       onClick={onOpen}
     >
-      <Menu26Icon name="menu-security" size={44} />
+      <Menu26Icon name="menu-vault" size={44} />
       <div className="col grow" style={{ gap: 2, minWidth: 0 }}>
         <div className="row" style={{ gap: 7, flexWrap: 'wrap' }}>
           <span style={{ fontWeight: 700, fontSize: 14.5, color: 'var(--text)' }}>
@@ -345,7 +345,7 @@ export function VaultStudioSheet({ onClose }) {
 
             <section className="card hero-focal stack" style={{ gap: 12, padding: '18px' }}>
               <div className="row" style={{ gap: 12 }}>
-                <Menu26Icon name="menu-security" size={48} />
+                <Menu26Icon name="menu-vault" size={48} />
                 <div className="col" style={{ gap: 2 }}>
                   <span style={{ fontWeight: 700, fontSize: 16 }}>สร้างตู้เซฟเข้ารหัสส่วนตัว (AES-256)</span>
                   <span className="label-xs" style={{ lineHeight: 1.45 }}>
@@ -424,7 +424,7 @@ export function VaultStudioSheet({ onClose }) {
             <form onSubmit={handleUnlock} className="card hero-focal stack" style={{ gap: 12, padding: '18px' }}>
               <div className="between">
                 <div className="row" style={{ gap: 11 }}>
-                  <Menu26Icon name="menu-security" size={44} />
+                  <Menu26Icon name="menu-vault" size={44} />
                   <div className="col" style={{ gap: 1 }}>
                     <span style={{ fontWeight: 700, fontSize: 16 }}>ตู้เซฟล็อกอยู่ ({items.length} รายการสำคัญ)</span>
                     <span className="label-xs">กรอกรหัสตู้เซฟเพื่อเปิดดู Seed Phrase และความลับด้านใน</span>
@@ -513,7 +513,7 @@ export function VaultStudioSheet({ onClose }) {
                           {it.providerCode ? (
                             <WalletLogo code={it.providerCode} size={38} />
                           ) : (
-                            <Menu26Icon name={it.kind === 'project' ? 'menu-brief' : 'menu-security'} size={38} />
+                            <Menu26Icon name={it.kind === 'project' ? 'menu-brief' : 'menu-vault'} size={38} />
                           )}
                           <div className="col" style={{ gap: 2, minWidth: 0 }}>
                             <div className="row" style={{ gap: 6 }}>
