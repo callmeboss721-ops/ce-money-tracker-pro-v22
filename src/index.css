@@ -2306,6 +2306,199 @@ table.nt-table {
   flex-shrink: 0;
 }
 
+/* 5. Encrypted Secret Vault & Important Projects Studio (AES-256-GCM) */
+.vault-entry-card {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 16px;
+  border-radius: 20px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow-card);
+  text-align: left;
+}
+.vault-entry-card:hover {
+  border-color: var(--accent);
+  transform: translateY(-1px);
+}
+.vault-entry-card:active {
+  transform: scale(0.985);
+}
+.vault-status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 700;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.vault-status-pill.locked {
+  background: rgba(245, 158, 11, 0.14);
+  color: #d97706;
+}
+[data-theme='slate'] .vault-status-pill.locked {
+  color: #fbbf24;
+}
+.vault-status-pill.unlocked {
+  background: rgba(16, 185, 129, 0.14);
+  color: var(--income);
+}
+
+.vault-kind-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+@media (min-width: 560px) {
+  .vault-kind-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+.vault-kind-tile {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  padding: 11px 12px;
+  border-radius: 16px;
+  background: var(--surface);
+  border: 1.5px solid var(--line-2);
+  text-align: left;
+}
+.vault-kind-tile.on {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.vault-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+}
+.vault-badge.k-seed {
+  background: rgba(245, 158, 11, 0.15);
+  color: #d97706;
+}
+[data-theme='slate'] .vault-badge.k-seed {
+  color: #fbbf24;
+}
+.vault-badge.k-project {
+  background: rgba(37, 99, 235, 0.14);
+  color: var(--accent);
+}
+.vault-badge.k-credential {
+  background: rgba(16, 185, 129, 0.14);
+  color: var(--income);
+}
+.vault-badge.k-note {
+  background: rgba(225, 29, 72, 0.12);
+  color: var(--expense);
+}
+
+.vault-item-card {
+  background: var(--surface);
+  border: 1px solid var(--line-2);
+  border-radius: 20px;
+  padding: 14px 16px;
+  box-shadow: var(--shadow-card);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.vault-item-card.pinned {
+  border-color: rgba(245, 158, 11, 0.45);
+}
+
+.vault-hint-box {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 9px 12px;
+  border-radius: 13px;
+  background: var(--bg-2);
+  border: 1px dashed var(--line);
+  font-size: 12.5px;
+  color: var(--text-2);
+  line-height: 1.45;
+}
+
+.seed-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 7px;
+}
+@media (max-width: 360px) {
+  .seed-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+.seed-slot {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 9px;
+  border-radius: 11px;
+  background: var(--bg-2);
+  border: 1px solid var(--line);
+  min-width: 0;
+}
+.seed-num {
+  font: 700 11px/1 var(--f-num);
+  color: var(--accent);
+  min-width: 18px;
+  flex-shrink: 0;
+}
+.seed-word {
+  font: 600 13px/1.2 var(--f-num);
+  color: var(--text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.seed-slot input {
+  min-height: 26px !important;
+  height: 26px !important;
+  padding: 0 2px !important;
+  border: none !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  font: 600 13px/1.2 var(--f-num) !important;
+}
+
+.vault-secret-box {
+  padding: 11px 12px;
+  border-radius: 13px;
+  background: var(--bg-2);
+  border: 1px solid var(--line);
+  font: 600 13px/1.5 var(--f-num);
+  word-break: break-all;
+  white-space: pre-wrap;
+}
+.vault-shield-btn {
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 14px;
+  border-radius: 14px;
+  background: var(--bg-2);
+  border: 1px dashed var(--line);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--accent);
+}
+
 @media print {
   .nav,
   .nt-fab-plus,

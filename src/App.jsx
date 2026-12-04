@@ -9,6 +9,7 @@ import { TxForm, TxDetail, WalletForm } from './components/forms';
 import BatchSlipSheet from './components/BatchSlipSheet';
 import { ProfileStudioSheet, SoundStudioSheet } from './components/ProfileStudio';
 import { RunwayRadarSheet, ExecutiveBriefSheet } from './components/ExecutiveSuites';
+import { VaultStudioSheet } from './components/VaultStudio';
 import Overview from './screens/Overview';
 import Transactions, { TxRow } from './screens/Transactions';
 import LifeOS from './screens/LifeOS';
@@ -49,6 +50,7 @@ export default function App() {
   const [soundStudio, setSoundStudio] = useState(false);
   const [runwayOpen, setRunwayOpen] = useState(false);
   const [briefOpen, setBriefOpen] = useState(false);
+  const [vaultOpen, setVaultOpen] = useState(false);
 
   const switchTab = (nextTab) => {
     scrollPosRef.current[tab] = window.scrollY || 0;
@@ -75,7 +77,7 @@ export default function App() {
   // Subtle global tactile sound feedback for navigation tabs, launchpad tiles, bento cards, and segmented controls
   useEffect(() => {
     const onPointerClick = (e) => {
-      const btn = e.target?.closest?.('.nav-item, .nt-fab-plus, .launchpad-tile, .bento-menu-card, .bento-tile.interactive, .seg button, .inset-row');
+      const btn = e.target?.closest?.('.nav-item, .nt-fab-plus, .launchpad-tile, .bento-menu-card, .bento-tile.interactive, .vault-entry-card, .seg button, .inset-row');
       if (btn) sfx.tap();
     };
     document.addEventListener('click', onPointerClick, { passive: true });
@@ -131,6 +133,7 @@ export default function App() {
     openSoundStudio: () => { sfx.sheetOpen(); setSoundStudio(true); },
     openRunway: () => { sfx.sheetOpen(); setRunwayOpen(true); },
     openExecutiveBrief: () => { sfx.sheetOpen(); setBriefOpen(true); },
+    openVault: () => { sfx.sheetOpen(); setVaultOpen(true); },
   };
 
   return (
@@ -224,8 +227,10 @@ export default function App() {
           openSoundStudio={() => { setAppMenu(false); setSoundStudio(true); }}
           openRunway={() => { setAppMenu(false); setRunwayOpen(true); }}
           openExecutiveBrief={() => { setAppMenu(false); setBriefOpen(true); }}
+          openVault={() => { setAppMenu(false); setVaultOpen(true); }}
         />
       )}
+      {vaultOpen && <VaultStudioSheet onClose={() => setVaultOpen(false)} />}
       {profileStudio && <ProfileStudioSheet onClose={() => setProfileStudio(false)} />}
       {soundStudio && <SoundStudioSheet onClose={() => setSoundStudio(false)} />}
       {runwayOpen && <RunwayRadarSheet onClose={() => setRunwayOpen(false)} go={go} />}
@@ -331,9 +336,10 @@ function NotificationsSheet({ onClose }) {
 }
 
 /** 2026 Signature Bento Command Menu Launcher */
-function CommandMenuSheet({ onClose, go, openQuickAdd, openBatchSlips, openProfileStudio, openSoundStudio, openRunway, openExecutiveBrief }) {
+function CommandMenuSheet({ onClose, go, openQuickAdd, openBatchSlips, openProfileStudio, openSoundStudio, openRunway, openExecutiveBrief, openVault }) {
   const { activeWallets, activeBudgets, activeLifeTasks, settings, updateSettings } = useStore();
   const pendingTasks = activeLifeTasks.filter((t) => t.status !== 'done').length;
+  const vaultCount = Array.isArray(settings?.vaultBox?.items) ? settings.vaultBox.items.length : 0;
   const isDark = settings.theme === 'slate';
   const soundOn = settings?.soundPrefs?.enabled !== false;
 
@@ -359,6 +365,16 @@ function CommandMenuSheet({ onClose, go, openQuickAdd, openBatchSlips, openProfi
             <span className="lp-title">หลายสลิป</span>
           </button>
         </div>
+
+        {/* Highlighted Vault Banner inside Quick Menu */}
+        <button type="button" className="vault-entry-card" onClick={openVault}>
+          <Menu26Icon name="menu-security" size={42} />
+          <div className="col grow" style={{ gap: 1, minWidth: 0 }}>
+            <span style={{ fontWeight: 700, fontSize: 14.5 }}>ตู้เซฟลับ & โปรเจกต์สำคัญ</span>
+            <span className="label-xs truncate">เก็บ Seed Phrase 12/24 คำ · API Key · ของสำคัญกันลืม</span>
+          </div>
+          <span className="menu-hint-pill">{vaultCount > 0 ? `${vaultCount} รายการ` : 'AES-256'}</span>
+        </button>
 
         {/* 2. 2x2 Featured Bento Feature Cards */}
         <div className="bento-menu-grid">

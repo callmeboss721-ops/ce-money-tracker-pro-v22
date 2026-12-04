@@ -1,4 +1,4 @@
-const CACHE_NAME = 'ce-money-tracker-v14';
+const CACHE_NAME = 'ce-money-tracker-v15';
 
 self.addEventListener('install', (event) => {
   self.skipWaiting();
@@ -50,7 +50,7 @@ self.addEventListener('fetch', (event) => {
           }
           return res;
         })
-        .catch(() => cached);
+        .catch(() => cached || fetch(request));
       return cached || fetched;
     }),
   );

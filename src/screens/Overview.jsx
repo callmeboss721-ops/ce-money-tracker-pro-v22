@@ -22,6 +22,7 @@ import {
 } from '../components/ui';
 import { ProfileAvatar, resolveUserProfile, getThaiTimeGreeting } from '../components/ProfileStudio';
 import { QuickCommandBar } from '../components/ExecutiveSuites';
+import { VaultQuickBanner } from '../components/VaultStudio';
 import { compute30DayRunway } from '../lib/runwayCalc';
 import { TxRow } from './Transactions';
 import { computeHabitStreak } from './LifeOS';
@@ -43,6 +44,7 @@ export default function Overview({
   openProfileStudio,
   openRunway,
   openExecutiveBrief,
+  openVault,
 }) {
   const {
     serverUser,
@@ -389,6 +391,9 @@ export default function Overview({
 
       {/* 1-Line Natural Quick Command Bar (พิมพ์สั่งลงบัญชีด่วน 1 บรรทัด) */}
       <QuickCommandBar />
+
+      {/* Encrypted Secret Vault & Important Projects Quick Entry ("เข้าใจง่าย เห็นง่าย") */}
+      {openVault && <VaultQuickBanner onOpen={openVault} />}
 
       {/* Horizontal Modern Account Deck (Zero Outer Card Wrapper — No Nested Boxes!) */}
       <section className="inset-section">

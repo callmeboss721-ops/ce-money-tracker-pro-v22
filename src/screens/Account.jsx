@@ -51,7 +51,7 @@ const QUICK_CRYPTO_SOURCES = [
   { code: 'ETH', label: 'Ethereum (ETH)', group: 'crypto', currency: 'USDT' },
 ];
 
-export default function Account({ go, openProfileStudio, openSoundStudio, openRunway, openExecutiveBrief }) {
+export default function Account({ go, openProfileStudio, openSoundStudio, openRunway, openExecutiveBrief, openVault }) {
   const {
     serverUser,
     settings,
@@ -194,7 +194,17 @@ export default function Account({ go, openProfileStudio, openSoundStudio, openRu
     }
   };
 
+  const vaultCount = Array.isArray(settings?.vaultBox?.items) ? settings.vaultBox.items.length : 0;
+
   const featuredBento = [
+    {
+      id: 'secret_vault',
+      menu26: 'menu-security',
+      title: 'ตู้เซฟ & Seed Phrase',
+      sub: 'เก็บ 12/24 คำ · โปรเจกต์ลับ',
+      hint: vaultCount > 0 ? `${vaultCount} รายการ` : 'AES-256',
+      onClick: openVault,
+    },
     {
       id: 'runway_30d',
       menu26: 'menu-runway',
@@ -222,14 +232,6 @@ export default function Account({ go, openProfileStudio, openSoundStudio, openRu
         setGeminiKeyDraft(settings.geminiApiKey || '');
         setSub('slip_ai');
       },
-    },
-    {
-      id: 'wallets',
-      menu26: 'menu-wallets',
-      title: 'บัญชี & วอลเล็ท',
-      sub: 'ยอดเริ่มต้น · สกุลเงิน',
-      hint: `${activeWallets.length} บัญชี`,
-      onClick: () => go('wallets'),
     },
   ];
 

@@ -1506,6 +1506,46 @@ async function handleApi(req, res, url) {
       }));
     }
 
+    let sanitizedVaultBox;
+    if (body.vaultBox && typeof body.vaultBox === 'object') {
+      const vb = body.vaultBox;
+      const safeItems = Array.isArray(vb.items)
+        ? vb.items.slice(0, 200).map((it) => ({
+            id: String(it.id || uid()).slice(0, 48),
+            kind: ['seed', 'project', 'credential', 'note'].includes(it.kind) ? it.kind : 'note',
+            title: String(it.title || '').slice(0, 100),
+            subtitle: String(it.subtitle || '').slice(0, 140),
+            providerCode: it.providerCode ? String(it.providerCode).replace(/[^A-Z0-9_-]/gi, '').slice(0, 32) : '',
+            status: ['critical', 'active', 'standby'].includes(it.status) ? it.status : 'active',
+            publicUrl: String(it.publicUrl || '').slice(0, 240),
+            locationHint: String(it.locationHint || '').slice(0, 180),
+            wordCount: [12, 15, 18, 24].includes(Number(it.wordCount)) ? Number(it.wordCount) : 0,
+            pinned: Boolean(it.pinned),
+            cipher:
+              it.cipher && typeof it.cipher === 'object'
+                ? {
+                    iv: String(it.cipher.iv || '').slice(0, 64),
+                    ct: String(it.cipher.ct || '').slice(0, 16384),
+                  }
+                : null,
+            updatedAt: String(it.updatedAt || new Date().toISOString()).slice(0, 40),
+          }))
+        : [];
+      sanitizedVaultBox = {
+        version: 1,
+        salt: String(vb.salt || '').slice(0, 80),
+        verifier:
+          vb.verifier && typeof vb.verifier === 'object'
+            ? {
+                iv: String(vb.verifier.iv || '').slice(0, 64),
+                ct: String(vb.verifier.ct || '').slice(0, 512),
+              }
+            : null,
+        passwordHint: String(vb.passwordHint || '').slice(0, 160),
+        items: safeItems,
+      };
+    }
+
     const next = {
       ...cur,
       ...(typeof body.hideBalance === 'boolean' ? { hideBalance: body.hideBalance } : {}),
@@ -1521,6 +1561,7 @@ async function handleApi(req, res, url) {
       ...(sanitizedProfile ? { profile: sanitizedProfile } : {}),
       ...(sanitizedSound ? { soundPrefs: sanitizedSound } : {}),
       ...(sanitizedPresets ? { quickPresets: sanitizedPresets } : {}),
+      ...(sanitizedVaultBox ? { vaultBox: sanitizedVaultBox } : {}),
     };
     const nextUsdt = next.fxRates?.USDT > 0 ? Number(next.fxRates.USDT) : Number(row?.usdt_rate || 34.5);
     db.prepare('UPDATE users SET settings_json = ?, usdt_rate = ?, updated_at = ? WHERE id = ?').run(
