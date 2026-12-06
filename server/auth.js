@@ -134,6 +134,29 @@ export function authenticateRequest(req, res) {
     return verifyTelegramInitData(String(initData), process.env.BOT_TOKEN, maxAge);
   }
 
+  const configuredAgentKey = process.env.CE_AGENT_API_KEY || '';
+  if (configuredAgentKey.length >= 16 && authHeader.toLowerCase().startsWith('bearer ')) {
+    const token = authHeader.slice(7).trim();
+    const a = Buffer.from(token);
+    const b = Buffer.from(configuredAgentKey);
+    if (a.length === b.length && crypto.timingSafeEqual(a, b)) {
+      const ownerTg = process.env.OWNER_TELEGRAM_ID ? String(process.env.OWNER_TELEGRAM_ID) : null;
+      return {
+        ok: true,
+        user: {
+          id: ownerTg ? `tg_${ownerTg}` : process.env.CE_AGENT_USER_ID || 'owner_default',
+          telegramId: ownerTg,
+          firstName: 'CE CFO Agent',
+          lastName: '',
+          username: 'ce_cfo_agent',
+          photoUrl: '',
+          authMode: 'agent_key',
+        },
+      };
+    }
+    return { ok: false, status: 401, error: 'Invalid CE_AGENT_API_KEY' };
+  }
+
   const allowBrowserSession =
     (process.env.ALLOW_DEV_PREVIEW === 'true' && process.env.NODE_ENV !== 'production') ||
     (process.env.ALLOW_BROWSER_SESSION === 'true' && !process.env.OWNER_TELEGRAM_ID);
