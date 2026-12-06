@@ -1,0 +1,182 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { spawn } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+import {
+  setupNewVault,
+  unlockExistingVault,
+  encryptVaultPayload,
+  decryptVaultPayload,
+} from '../src/lib/vaultCrypto.js';
+import {
+  WALLET_CURRENCIES,
+  currencyDecimals,
+  roundByCurrency,
+  sanitizeWalletCurrency,
+} from '../src/lib/cryptoHub.js';
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const ROOT = path.resolve(__dirname, '..');
+const OUT_FILE = process.env.SMOKE_OUT || '/tmp/results.json';
+
+const startedAt = Date.now();
+const checks = [];
+
+async function runCheck(name, fn) {
+  const t0 = Date.now();
+  try {
+    const detail = await fn();
+    checks.push({ name, status: 'passed', durationMs: Date.now() - t0, detail: detail || null });
+    console.log(`✓ ${name} (${Date.now() - t0}ms)`);
+  } catch (err) {
+    checks.push({ name, status: 'failed', durationMs: Date.now() - t0, error: String(err?.stack || err) });
+    console.error(`✗ ${name}: ${err?.message || err}`);
+  }
+}
+
+await runCheck('dist_bundle_and_sw_v17', async () => {
+  const distHtml = path.join(ROOT, 'dist/index.html');
+  const distSw = path.join(ROOT, 'dist/sw.js');
+  const assetsDir = path.join(ROOT, 'dist/assets');
+  assert.ok(fs.existsSync(distHtml), 'Missing dist/index.html — run npm run build first');
+  assert.ok(fs.existsSync(distSw), 'Missing dist/sw.js');
+  const swText = fs.readFileSync(distSw, 'utf8');
+  assert.match(swText, /ce-money-tracker-v17/, 'Expected CACHE_NAME ce-money-tracker-v17 in dist/sw.js');
+  const assetFiles = fs.readdirSync(assetsDir);
+  const jsFiles = assetFiles.filter((f) => f.endsWith('.js'));
+  const cssFiles = assetFiles.filter((f) => f.endsWith('.css'));
+  assert.ok(jsFiles.length >= 1, 'Expected built JS bundle in dist/assets');
+  assert.ok(cssFiles.length >= 1, 'Expected built CSS bundle in dist/assets');
+  return { jsFiles, cssFiles };
+});
+
+await runCheck('png_icon_system_209_assets', async () => {
+  const pngRoot = path.join(ROOT, 'public/assets/ui/png');
+  const counts = {};
+  for (const sub of ['menu26', 'badge', 'glyph']) {
+    const files = fs.readdirSync(path.join(pngRoot, sub)).filter((f) => f.endsWith('.png'));
+    for (const fn of files) {
+      const full = path.join(pngRoot, sub, fn);
+      const buf = fs.readFileSync(full);
+      assert.ok(buf.length > 64, `Empty or truncated PNG: ${sub}/${fn}`);
+      // PNG magic signature: 89 50 4E 47
+      assert.equal(buf[0], 0x89, `Invalid PNG header in ${sub}/${fn}`);
+      assert.equal(buf[1], 0x50, `Invalid PNG header in ${sub}/${fn}`);
+    }
+    counts[sub] = files.length;
+  }
+  assert.equal(counts.menu26, 42, 'Expected 42 PNGs in menu26/');
+  assert.equal(counts.badge, 33, 'Expected 33 PNGs in badge/');
+  assert.equal(counts.glyph, 134, 'Expected 134 PNGs in glyph/');
+  return { totalPngs: counts.menu26 + counts.badge + counts.glyph, counts };
+});
+
+await runCheck('vault_aes_256_gcm_zero_knowledge', async () => {
+  const { key, vaultBox } = await setupNewVault('SandboxMaster#2026', 'สมุดปกหนังในลิ้นชักโต๊ะทำงาน');
+  const secret = {
+    seedWords: ['abandon', 'ability', 'able', 'about', 'above', 'absent', 'absorb', 'abstract', 'absurd', 'abuse', 'access', 'accident'],
+    apiKey: 'sk_live_test_only',
+  };
+  const cipher = await encryptVaultPayload(key, secret);
+  const unlockedKey = await unlockExistingVault('SandboxMaster#2026', vaultBox);
+  const plain = await decryptVaultPayload(unlockedKey, cipher);
+  assert.deepEqual(plain, secret);
+  await assert.rejects(() => unlockExistingVault('WrongPassphrase', vaultBox));
+  return { iterations: 120000, cipherLength: cipher.ct.length };
+});
+
+await runCheck('multi_coin_portfolio_math', async () => {
+  assert.ok(WALLET_CURRENCIES.length >= 10);
+  assert.equal(currencyDecimals('BTC'), 8);
+  assert.equal(currencyDecimals('ETH'), 6);
+  assert.equal(currencyDecimals('USDT'), 4);
+  assert.equal(roundByCurrency(0.123456789, 'BTC'), 0.12345679);
+  assert.equal(sanitizeWalletCurrency('  sol '), 'SOL');
+  return { currencies: WALLET_CURRENCIES.map((c) => c.code) };
+});
+
+await runCheck('isolated_sqlite_api_server_e2e', async () => {
+  const tmpDataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'ce-sbx-smoke-'));
+  const port = 45000 + Math.floor(Math.random() * 10000);
+  const child = spawn(process.execPath, ['server/index.js'], {
+    cwd: ROOT,
+    env: {
+      ...process.env,
+      PORT: String(port),
+      DATA_DIR: tmpDataDir,
+      ALLOW_DEV_PREVIEW: 'true',
+      TELEGRAM_BOT_TOKEN: '',
+    },
+    stdio: ['ignore', 'pipe', 'pipe'],
+  });
+
+  try {
+    // Wait up to 8s for server readiness
+    const baseUrl = `http://127.0.0.1:${port}`;
+    let ready = false;
+    for (let i = 0; i < 40; i++) {
+      try {
+        const res = await fetch(`${baseUrl}/?preview=1`);
+        if (res.ok) {
+          ready = true;
+          break;
+        }
+      } catch {
+        // retry
+      }
+      await new Promise((r) => setTimeout(r, 200));
+    }
+    assert.ok(ready, 'Server failed to start within 8s');
+
+    const bootRes = await fetch(`${baseUrl}/api/bootstrap`, {
+      headers: { 'X-Dev-Preview': '1' },
+    });
+    assert.equal(bootRes.status, 200, 'Expected GET /api/bootstrap HTTP 200');
+    const boot = await bootRes.json();
+    assert.ok(Array.isArray(boot.wallets), 'Expected wallets array in bootstrap');
+    assert.ok(Array.isArray(boot.categories), 'Expected categories array in bootstrap');
+
+    // Verify sanitizedVaultBox persistence round-trip in isolated temp SQLite
+    const { vaultBox } = await setupNewVault('EphemeralTest#99', 'test-hint');
+    const putRes = await fetch(`${baseUrl}/api/settings`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json', 'X-Dev-Preview': '1' },
+      body: JSON.stringify({ ...boot.settings, vaultBox }),
+    });
+    assert.equal(putRes.status, 200, 'Expected PUT /api/settings HTTP 200');
+    const putData = await putRes.json();
+    assert.equal(putData.settings?.vaultBox?.passwordHint, 'test-hint');
+
+    return {
+      port,
+      seededWallets: boot.wallets.length,
+      seededCategories: boot.categories.length,
+      vaultSaved: Boolean(putData.settings?.vaultBox?.salt),
+    };
+  } finally {
+    child.kill('SIGTERM');
+    fs.rmSync(tmpDataDir, { recursive: true, force: true });
+  }
+});
+
+const failed = checks.filter((c) => c.status === 'failed');
+const summary = {
+  ok: failed.length === 0,
+  nodeVersion: process.version,
+  platform: `${os.platform()}-${os.arch()}`,
+  hostname: os.hostname(),
+  totalDurationMs: Date.now() - startedAt,
+  passedCount: checks.length - failed.length,
+  failedCount: failed.length,
+  checks,
+};
+
+fs.mkdirSync(path.dirname(OUT_FILE), { recursive: true });
+fs.writeFileSync(OUT_FILE, JSON.stringify(summary, null, 2), 'utf8');
+console.log(`\nSmoke report written to ${OUT_FILE} (passed=${summary.passedCount}/${checks.length} in ${summary.totalDurationMs}ms)`);
+
+if (failed.length > 0) {
+  process.exit(1);
+}

@@ -1,0 +1,128 @@
+#!/bin/sh
+# sbx: offload heavy builds, smoke suites, and parallel experiments to Vercel Sandboxes.
+#   sbx create <name>                         create non-persistent sandbox (uses BASE_SNAPSHOT if present, else universal image)
+#   sbx push <name> <local-dir> <remote-dir>  sync git-tracked & untracked files while preserving remote node_modules
+#   sbx exec <name> <script>                  run a shell script remotely and propagate its exact exit status
+#   sbx get <name> <remote-file> <local-file> copy a result file out of the sandbox
+#   sbx put <name> <local-file> <remote-file> copy a local file into the sandbox
+#   sbx rm <name>...                          permanently remove sandboxes (frees name & stops billing)
+#   sbx clean                                 remove every sandbox tagged with your owner tag
+# shellcheck disable=SC2016
+set -eu
+
+SBX_SCOPE=${SBX_SCOPE:-jgrearish-7844}
+SBX_PROJECT=${SBX_PROJECT:-ce-money-tracker-pro}
+owner=${SBX_OWNER:-${USER:-antigravity}}
+vcpus=${SBX_VCPUS:-8}              # Pro maximum (16 GB RAM); set SBX_VCPUS=4 on Hobby
+timeout=${SBX_TIMEOUT:-45m}        # Non-persistent session timeout
+exec_timeout=${SBX_EXEC_TIMEOUT:-30m}
+image=${SBX_IMAGE:-}
+
+# Forward VERCEL_TOKEN to VERCEL_AUTH_TOKEN when standalone `sandbox` CLI is installed
+if [ -z "${VERCEL_AUTH_TOKEN:-}" ] && [ -n "${VERCEL_TOKEN:-}" ]; then
+  export VERCEL_AUTH_TOKEN="$VERCEL_TOKEN"
+fi
+
+sb() { # sb <subcommand> [args...]
+  sub=$1
+  shift
+  if [ -n "${VERCEL_AUTH_TOKEN:-}" ]; then
+    vercel sandbox "$sub" --token "$VERCEL_AUTH_TOKEN" --scope "$SBX_SCOPE" --project "$SBX_PROJECT" "$@"
+  else
+    vercel sandbox "$sub" --scope "$SBX_SCOPE" --project "$SBX_PROJECT" "$@"
+  fi
+}
+
+remote() { # remote <name> <script> [args...]
+  name=$1
+  script=$2
+  shift 2
+  log=$(mktemp)
+  sb exec --timeout "$exec_timeout" "$name" -- \
+    sh -c 'sh -c "$0" sh "$@"; echo "__sbx_exit=$?"' "$script" "$@" | tee "$log"
+  code=$(sed -n 's/^__sbx_exit=//p' "$log" | tail -n 1)
+  rm -f "$log"
+  return "${code:-1}"
+}
+
+push() { # push <name> <local-dir> <remote-dir>
+  git -C "$2" rev-parse --is-inside-work-tree > /dev/null
+  tgz=$(mktemp)
+  (cd "$2" && git ls-files -z --cached --others --exclude-standard |
+    COPYFILE_DISABLE=1 tar -czf "$tgz" --null -T -)
+  sb copy "$tgz" "$1:$3.tgz"
+  rm -f "$tgz"
+  remote "$1" '
+    set -e
+    dest=$1
+    rm -rf "$dest.new"
+    mkdir -p "$dest.new"
+    tar -xzf "$dest.tgz" -C "$dest.new"
+    rm -f "$dest.tgz"
+    if [ -d "$dest" ]; then
+      (cd "$dest" && find . -maxdepth 4 -type d -name node_modules -prune -print) > "$dest.keep"
+      while IFS= read -r keep; do
+        [ -e "$dest.new/$keep" ] && continue
+        mkdir -p "$(dirname "$dest.new/$keep")"
+        mv "$dest/$keep" "$dest.new/$keep"
+      done < "$dest.keep"
+      rm -rf "$dest" "$dest.keep"
+    fi
+    mv "$dest.new" "$dest"' "$3" > /dev/null
+}
+
+cmd=${1:?usage: sbx create|push|exec|get|put|rm|clean ...}
+shift
+case "$cmd" in
+  create)
+    name=${1:?usage: sbx create <name>}
+    snapshot=${SBX_SNAPSHOT:-}
+    if [ -z "$snapshot" ] && [ -s BASE_SNAPSHOT ]; then
+      snapshot=$(cat BASE_SNAPSHOT)
+    fi
+    if [ -n "$snapshot" ]; then
+      sb create --name "$name" --non-persistent --snapshot "$snapshot" \
+        --vcpus "$vcpus" --timeout "$timeout" \
+        --tag "app=$SBX_PROJECT" --tag "owner=$owner" --silent
+    elif [ -n "$image" ]; then
+      sb create --name "$name" --non-persistent --image "$image" \
+        --vcpus "$vcpus" --timeout "$timeout" \
+        --tag "app=$SBX_PROJECT" --tag "owner=$owner" --silent
+    else
+      sb create --name "$name" --non-persistent \
+        --vcpus "$vcpus" --timeout "$timeout" \
+        --tag "app=$SBX_PROJECT" --tag "owner=$owner" --silent
+    fi
+    echo "$name"
+    ;;
+  push)
+    push "${1:?name}" "${2:?local dir}" "${3:?remote dir}"
+    ;;
+  exec)
+    name=${1:?usage: sbx exec <name> <script>}
+    shift
+    remote "$name" "$*"
+    ;;
+  get)
+    rm -f "${3:?local file}"
+    sb copy "${1:?name}:${2:?remote file}" "$3"
+    [ -f "$3" ] || { echo "sbx: could not copy $1:$2" >&2; exit 1; }
+    ;;
+  put)
+    [ -f "${2:?local file}" ] || { echo "sbx: no such file: $2" >&2; exit 1; }
+    sb copy "$2" "${1:?name}:${3:?remote file}"
+    ;;
+  rm)
+    : "${1:?usage: sbx rm <name>...}"
+    sb remove "$@"
+    ;;
+  clean)
+    names=$(sb list --all --tag "owner=$owner" | awk 'NR > 1 && NF && $1 != "More" { print $1 }')
+    # shellcheck disable=SC2086
+    if [ -n "$names" ]; then sb remove $names; fi
+    ;;
+  *)
+    echo "usage: sbx create|push|exec|get|put|rm|clean ..." >&2
+    exit 2
+    ;;
+esac
