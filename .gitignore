@@ -6,3 +6,4 @@ data
 !.env.example
 .vercel
 results.json
+.env*

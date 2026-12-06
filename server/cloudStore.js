@@ -1,10 +1,13 @@
+import { neon } from '@neondatabase/serverless';
 import { logger } from './logger.js';
 
 /**
- * Optional Serverless Cloud Persistence Layer for Vercel.
- * Automatically persists & hydrates all SQLite tables via Vercel KV / Upstash Redis REST API
- * when `KV_REST_API_URL` + `KV_REST_API_TOKEN` (or `UPSTASH_REDIS_REST_URL` + `UPSTASH_REDIS_REST_TOKEN`)
- * are configured in Vercel Environment Variables — zero extra npm packages required.
+ * Serverless Cloud Persistence Layer for Vercel.
+ * Primary: Vercel-managed Neon Postgres (`DATABASE_URL` via `@neondatabase/serverless`)
+ * Fallback: Upstash Redis REST (`UPSTASH_REDIS_REST_URL` + `UPSTASH_REDIS_REST_TOKEN` or `KV_REST_API_*`)
+ *
+ * By default runs on Vercel Serverless (`process.env.VERCEL`) or when `ENABLE_LOCAL_CLOUD_SYNC=true`,
+ * keeping local `./data/ce-money-tracker.sqlite` isolated during local development.
  */
 const CLOUD_KEY = process.env.CLOUD_STATE_KEY || 'ce_money_tracker_pro_db_v1';
 
@@ -89,24 +92,97 @@ const TABLES = [
   },
 ];
 
-function kvCredentials() {
-  const url = (process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL || '').replace(/\/$/, '');
-  const token = process.env.KV_REST_API_TOKEN || process.env.UPSTASH_REDIS_REST_TOKEN || '';
+let _neonSql = null;
+let _neonSchemaEnsured = false;
+
+function cloudSyncEnabled() {
+  return Boolean(process.env.VERCEL || process.env.ENABLE_LOCAL_CLOUD_SYNC === 'true');
+}
+
+function getNeonSql() {
+  const dbUrl = process.env.DATABASE_URL || process.env.POSTGRES_URL || '';
+  if (!dbUrl) return null;
+  if (!_neonSql) {
+    _neonSql = neon(dbUrl);
+  }
+  return _neonSql;
+}
+
+async function ensureNeonTable(sql) {
+  if (_neonSchemaEnsured) return;
+  await sql`
+    CREATE TABLE IF NOT EXISTS ce_cloud_state (
+      key TEXT PRIMARY KEY,
+      payload TEXT NOT NULL,
+      updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    )
+  `;
+  _neonSchemaEnsured = true;
+}
+
+function redisCredentials() {
+  const url = (process.env.UPSTASH_REDIS_REST_URL || process.env.KV_REST_API_URL || '').replace(/\/$/, '');
+  const token = process.env.UPSTASH_REDIS_REST_TOKEN || process.env.KV_REST_API_TOKEN || '';
   if (!url || !token) return null;
   return { url, token };
 }
 
 export function isCloudConfigured() {
-  return Boolean(kvCredentials());
+  if (!cloudSyncEnabled()) return false;
+  return Boolean(getNeonSql() || redisCredentials());
 }
 
 let lastHydratedAt = 0;
 
+function applySnapshotToSqlite(db, rawPayload) {
+  if (!rawPayload) return true;
+  const snapshot = typeof rawPayload === 'string' ? JSON.parse(rawPayload) : rawPayload;
+  if (!snapshot?.tables) return false;
+
+  db.exec('BEGIN');
+  try {
+    for (const t of TABLES) {
+      const rows = snapshot.tables[t.name];
+      if (!Array.isArray(rows) || rows.length === 0) continue;
+      const placeholders = t.cols.map(() => '?').join(', ');
+      const updateCols = t.cols.filter((c) => !t.pk.includes(c));
+      const updateSet = updateCols.map((c) => `${c} = excluded.${c}`).join(', ');
+      const stmt = db.prepare(
+        `INSERT INTO ${t.name} (${t.cols.join(', ')}) VALUES (${placeholders})
+         ON CONFLICT(${t.pk.join(', ')}) DO UPDATE SET ${updateSet}`,
+      );
+      for (const r of rows) {
+        stmt.run(...t.cols.map((c) => (r[c] === undefined ? null : r[c])));
+      }
+    }
+    db.exec('COMMIT');
+    return true;
+  } catch (err) {
+    db.exec('ROLLBACK');
+    throw err;
+  }
+}
+
 export async function hydrateFromCloud(db, { force = false } = {}) {
-  const creds = kvCredentials();
-  if (!creds) return false;
+  if (!cloudSyncEnabled()) return false;
   const now = Date.now();
   if (!force && lastHydratedAt > 0 && now - lastHydratedAt < 2500) return true;
+
+  const sql = getNeonSql();
+  if (sql) {
+    try {
+      await ensureNeonTable(sql);
+      const rows = await sql`SELECT payload FROM ce_cloud_state WHERE key = ${CLOUD_KEY} LIMIT 1`;
+      const ok = applySnapshotToSqlite(db, rows?.[0]?.payload || null);
+      if (ok) lastHydratedAt = Date.now();
+      return ok;
+    } catch (err) {
+      logger.warn(`Neon cloud hydrate warning: ${err.message}`);
+    }
+  }
+
+  const creds = redisCredentials();
+  if (!creds) return false;
 
   try {
     const res = await fetch(`${creds.url}/get/${encodeURIComponent(CLOUD_KEY)}`, {
@@ -114,52 +190,46 @@ export async function hydrateFromCloud(db, { force = false } = {}) {
     });
     if (!res.ok) return false;
     const payload = await res.json().catch(() => null);
-    if (!payload?.result) {
-      lastHydratedAt = now;
-      return true;
-    }
-    const snapshot = typeof payload.result === 'string' ? JSON.parse(payload.result) : payload.result;
-    if (!snapshot?.tables) return false;
-
-    db.exec('BEGIN');
-    try {
-      for (const t of TABLES) {
-        const rows = snapshot.tables[t.name];
-        if (!Array.isArray(rows) || rows.length === 0) continue;
-        const placeholders = t.cols.map(() => '?').join(', ');
-        const updateCols = t.cols.filter((c) => !t.pk.includes(c));
-        const updateSet = updateCols.map((c) => `${c} = excluded.${c}`).join(', ');
-        const stmt = db.prepare(
-          `INSERT INTO ${t.name} (${t.cols.join(', ')}) VALUES (${placeholders})
-           ON CONFLICT(${t.pk.join(', ')}) DO UPDATE SET ${updateSet}`,
-        );
-        for (const r of rows) {
-          stmt.run(...t.cols.map((c) => (r[c] === undefined ? null : r[c])));
-        }
-      }
-      db.exec('COMMIT');
-      lastHydratedAt = now;
-      return true;
-    } catch (err) {
-      db.exec('ROLLBACK');
-      throw err;
-    }
+    const ok = applySnapshotToSqlite(db, payload?.result || null);
+    if (ok) lastHydratedAt = Date.now();
+    return ok;
   } catch (err) {
-    logger.warn(`Cloud KV hydrate warning: ${err.message}`);
+    logger.warn(`Redis cloud hydrate warning: ${err.message}`);
     return false;
   }
 }
 
 export async function flushToCloud(db) {
-  const creds = kvCredentials();
+  if (!cloudSyncEnabled()) return false;
+
+  const tables = {};
+  for (const t of TABLES) {
+    tables[t.name] = db.prepare(`SELECT ${t.cols.join(', ')} FROM ${t.name}`).all();
+  }
+  const serialized = JSON.stringify({ version: 1, savedAt: new Date().toISOString(), tables });
+
+  const sql = getNeonSql();
+  if (sql) {
+    try {
+      await ensureNeonTable(sql);
+      await sql`
+        INSERT INTO ce_cloud_state (key, payload, updated_at)
+        VALUES (${CLOUD_KEY}, ${serialized}, NOW())
+        ON CONFLICT (key) DO UPDATE SET
+          payload = EXCLUDED.payload,
+          updated_at = NOW()
+      `;
+      lastHydratedAt = Date.now();
+      return true;
+    } catch (err) {
+      logger.warn(`Neon cloud flush warning: ${err.message}`);
+    }
+  }
+
+  const creds = redisCredentials();
   if (!creds) return false;
 
   try {
-    const tables = {};
-    for (const t of TABLES) {
-      tables[t.name] = db.prepare(`SELECT ${t.cols.join(', ')} FROM ${t.name}`).all();
-    }
-    const serialized = JSON.stringify({ version: 1, savedAt: new Date().toISOString(), tables });
     const res = await fetch(`${creds.url}/set/${encodeURIComponent(CLOUD_KEY)}`, {
       method: 'POST',
       headers: {
@@ -171,7 +241,7 @@ export async function flushToCloud(db) {
     if (res.ok) lastHydratedAt = Date.now();
     return res.ok;
   } catch (err) {
-    logger.warn(`Cloud KV flush warning: ${err.message}`);
+    logger.warn(`Redis cloud flush warning: ${err.message}`);
     return false;
   }
 }
