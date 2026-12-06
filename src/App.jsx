@@ -196,7 +196,7 @@ export default function App() {
               aria-current={isOn ? 'page' : undefined}
             >
               <span className="nt-tab-ic-wrap">
-                <Menu26Icon name={`nav-${t.navKey}-${isOn ? 'on' : 'off'}`} size={24} />
+                <Menu26Icon name={`nav-${t.navKey}-${isOn ? 'on' : 'off'}`} size={isOn ? 28 : 23} />
                 {badgeCount > 0 && (
                   <span className="nt-tab-badge" aria-label={`${badgeCount} รายการรอดำเนินการ`}>
                     {badgeCount > 99 ? '99+' : badgeCount}

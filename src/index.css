@@ -375,7 +375,7 @@ select:focus-visible {
 
 /* In Daylight mode, standalone neutral silver/gold PNG glyphs darken to crisp slate ink */
 :root[data-theme='daylight'] .png-ic:not(.keep-tone) {
-  filter: brightness(0.32) contrast(1.3) saturate(1.2);
+  filter: brightness(0.16) contrast(1.15);
 }
 /* Inside solid colored circles, primary buttons, and dark lightbox, keep icons pure white */
 :root[data-theme='daylight'] .cat-ic .png-ic,
@@ -416,6 +416,24 @@ select:focus-visible {
 }
 .icon-btn.plain:hover {
   background: var(--glass-2);
+}
+.icon-btn.hdr-3d {
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  padding: 0;
+  width: 40px;
+  height: 40px;
+  border-radius: 13px;
+  overflow: visible;
+  transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.icon-btn.hdr-3d:hover {
+  background: transparent;
+  transform: translateY(-1px) scale(1.05);
+}
+.icon-btn.hdr-3d:active {
+  transform: scale(0.92);
 }
 
 .badge {
@@ -939,8 +957,8 @@ select:focus-visible {
   position: relative;
   display: inline-grid;
   place-items: center;
-  width: 26px;
-  height: 26px;
+  width: 28px;
+  height: 28px;
   overflow: visible;
 }
 .nt-tab-badge {
@@ -1769,19 +1787,26 @@ button.chip.on {
   margin-top: 2px;
 }
 
-/* Floating Duotone Dock Upgrade */
+/* Floating Duotone Dock Upgrade & Slate Specular Rim-Light */
+:root[data-theme='slate'] .launchpad-tile,
+:root[data-theme='slate'] .bento-menu-card,
+:root[data-theme='slate'] .bento-tile {
+  box-shadow: var(--shadow-card), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
 .nav-item.on .menu26-ic {
-  transform: translateY(-1px) scale(1.06);
+  transform: translateY(-1px) scale(1.05);
 }
 .nav-orb-img {
-  width: 50px;
-  height: 50px;
+  width: 56px;
+  height: 56px;
   object-fit: contain;
   transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
 }
+.nt-fab-plus:hover .nav-orb-img,
 .nav-plus-wrap:hover .nav-orb-img {
   transform: translateY(-2px) scale(1.04);
 }
+.nt-fab-plus:active .nav-orb-img,
 .nav-plus-wrap:active .nav-orb-img {
   transform: scale(0.92);
 }

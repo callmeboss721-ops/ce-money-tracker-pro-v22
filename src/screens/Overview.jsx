@@ -190,27 +190,27 @@ export default function Overview({
             </div>
           </button>
         </div>
-        <div className="row" style={{ gap: 6, flexShrink: 0 }}>
+        <div className="row" style={{ gap: 4, flexShrink: 0 }}>
           {openAppMenu && (
-            <button id="btn-app-menu" type="button" className="icon-btn" onClick={openAppMenu} title="ศูนย์เมนูและคำสั่งด่วน" aria-label="เปิดศูนย์เมนู">
-              <Menu26Icon name="nav-menu-on" size={20} />
+            <button id="btn-app-menu" type="button" className="icon-btn hdr-3d" onClick={openAppMenu} title="ศูนย์เมนูและคำสั่งด่วน" aria-label="เปิดศูนย์เมนู">
+              <Menu26Icon name="hdr-menu" size={38} />
             </button>
           )}
           <button
             id="btn-theme-cycle"
             type="button"
-            className="icon-btn"
+            className="icon-btn hdr-3d"
             onClick={toggleTheme}
             title={isDark ? 'สลับเป็นโหมดสว่าง (Daylight)' : 'สลับเป็นโหมดมืด (Slate Dark)'}
             aria-label={isDark ? 'สลับเป็นโหมดสว่าง' : 'สลับเป็นโหมดมืด'}
           >
-            <PngIcon name={isDark ? 'sun' : 'moon'} size={19} />
+            <Menu26Icon name={isDark ? 'hdr-sun' : 'hdr-moon'} size={38} />
           </button>
-          <button id="btn-search" className="icon-btn" onClick={openSearch} aria-label="ค้นหา">
-            <PngIcon name="search" size={19} />
+          <button id="btn-search" type="button" className="icon-btn hdr-3d" onClick={openSearch} aria-label="ค้นหา">
+            <Menu26Icon name="hdr-search" size={38} />
           </button>
-          <button id="btn-bell" className="icon-btn" onClick={openNotifications} aria-label={`การแจ้งเตือน ${unread} รายการที่ยังไม่อ่าน`}>
-            <PngIcon name="bell" size={19} />
+          <button id="btn-bell" type="button" className="icon-btn hdr-3d" onClick={openNotifications} aria-label={`การแจ้งเตือน ${unread} รายการที่ยังไม่อ่าน`}>
+            <Menu26Icon name="hdr-bell" size={38} />
             {unread > 0 && <span className="badge">{unread > 99 ? '99+' : unread}</span>}
           </button>
         </div>
