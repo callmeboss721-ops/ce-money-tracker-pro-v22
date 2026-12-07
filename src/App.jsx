@@ -10,6 +10,7 @@ import BatchSlipSheet from './components/BatchSlipSheet';
 import { ProfileStudioSheet, SoundStudioSheet } from './components/ProfileStudio';
 import { RunwayRadarSheet, ExecutiveBriefSheet } from './components/ExecutiveSuites';
 import { VaultStudioSheet } from './components/VaultStudio';
+import CloudIntegrationsSheet from './components/CloudIntegrationsSheet';
 import Overview from './screens/Overview';
 import Transactions, { TxRow } from './screens/Transactions';
 import LifeOS from './screens/LifeOS';
@@ -51,6 +52,7 @@ export default function App() {
   const [runwayOpen, setRunwayOpen] = useState(false);
   const [briefOpen, setBriefOpen] = useState(false);
   const [vaultOpen, setVaultOpen] = useState(false);
+  const [cloudHubOpen, setCloudHubOpen] = useState(false);
 
   const switchTab = (nextTab) => {
     scrollPosRef.current[tab] = window.scrollY || 0;
@@ -134,6 +136,7 @@ export default function App() {
     openRunway: () => { sfx.sheetOpen(); setRunwayOpen(true); },
     openExecutiveBrief: () => { sfx.sheetOpen(); setBriefOpen(true); },
     openVault: () => { sfx.sheetOpen(); setVaultOpen(true); },
+    openCloudHub: () => { sfx.sheetOpen(); setCloudHubOpen(true); },
   };
 
   return (
@@ -228,8 +231,10 @@ export default function App() {
           openRunway={() => { setAppMenu(false); setRunwayOpen(true); }}
           openExecutiveBrief={() => { setAppMenu(false); setBriefOpen(true); }}
           openVault={() => { setAppMenu(false); setVaultOpen(true); }}
+          openCloudHub={() => { setAppMenu(false); setCloudHubOpen(true); }}
         />
       )}
+      {cloudHubOpen && <CloudIntegrationsSheet onClose={() => setCloudHubOpen(false)} />}
       {vaultOpen && <VaultStudioSheet onClose={() => setVaultOpen(false)} />}
       {profileStudio && <ProfileStudioSheet onClose={() => setProfileStudio(false)} />}
       {soundStudio && <SoundStudioSheet onClose={() => setSoundStudio(false)} />}
@@ -336,7 +341,7 @@ function NotificationsSheet({ onClose }) {
 }
 
 /** 2026 Signature Bento Command Menu Launcher */
-function CommandMenuSheet({ onClose, go, openQuickAdd, openBatchSlips, openProfileStudio, openSoundStudio, openRunway, openExecutiveBrief, openVault }) {
+function CommandMenuSheet({ onClose, go, openQuickAdd, openBatchSlips, openProfileStudio, openSoundStudio, openRunway, openExecutiveBrief, openVault, openCloudHub }) {
   const { activeWallets, activeBudgets, activeLifeTasks, settings, updateSettings } = useStore();
   const pendingTasks = activeLifeTasks.filter((t) => t.status !== 'done').length;
   const vaultCount = Array.isArray(settings?.vaultBox?.items) ? settings.vaultBox.items.length : 0;
@@ -425,6 +430,13 @@ function CommandMenuSheet({ onClose, go, openQuickAdd, openBatchSlips, openProfi
 
         {/* 3. Clean Grouped System Shortcuts */}
         <div className="inset-group">
+          {openCloudHub && (
+            <button type="button" className="inset-row" onClick={openCloudHub}>
+              <Menu26Icon name="menu-ai" size={36} />
+              <span className="grow" style={{ fontWeight: 600 }}>ศูนย์ AI & Multi-Cloud (Gemini 4 · Firebase · Base44)</span>
+              <span className="menu-hint-pill">v18</span>
+            </button>
+          )}
           <button type="button" className="inset-row" onClick={openProfileStudio}>
             <Menu26Icon name="menu-profile" size={36} />
             <span className="grow" style={{ fontWeight: 500 }}>ตกแต่งโปรไฟล์ส่วนตัว (Profile Studio)</span>

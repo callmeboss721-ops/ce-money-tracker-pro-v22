@@ -12,13 +12,16 @@
   "keywords": [],
   "type": "module",
   "engines": {
-    "node": "22.x"
+    "node": ">=22"
   },
   "dependencies": {
+    "@base44/sdk": "^0.8.64",
     "@fontsource/bricolage-grotesque": "^5.3.0",
     "@fontsource/ibm-plex-sans-thai": "^5.3.0",
     "@fontsource/jetbrains-mono": "^5.3.0",
+    "@google/genai": "^3.7.0",
     "@neondatabase/serverless": "^1.2.2",
+    "firebase": "^13.4.0",
     "idb": "^8.0.4",
     "jpeg-js": "^0.4.4",
     "jsqr": "^1.4.0",

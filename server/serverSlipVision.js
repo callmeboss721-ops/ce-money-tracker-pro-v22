@@ -4,6 +4,7 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
+import { GoogleGenAI } from '@google/genai';
 import jsQR from 'jsqr';
 import { PNG } from 'pngjs';
 import jpeg from 'jpeg-js';
@@ -16,6 +17,26 @@ import {
 import { logger } from './logger.js';
 
 const execFileAsync = promisify(execFile);
+
+const SLIP_RESPONSE_SCHEMA = {
+  type: 'object',
+  properties: {
+    amount: { type: 'number', nullable: true },
+    currency: { type: 'string' },
+    fee: { type: 'number' },
+    dateIso: { type: 'string', nullable: true },
+    reference: { type: 'string', nullable: true },
+    senderName: { type: 'string', nullable: true },
+    senderBankCode: { type: 'string', nullable: true },
+    senderLast4: { type: 'string', nullable: true },
+    receiverName: { type: 'string', nullable: true },
+    receiverBankCode: { type: 'string', nullable: true },
+    receiverLast4: { type: 'string', nullable: true },
+    memo: { type: 'string', nullable: true },
+    merchantHint: { type: 'string', nullable: true },
+  },
+  required: ['amount', 'currency', 'fee'],
+};
 
 function detectMime(buf) {
   if (buf.length >= 3 && buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff) return 'image/jpeg';
@@ -75,11 +96,11 @@ export function scanQrFromBuffer(imgBuf, mime) {
 
   const regions = [
     px,
-    cropAndScaleRgba(px, 0.42, 0.45, 1.0, 1.0, 2), // bottom-right 2x (KBANK, SCB, KTB, BBL mini-QR)
-    cropAndScaleRgba(px, 0.0, 0.45, 0.58, 1.0, 2), // bottom-left 2x (TTB, BAY, TrueMoney)
-    cropAndScaleRgba(px, 0.0, 0.48, 1.0, 1.0, 1),  // bottom half
-    cropAndScaleRgba(px, 0.42, 0.0, 1.0, 0.55, 2), // top-right 2x
-    cropAndScaleRgba(px, 0.15, 0.2, 0.85, 0.85, 1), // center
+    cropAndScaleRgba(px, 0.42, 0.45, 1.0, 1.0, 2),
+    cropAndScaleRgba(px, 0.0, 0.45, 0.58, 1.0, 2),
+    cropAndScaleRgba(px, 0.0, 0.48, 1.0, 1.0, 1),
+    cropAndScaleRgba(px, 0.42, 0.0, 1.0, 0.55, 2),
+    cropAndScaleRgba(px, 0.15, 0.2, 0.85, 0.85, 1),
   ];
 
   for (const reg of regions) {
@@ -97,67 +118,74 @@ export function scanQrFromBuffer(imgBuf, mime) {
   return null;
 }
 
-/** Optional Gemini 2.5 Flash Vision structured extractor for Thai slips, receipts & crypto screenshots. */
+/**
+ * Gemini 4 Hydrogen Multimodal Slip, Receipt & Crypto Transfer Extractor
+ * Uses `@google/genai` >= 3.5.0 GA Interactions API (`client.interactions.create`).
+ */
 async function extractWithGeminiVision(imgBuf, mime, apiKey) {
   if (!apiKey) return null;
-  const ctrl = new AbortController();
-  const timer = setTimeout(() => ctrl.abort(), 9500);
   try {
-    const prompt = `You are a precision Thai financial slip & receipt parser. Extract JSON from this image (Thai bank e-slip, TrueMoney slip, paper receipt like 7-Eleven/PEA/MEA/PTT, or USDT/Binance transfer screenshot).
+    const client = new GoogleGenAI({ apiKey });
+    const prompt = `You are a precision Thai financial slip & receipt parser. Extract JSON from this image (Thai bank e-slip, TrueMoney slip, paper receipt like 7-Eleven/PEA/MEA/PTT, or USDT/Binance/Phantom/KKP transfer screenshot).
 Rules:
 - Never confuse "ค่าธรรมเนียม 0.00" (fee) with the main transaction amount.
 - Convert Buddhist Era years (e.g., 2569 or 69) to Gregorian CE year (2026) in ISO 8601 format (+07:00).
-- Return ONLY valid JSON with keys:
-{
-  "amount": number | null,
-  "currency": "THB" | "USDT" | "USD" | "EUR" | "JPY",
-  "fee": number,
-  "dateIso": string | null,
-  "reference": string | null,
-  "senderName": string | null,
-  "senderBankCode": "KBANK"|"SCB"|"BBL"|"KTB"|"BAY"|"TTB"|"GSB"|"MAKE"|"KTC"|"TRUEMONEY"|"BINANCE"|"BITKUB"|"USDT"|null,
-  "senderLast4": string | null,
-  "receiverName": string | null,
-  "receiverBankCode": "KBANK"|"SCB"|"BBL"|"KTB"|"BAY"|"TTB"|"GSB"|"MAKE"|"KTC"|"TRUEMONEY"|"PROMPTPAY"|"BINANCE"|"BITKUB"|"USDT"|null,
-  "receiverLast4": string | null,
-  "memo": string | null,
-  "merchantHint": string | null
-}`;
+- Allowed bank/provider codes: KBANK, SCB, KKP, DIME, BBL, KTB, BAY, TTB, GSB, MAKE, KTC, TRUEMONEY, PROMPTPAY, BINANCE, BITKUB, PHANTOM, BITGET_WALLET, USDT, or null.`;
 
-    const res = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`,
-      {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        signal: ctrl.signal,
-        body: JSON.stringify({
-          contents: [
-            {
-              parts: [
-                { text: prompt },
-                { inlineData: { mimeType: mime, data: imgBuf.toString('base64') } },
-              ],
-            },
-          ],
-          generationConfig: {
-            temperature: 0,
-            responseMimeType: 'application/json',
-          },
-        }),
-      },
-    );
-    clearTimeout(timer);
-    if (!res.ok) return null;
-    const data = await res.json();
-    const rawJson = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+    const interaction = await client.interactions.create({
+      model: 'gemini-4-hydrogen',
+      input: [
+        { type: 'text', text: prompt },
+        { type: 'image', data: imgBuf.toString('base64'), mime_type: mime },
+      ],
+      response_format: [
+        {
+          type: 'text',
+          mime_type: 'application/json',
+          schema: SLIP_RESPONSE_SCHEMA,
+        },
+      ],
+    });
+
+    const rawJson = interaction?.output_text;
     if (!rawJson) return null;
     const parsed = JSON.parse(rawJson);
-    return parsed && typeof parsed === 'object' ? { ...parsed, visionSource: 'gemini' } : null;
+    return parsed && typeof parsed === 'object'
+      ? { ...parsed, visionSource: 'gemini-4-hydrogen', interactionId: interaction.id || null }
+      : null;
   } catch (err) {
-    clearTimeout(timer);
-    logger.warn(`Gemini Vision fallback to local OCR: ${err.message}`);
+    logger.warn(`Gemini 4 Hydrogen Vision fallback to local OCR: ${err.message}`);
     return null;
   }
+}
+
+/**
+ * Stateful Multi-Turn Gemini 4 Hydrogen Personal CFO Advisor (`client.interactions.create`).
+ */
+export async function generateGeminiCfoInsight({ question, financialContext, previousInteractionId = null, apiKey = '' }) {
+  const cleanKey = String(apiKey || process.env.GEMINI_API_KEY || '').trim();
+  if (!cleanKey) return null;
+
+  const client = new GoogleGenAI({ apiKey: cleanKey });
+  const systemInstruction = `คุณคือ CE Personal CFO AI ผู้ช่วยผู้บริหารการเงินและพอร์ตคริปโตส่วนตัว ตอบเป็นภาษาไทยกระชับ คมชัด อ้างอิงตัวเลขเงินบาท (฿) และเปอร์เซ็นต์จริงจากข้อมูลผู้ใช้เท่านั้น ห้ามเดาตัวเลข และห้ามขอข้อมูลลับเช่น Seed Phrase`;
+
+  const contextBlock = `ข้อมูลการเงินปัจจุบันของผู้ใช้ (JSON):\n${JSON.stringify(financialContext)}\n\nคำถามจากผู้ใช้: ${question}`;
+
+  const params = {
+    model: 'gemini-4-hydrogen',
+    system_instruction: systemInstruction,
+    input: contextBlock,
+  };
+  if (previousInteractionId) {
+    params.previous_interaction_id = String(previousInteractionId);
+  }
+
+  const interaction = await client.interactions.create(params);
+  return {
+    reply: interaction?.output_text || 'ไม่สามารถสร้างคำแนะนำได้ในขณะนี้',
+    interactionId: interaction?.id || null,
+    model: 'gemini-4-hydrogen',
+  };
 }
 
 let tesseractAvailable = null;
@@ -232,7 +260,7 @@ async function extractWithLocalTesseract(imgBuf, mime) {
  * Full Server Hybrid Slip & Receipt Analyzer:
  * 1. SHA-256 slipHash
  * 2. Pure-JS EMVCo Mini-QR TLV decode (100% exact Bank Code + Reference ID)
- * 3. Gemini 2.5 Flash Vision (if key provided) OR local Tesseract Thai+Eng OCR
+ * 3. Gemini 4 Hydrogen Multimodal Interactions API (if key provided) OR local Tesseract Thai+Eng OCR
  * 4. Owner Identity Auto-Classification + Counterparty Memory + Zero-Duplicate Guard
  */
 export async function analyzeSlipBuffer(imgBuf, { settings = {}, wallets = [], counterpartyRules = [], activeTransactions = [], user = null, geminiApiKey = '' } = {}) {
@@ -260,7 +288,6 @@ export async function analyzeSlipBuffer(imgBuf, { settings = {}, wallets = [], c
 
   const mergedRaw = {
     ...(vision || {}),
-    // Mini-QR TLV reference & sending bank code are cryptographically exact — always prefer them when present!
     reference: qr?.reference || vision?.reference || '',
     senderBankCode: qr?.senderBankCode || vision?.senderBankCode || null,
     amount: vision?.amount > 0 ? Number(vision.amount) : qr?.amount > 0 ? Number(qr.amount) : null,

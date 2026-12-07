@@ -51,7 +51,7 @@ const QUICK_CRYPTO_SOURCES = [
   { code: 'ETH', label: 'Ethereum (ETH)', group: 'crypto', currency: 'USDT' },
 ];
 
-export default function Account({ go, openProfileStudio, openSoundStudio, openRunway, openExecutiveBrief, openVault }) {
+export default function Account({ go, openProfileStudio, openSoundStudio, openRunway, openExecutiveBrief, openVault, openCloudHub }) {
   const {
     serverUser,
     settings,
@@ -206,6 +206,14 @@ export default function Account({ go, openProfileStudio, openSoundStudio, openRu
       onClick: openVault,
     },
     {
+      id: 'cloud_ai_hub',
+      menu26: 'menu-ai',
+      title: 'Gemini 4 & Multi-Cloud',
+      sub: 'AI CFO · Firebase · Base44',
+      hint: 'v18 Hub',
+      onClick: openCloudHub,
+    },
+    {
       id: 'runway_30d',
       menu26: 'menu-runway',
       title: 'พยากรณ์ 30 วัน',
@@ -221,24 +229,34 @@ export default function Account({ go, openProfileStudio, openSoundStudio, openRu
       hint: 'Executive',
       onClick: openExecutiveBrief,
     },
-    {
-      id: 'slip_ai',
-      menu26: 'menu-ai',
-      title: 'สแกนสลิป AI',
-      sub: 'จำชื่อผู้รับ & กันซ้ำ',
-      hint: settings.ownerAliases ? 'ตั้งชื่อแล้ว' : `${(counterpartyRules || []).length} ผู้รับ`,
-      onClick: () => {
-        setOwnerAliasesDraft(settings.ownerAliases || '');
-        setGeminiKeyDraft(settings.geminiApiKey || '');
-        setSub('slip_ai');
-      },
-    },
   ];
 
   const menuGroups = [
     {
-      title: 'การตกแต่งส่วนตัว & เอฟเฟคเสียง',
+      title: 'คลาวด์ · AI · การตกแต่งส่วนตัว',
       rows: [
+        ...(openCloudHub
+          ? [
+              {
+                id: 'cloud_integrations',
+                menu26: 'menu-ai',
+                label: 'ศูนย์ AI & Multi-Cloud (Gemini 4 · Firebase · Base44)',
+                hint: 'Neon Active',
+                onClick: openCloudHub,
+              },
+            ]
+          : []),
+        {
+          id: 'slip_ai_rules',
+          menu26: 'menu-backup',
+          label: 'ตั้งค่าสแกนสลิป AI & ชื่อบัญชีของฉัน',
+          hint: settings.ownerAliases ? 'ตั้งชื่อแล้ว' : `${(counterpartyRules || []).length} ผู้รับ`,
+          onClick: () => {
+            setOwnerAliasesDraft(settings.ownerAliases || '');
+            setGeminiKeyDraft(settings.geminiApiKey || '');
+            setSub('slip_ai');
+          },
+        },
         {
           id: 'profile_studio',
           menu26: 'menu-profile',

@@ -36,14 +36,14 @@ async function runCheck(name, fn) {
   }
 }
 
-await runCheck('dist_bundle_and_sw_v17', async () => {
+await runCheck('dist_bundle_and_sw_v18', async () => {
   const distHtml = path.join(ROOT, 'dist/index.html');
   const distSw = path.join(ROOT, 'dist/sw.js');
   const assetsDir = path.join(ROOT, 'dist/assets');
   assert.ok(fs.existsSync(distHtml), 'Missing dist/index.html — run npm run build first');
   assert.ok(fs.existsSync(distSw), 'Missing dist/sw.js');
   const swText = fs.readFileSync(distSw, 'utf8');
-  assert.match(swText, /ce-money-tracker-v17/, 'Expected CACHE_NAME ce-money-tracker-v17 in dist/sw.js');
+  assert.match(swText, /ce-money-tracker-v18/, 'Expected CACHE_NAME ce-money-tracker-v18 in dist/sw.js');
   const assetFiles = fs.readdirSync(assetsDir);
   const jsFiles = assetFiles.filter((f) => f.endsWith('.js'));
   const cssFiles = assetFiles.filter((f) => f.endsWith('.css'));
@@ -138,22 +138,36 @@ await runCheck('isolated_sqlite_api_server_e2e', async () => {
     assert.ok(Array.isArray(boot.wallets), 'Expected wallets array in bootstrap');
     assert.ok(Array.isArray(boot.categories), 'Expected categories array in bootstrap');
 
-    // Verify sanitizedVaultBox persistence round-trip in isolated temp SQLite
+    // Verify sanitizedVaultBox + v18 heroStyle persistence round-trip in isolated temp SQLite
     const { vaultBox } = await setupNewVault('EphemeralTest#99', 'test-hint');
     const putRes = await fetch(`${baseUrl}/api/settings`, {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json', 'X-Dev-Preview': '1' },
-      body: JSON.stringify({ ...boot.settings, vaultBox }),
+      body: JSON.stringify({ ...boot.settings, vaultBox, heroStyle: 'azure' }),
     });
     assert.equal(putRes.status, 200, 'Expected PUT /api/settings HTTP 200');
     const putData = await putRes.json();
     assert.equal(putData.settings?.vaultBox?.passwordHint, 'test-hint');
+    assert.equal(putData.settings?.heroStyle, 'azure');
+
+    // Verify v18 POST /api/ai/cfo-insight diagnostic endpoint
+    const cfoRes = await fetch(`${baseUrl}/api/ai/cfo-insight`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-Dev-Preview': '1' },
+      body: JSON.stringify({ question: 'สรุปสุขภาพการเงินเดือนนี้' }),
+    });
+    assert.equal(cfoRes.status, 200, 'Expected POST /api/ai/cfo-insight HTTP 200');
+    const cfoData = await cfoRes.json();
+    assert.equal(cfoData.ok, true);
+    assert.ok(typeof cfoData.reply === 'string' && cfoData.reply.length > 20);
 
     return {
       port,
       seededWallets: boot.wallets.length,
       seededCategories: boot.categories.length,
       vaultSaved: Boolean(putData.settings?.vaultBox?.salt),
+      heroStyleSaved: putData.settings?.heroStyle,
+      cfoMode: cfoData.mode || cfoData.model,
     };
   } finally {
     child.kill('SIGTERM');

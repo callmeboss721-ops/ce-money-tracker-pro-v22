@@ -21,7 +21,7 @@ import {
   deleteCounterpartyRule,
   DEFAULT_BOT_PREFS,
 } from './db.js';
-import { analyzeSlipBuffer } from './serverSlipVision.js';
+import { analyzeSlipBuffer, generateGeminiCfoInsight } from './serverSlipVision.js';
 import {
   extractNotionId,
   getUserLifeSyncRow,
@@ -394,6 +394,85 @@ async function handleApi(req, res, url) {
       return sendJson(res, 200, { ok: true, rates: nextFx, usdtRate: nextUsdt, source: live.source, updatedAt: live.updatedAt });
     }
     return sendJson(res, 200, { ok: true, rates: curSettings.fxRates || {}, usdtRate: Number(row?.usdt_rate || 34.5), source: 'saved' });
+  }
+
+  // POST /api/ai/cfo-insight — Stateful Gemini 4 Hydrogen CFO Advisor (with deterministic local CFO fallback)
+  if (pathname === '/api/ai/cfo-insight' && req.method === 'POST') {
+    const body = await readJson(req);
+    const question = String(body.question || 'สรุปสุขภาพการเงินและงบประมาณเดือนนี้').trim().slice(0, 800);
+    const previousInteractionId = body.previousInteractionId ? String(body.previousInteractionId).slice(0, 120) : null;
+    const boot = getUserBootstrap(user.id);
+    const apiKey = String(body.geminiApiKey || boot.settings?.geminiApiKey || process.env.GEMINI_API_KEY || '').trim();
+
+    const activeWallets = (boot.wallets || []).filter((w) => !w.deletedAt);
+    const activeTx = (boot.transactions || []).filter((t) => !t.deletedAt);
+    const activeBudgets = (boot.budgets || []).filter((b) => !b.deletedAt);
+    const nowMonth = new Date().toISOString().slice(0, 7);
+
+    let monthIncomeTHB = 0;
+    let monthExpenseTHB = 0;
+    for (const t of activeTx) {
+      if (!String(t.date || '').startsWith(nowMonth)) continue;
+      const val = Number(t.amountTHB ?? t.amount ?? 0);
+      if (t.type === 'income') monthIncomeTHB += val;
+      else if (t.type === 'expense') monthExpenseTHB += val;
+    }
+    const budgetTotalTHB =
+      Number(boot.settings?.monthlySpendTarget) > 0
+        ? Number(boot.settings.monthlySpendTarget)
+        : activeBudgets.reduce((s, b) => s + Number(b.amount || 0), 0);
+    const usedPct = budgetTotalTHB > 0 ? Math.round((monthExpenseTHB / budgetTotalTHB) * 100) : 0;
+
+    const financialContext = {
+      month: nowMonth,
+      walletsCount: activeWallets.length,
+      monthIncomeTHB: roundAmount(monthIncomeTHB, 'THB'),
+      monthExpenseTHB: roundAmount(monthExpenseTHB, 'THB'),
+      netCashflowTHB: roundAmount(monthIncomeTHB - monthExpenseTHB, 'THB'),
+      monthlyBudgetCapTHB: roundAmount(budgetTotalTHB, 'THB'),
+      budgetUsedPct: usedPct,
+      pendingLifeTasks: (boot.lifeTasks || []).filter((t) => !t.deletedAt && t.status !== 'done').length,
+      clientSummary: body.summaryContext && typeof body.summaryContext === 'object' ? body.summaryContext : undefined,
+    };
+
+    if (apiKey) {
+      try {
+        const aiRes = await generateGeminiCfoInsight({
+          question,
+          financialContext,
+          previousInteractionId,
+          apiKey,
+        });
+        if (aiRes) {
+          return sendJson(res, 200, {
+            ok: true,
+            mode: 'gemini-4-hydrogen',
+            reply: aiRes.reply,
+            interactionId: aiRes.interactionId,
+          });
+        }
+      } catch (err) {
+        logger.warn(`Gemini 4 Hydrogen CFO insight fallback: ${err.message}`);
+      }
+    }
+
+    const net = financialContext.netCashflowTHB;
+    const remBudget = Math.max(0, roundAmount(budgetTotalTHB - monthExpenseTHB, 'THB'));
+    const fallbackReply = [
+      `สรุปภาพรวมเดือน ${nowMonth} (โหมดวิเคราะห์ในเครื่อง — ใส่ Gemini API Key เพื่อเปิดใช้งานโมเดล gemini-4-hydrogen เต็มรูปแบบ):`,
+      `• รายรับเดือนนี้: ฿${financialContext.monthIncomeTHB.toLocaleString()} | รายจ่าย: ฿${financialContext.monthExpenseTHB.toLocaleString()} (สุทธิ ${net >= 0 ? '+' : ''}฿${net.toLocaleString()})`,
+      budgetTotalTHB > 0
+        ? `• เพดานงบรายเดือน: ใช้ไปแล้ว ${usedPct}% (คงเหลือใช้ได้ ฿${remBudget.toLocaleString()})`
+        : `• เพดานงบรายเดือน: ยังไม่ได้กำหนด (แนะนำตั้งเพดานงบเพื่อคำนวณ Safe-to-Spend รายวัน)`,
+      `• งานค้างในระบบจัดการชีวิต (Life OS): ${financialContext.pendingLifeTasks} รายการ`,
+    ].join('\n');
+
+    return sendJson(res, 200, {
+      ok: true,
+      mode: 'local-cfo-engine',
+      reply: fallbackReply,
+      interactionId: null,
+    });
   }
 
   // POST /api/slips/analyze — Hybrid Slip & Receipt Auto-Reader (Mini-QR + Gemini Vision / Local Tesseract OCR)
@@ -1546,11 +1625,46 @@ async function handleApi(req, res, url) {
       };
     }
 
+    let sanitizedCloudIntegrations;
+    if (body.cloudIntegrations && typeof body.cloudIntegrations === 'object') {
+      const ci = body.cloudIntegrations;
+      const prevCi = cur.cloudIntegrations && typeof cur.cloudIntegrations === 'object' ? cur.cloudIntegrations : {};
+      const fb = ci.firebase && typeof ci.firebase === 'object' ? ci.firebase : {};
+      const prevFb = prevCi.firebase && typeof prevCi.firebase === 'object' ? prevCi.firebase : {};
+      const b44 = ci.base44 && typeof ci.base44 === 'object' ? ci.base44 : {};
+      const prevB44 = prevCi.base44 && typeof prevCi.base44 === 'object' ? prevCi.base44 : {};
+      sanitizedCloudIntegrations = {
+        firebase: {
+          enabled: typeof fb.enabled === 'boolean' ? fb.enabled : Boolean(prevFb.enabled),
+          projectId: typeof fb.projectId === 'string' ? fb.projectId.trim().slice(0, 80) : prevFb.projectId || '',
+          apiKey: typeof fb.apiKey === 'string' ? fb.apiKey.trim().slice(0, 120) : prevFb.apiKey || '',
+          appId: typeof fb.appId === 'string' ? fb.appId.trim().slice(0, 120) : prevFb.appId || '',
+          authDomain: typeof fb.authDomain === 'string' ? fb.authDomain.trim().slice(0, 120) : prevFb.authDomain || '',
+          collectionName:
+            typeof fb.collectionName === 'string' && fb.collectionName.trim()
+              ? fb.collectionName.trim().replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 48)
+              : prevFb.collectionName || 'ce_money_backups',
+          lastSyncedAt: typeof fb.lastSyncedAt === 'string' ? fb.lastSyncedAt.slice(0, 40) : prevFb.lastSyncedAt || null,
+        },
+        base44: {
+          enabled: typeof b44.enabled === 'boolean' ? b44.enabled : Boolean(prevB44.enabled),
+          appId: typeof b44.appId === 'string' ? b44.appId.trim().slice(0, 100) : prevB44.appId || '',
+          token: typeof b44.token === 'string' ? b44.token.trim().slice(0, 512) : prevB44.token || '',
+          entityName:
+            typeof b44.entityName === 'string' && b44.entityName.trim()
+              ? b44.entityName.trim().replace(/[^a-zA-Z0-9_]/g, '').slice(0, 48)
+              : prevB44.entityName || 'FinancialSnapshot',
+          lastSyncedAt: typeof b44.lastSyncedAt === 'string' ? b44.lastSyncedAt.slice(0, 40) : prevB44.lastSyncedAt || null,
+        },
+      };
+    }
+
     const next = {
       ...cur,
       ...(typeof body.hideBalance === 'boolean' ? { hideBalance: body.hideBalance } : {}),
       ...(body.yearFormat === 'BE' || body.yearFormat === 'CE' ? { yearFormat: body.yearFormat } : {}),
       ...(['daylight', 'slate', 'titanium', 'lavender', 'gold'].includes(body.theme) ? { theme: body.theme } : {}),
+      ...(['navy', 'azure', 'crypto', 'classic'].includes(body.heroStyle) ? { heroStyle: body.heroStyle } : {}),
       ...(body.fxRates && typeof body.fxRates === 'object' ? { fxRates: body.fxRates } : {}),
       ...(Array.isArray(body.trackedSources) ? { trackedSources: body.trackedSources.slice(0, 30) } : {}),
       ...(typeof body.ownerAliases === 'string' ? { ownerAliases: body.ownerAliases.slice(0, 300) } : {}),
@@ -1562,6 +1676,7 @@ async function handleApi(req, res, url) {
       ...(sanitizedSound ? { soundPrefs: sanitizedSound } : {}),
       ...(sanitizedPresets ? { quickPresets: sanitizedPresets } : {}),
       ...(sanitizedVaultBox ? { vaultBox: sanitizedVaultBox } : {}),
+      ...(sanitizedCloudIntegrations ? { cloudIntegrations: sanitizedCloudIntegrations } : {}),
     };
     const nextUsdt = next.fxRates?.USDT > 0 ? Number(next.fxRates.USDT) : Number(row?.usdt_rate || 34.5);
     db.prepare('UPDATE users SET settings_json = ?, usdt_rate = ?, updated_at = ? WHERE id = ?').run(

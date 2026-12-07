@@ -1,0 +1,104 @@
+rules_version = '2';
+
+// ===============================================================
+// Assumed Data Model
+// ===============================================================
+//
+// Collection: ce_money_backups
+// Document ID: {userId} (matches Firebase Auth request.auth.uid)
+// Fields:
+//   - uid: string (required, immutable, == request.auth.uid) - Owner Firebase UID
+//   - appVersion: string (required, 1..24 chars) - CE Money Tracker Pro schema version
+//   - syncedAtIso: string (required, ISO-8601 format) - Sync timestamp
+//   - totalNetWorthTHB: number (required) - Total net worth in THB
+//   - walletsCount: number (required, >= 0) - Active wallet count
+//   - transactionsCount: number (required, >= 0) - Active transaction count
+//   - budgetsCount: number (required, >= 0) - Active budget count
+//   - summaryJson: string (required, <= 500000 chars) - Sanitized JSON snapshot (never plaintext Vault seeds)
+//
+// ===============================================================
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function uidUnchanged() {
+      return ('uid' in request.resource.data) &&
+        request.resource.data.uid == request.auth.uid;
+    }
+
+    function uidNotModified() {
+      return ('uid' in request.resource.data) &&
+        request.resource.data.uid == resource.data.uid;
+    }
+
+    function hasRequiredFields(fields) {
+      return request.resource.data.keys().hasAll(fields);
+    }
+
+    function hasOnlyAllowedFields(fields) {
+      return request.resource.data.keys().hasOnly(fields);
+    }
+
+    function validStringLength(field, minLen, maxLen) {
+      return request.resource.data[field] is string &&
+        request.resource.data[field].size() >= minLen &&
+        request.resource.data[field].size() <= maxLen;
+    }
+
+    function isValidDateString(dateStr) {
+      return dateStr is string &&
+        dateStr.matches("^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}.*Z?$");
+    }
+
+    function isNonNegativeNumber(field) {
+      return request.resource.data[field] is number &&
+        request.resource.data[field] >= 0;
+    }
+
+    function isValidCeBackup() {
+      let allowed = [
+        'uid',
+        'appVersion',
+        'syncedAtIso',
+        'totalNetWorthTHB',
+        'walletsCount',
+        'transactionsCount',
+        'budgetsCount',
+        'summaryJson'
+      ];
+      return hasRequiredFields(allowed) &&
+        hasOnlyAllowedFields(allowed) &&
+        validStringLength('appVersion', 1, 24) &&
+        isValidDateString(request.resource.data.syncedAtIso) &&
+        (request.resource.data.totalNetWorthTHB is number) &&
+        isNonNegativeNumber('walletsCount') &&
+        isNonNegativeNumber('transactionsCount') &&
+        isNonNegativeNumber('budgetsCount') &&
+        validStringLength('summaryJson', 2, 500000);
+    }
+
+    // Owner-scoped financial snapshot documents
+    match /ce_money_backups/{userId} {
+      allow read: if isOwner(userId);
+      allow create: if isOwner(userId) && uidUnchanged() && isValidCeBackup();
+      allow update: if isOwner(userId) && uidNotModified() && isValidCeBackup();
+      allow delete: if isOwner(userId);
+    }
+
+    // Default deny for all other paths
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

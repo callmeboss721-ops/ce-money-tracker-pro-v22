@@ -157,30 +157,47 @@ function blobToBase64(blob) {
 
 async function callDirectGeminiInStandalone(blob, apiKey) {
   if (!apiKey) return null;
-  const ctrl = new AbortController();
-  const timer = setTimeout(() => ctrl.abort(), 9000);
   try {
-    const b64 = await blobToBase64(blob);
+    const [{ GoogleGenAI }, b64] = await Promise.all([
+      import('@google/genai'),
+      blobToBase64(blob),
+    ]);
+    const client = new GoogleGenAI({ apiKey: String(apiKey).trim() });
     const prompt = `Extract JSON from this Thai bank slip, receipt, or crypto screenshot. Never confuse fee (0.00) with amount. Convert BE year (2569/69) to CE (2026) ISO string. Keys: {"amount":number|null,"currency":"THB"|"USDT"|"USD","fee":number,"dateIso":string|null,"reference":string|null,"senderName":string|null,"senderBankCode":string|null,"senderLast4":string|null,"receiverName":string|null,"receiverBankCode":string|null,"receiverLast4":string|null,"memo":string|null,"merchantHint":string|null}`;
-    const res = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`,
-      {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        signal: ctrl.signal,
-        body: JSON.stringify({
-          contents: [{ parts: [{ text: prompt }, { inlineData: { mimeType: blob.type || 'image/jpeg', data: b64 } }] }],
-          generationConfig: { temperature: 0, responseMimeType: 'application/json' },
-        }),
+    const interaction = await client.interactions.create({
+      model: 'gemini-4-hydrogen',
+      input: [
+        { type: 'text', text: prompt },
+        { type: 'image', data: b64, mime_type: blob.type || 'image/jpeg' },
+      ],
+      generation_config: { temperature: 0.1 },
+      response_format: {
+        type: 'text',
+        mime_type: 'application/json',
+        schema: {
+          type: 'object',
+          properties: {
+            amount: { type: ['number', 'null'] },
+            currency: { type: 'string' },
+            fee: { type: 'number' },
+            dateIso: { type: ['string', 'null'] },
+            reference: { type: ['string', 'null'] },
+            senderName: { type: ['string', 'null'] },
+            senderBankCode: { type: ['string', 'null'] },
+            senderLast4: { type: ['string', 'null'] },
+            receiverName: { type: ['string', 'null'] },
+            receiverBankCode: { type: ['string', 'null'] },
+            receiverLast4: { type: ['string', 'null'] },
+            memo: { type: ['string', 'null'] },
+            merchantHint: { type: ['string', 'null'] },
+          },
+          required: ['amount', 'currency'],
+        },
       },
-    );
-    clearTimeout(timer);
-    if (!res.ok) return null;
-    const j = await res.json();
-    const txt = j?.candidates?.[0]?.content?.parts?.[0]?.text;
-    return txt ? { ...JSON.parse(txt), visionSource: 'gemini' } : null;
+    });
+    const txt = interaction?.output_text;
+    return txt ? { ...JSON.parse(txt), visionSource: 'gemini-4-hydrogen' } : null;
   } catch {
-    clearTimeout(timer);
     return null;
   }
 }

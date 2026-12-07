@@ -1,0 +1,453 @@
+import { useMemo, useState } from 'react';
+import { useStore } from '../lib/store';
+import { scopeBalance, periodTotals } from '../lib/calc';
+import { fmtTHB } from '../lib/format';
+import { Sheet, Menu26Icon, PngIcon, useUi } from './ui';
+import {
+  askGeminiCfoAdvisor,
+  pushSnapshotToFirestore,
+  pullSnapshotFromFirestore,
+  pushSummaryToBase44,
+  listBase44Snapshots,
+} from '../lib/cloudConnectors';
+
+const AI_QUICK_PROMPTS = [
+  'สรุปสุขภาพการเงินและสัดส่วนงบประมาณเดือนนี้',
+  'วางแผนใช้เงินรายวัน (Safe-to-Spend) ให้ไม่เกินงบเดือนนี้',
+  'วิเคราะห์ความเสี่ยงสภาพคล่อง 30 วันข้างหน้าและข้อเสนอแนะ',
+];
+
+export default function CloudIntegrationsSheet({ onClose }) {
+  const { activeWallets, activeTx, activeBudgets, transactions, settings, fxMap, updateSettings } = useStore();
+  const { toast } = useUi();
+
+  const [tab, setTab] = useState('gemini');
+  const [geminiKey, setGeminiKey] = useState(settings?.geminiApiKey || '');
+  const [chatInput, setChatInput] = useState('');
+  const [chatBusy, setChatBusy] = useState(false);
+  const [lastInteractionId, setLastInteractionId] = useState(null);
+  const [messages, setMessages] = useState([]);
+
+  const savedFb = settings?.cloudIntegrations?.firebase || {};
+  const [fbProjectId, setFbProjectId] = useState(savedFb.projectId || '');
+  const [fbApiKey, setFbApiKey] = useState(savedFb.apiKey || '');
+  const [fbAppId, setFbAppId] = useState(savedFb.appId || '');
+  const [fbCollection, setFbCollection] = useState(savedFb.collectionName || 'ce_money_backups');
+  const [fbStatus, setFbStatus] = useState(null);
+  const [fbBusy, setFbBusy] = useState(false);
+
+  const savedB44 = settings?.cloudIntegrations?.base44 || {};
+  const [b44AppId, setB44AppId] = useState(savedB44.appId || '');
+  const [b44Token, setB44Token] = useState(savedB44.token || '');
+  const [b44Entity, setB44Entity] = useState(savedB44.entityName || 'FinancialSnapshot');
+  const [b44Status, setB44Status] = useState(null);
+  const [b44Busy, setB44Busy] = useState(false);
+
+  const summaryPayload = useMemo(() => {
+    const totalNetWorthTHB = scopeBalance(activeWallets, transactions, null, fxMap);
+    const mTotals = periodTotals(activeTx, 'month', new Date(), fxMap);
+    return {
+      totalNetWorthTHB,
+      monthIncomeTHB: mTotals.income,
+      monthExpenseTHB: mTotals.expense,
+      walletsCount: activeWallets.length,
+      transactionsCount: activeTx.length,
+      budgetsCount: activeBudgets.length,
+      sanitizedSnapshot: {
+        exportedAt: new Date().toISOString(),
+        totalNetWorthTHB,
+        monthIncomeTHB: mTotals.income,
+        monthExpenseTHB: mTotals.expense,
+        wallets: activeWallets.map((w) => ({ id: w.id, name: w.name, providerCode: w.providerCode, currency: w.currency })),
+        recentTransactions: activeTx.slice(0, 50).map((t) => ({
+          id: t.id,
+          type: t.type,
+          amount: t.amount,
+          currency: t.currency,
+          date: t.date,
+          note: t.note,
+        })),
+      },
+    };
+  }, [activeWallets, transactions, activeTx, activeBudgets, fxMap]);
+
+  const sendAiPrompt = async (rawQ) => {
+    const q = String(rawQ ?? chatInput).trim();
+    if (!q || chatBusy) return;
+    setChatInput('');
+    setMessages((prev) => [...prev, { role: 'user', text: q }]);
+    setChatBusy(true);
+    try {
+      const res = await askGeminiCfoAdvisor({
+        question: q,
+        previousInteractionId: lastInteractionId,
+        summaryContext: {
+          totalNetWorthTHB: summaryPayload.totalNetWorthTHB,
+          monthIncomeTHB: summaryPayload.monthIncomeTHB,
+          monthExpenseTHB: summaryPayload.monthExpenseTHB,
+          walletsCount: summaryPayload.walletsCount,
+        },
+        geminiApiKey: geminiKey.trim() || undefined,
+      });
+      if (res.interactionId) setLastInteractionId(res.interactionId);
+      setMessages((prev) => [...prev, { role: 'assistant', text: res.reply, mode: res.mode }]);
+    } catch (err) {
+      toast(err.message || 'เกิดข้อผิดพลาดในการวิเคราะห์ AI');
+    } finally {
+      setChatBusy(false);
+    }
+  };
+
+  const saveGeminiKey = async () => {
+    await updateSettings({ geminiApiKey: geminiKey.trim() });
+    toast(geminiKey.trim() ? 'บันทึก Gemini API Key (gemini-4-hydrogen) แล้ว' : 'ล้าง Gemini API Key แล้ว');
+  };
+
+  const handlePasteFirebaseJson = (val) => {
+    setFbProjectId(val);
+    if (val.includes('{') && val.includes('apiKey')) {
+      try {
+        const jsonMatch = val.match(/\{[\s\S]*\}/);
+        if (jsonMatch) {
+          const normalized = jsonMatch[0].replace(/([a-zA-Z0-9_]+)\s*:/g, '"$1":').replace(/'/g, '"');
+          const parsed = JSON.parse(normalized);
+          if (parsed.projectId) setFbProjectId(String(parsed.projectId));
+          if (parsed.apiKey) setFbApiKey(String(parsed.apiKey));
+          if (parsed.appId) setFbAppId(String(parsed.appId));
+          toast('แยกค่า Firebase Config อัตโนมัติสำเร็จ');
+        }
+      } catch {
+        /* manual input */
+      }
+    }
+  };
+
+  const saveAndSyncFirebase = async () => {
+    setFbBusy(true);
+    try {
+      const cfg = {
+        enabled: true,
+        projectId: fbProjectId.trim(),
+        apiKey: fbApiKey.trim(),
+        appId: fbAppId.trim(),
+        collectionName: fbCollection.trim() || 'ce_money_backups',
+      };
+      const pushed = await pushSnapshotToFirestore(cfg, summaryPayload);
+      await updateSettings({
+        cloudIntegrations: {
+          ...(settings?.cloudIntegrations || {}),
+          firebase: { ...cfg, lastSyncedAt: pushed.syncedAtIso },
+        },
+      });
+      setFbStatus(`ซิงก์ขึ้น Firestore (${pushed.collectionName}/${pushed.uid.slice(0, 8)}…) สำเร็จเมื่อ ${pushed.syncedAtIso.slice(11, 19)}`);
+      toast('ซิงก์ข้อมูลขึ้น Firebase Cloud Firestore สำเร็จ');
+    } catch (err) {
+      setFbStatus(`ข้อผิดพลาด: ${err.message}`);
+      toast(err.message || 'ไม่สามารถเชื่อมต่อ Firebase ได้');
+    } finally {
+      setFbBusy(false);
+    }
+  };
+
+  const checkFirebaseBackup = async () => {
+    setFbBusy(true);
+    try {
+      const res = await pullSnapshotFromFirestore({
+        projectId: fbProjectId.trim(),
+        apiKey: fbApiKey.trim(),
+        appId: fbAppId.trim(),
+        collectionName: fbCollection.trim() || 'ce_money_backups',
+      });
+      if (!res.exists) {
+        setFbStatus('เชื่อมต่อสำเร็จ แต่ยังไม่มีเอกสารสำรองในคอลเลกชันนี้');
+      } else {
+        setFbStatus(`พบข้อมูลสำรองล่าสุด (${res.syncedAtIso?.slice(0, 19)}) · ยอดสุทธิ ${fmtTHB(res.totalNetWorthTHB || 0)}`);
+      }
+    } catch (err) {
+      setFbStatus(`ข้อผิดพลาด: ${err.message}`);
+    } finally {
+      setFbBusy(false);
+    }
+  };
+
+  const saveAndPushBase44 = async () => {
+    setB44Busy(true);
+    try {
+      const cfg = {
+        enabled: true,
+        appId: b44AppId.trim(),
+        token: b44Token.trim(),
+        entityName: b44Entity.trim() || 'FinancialSnapshot',
+      };
+      const pushed = await pushSummaryToBase44(cfg, summaryPayload);
+      await updateSettings({
+        cloudIntegrations: {
+          ...(settings?.cloudIntegrations || {}),
+          base44: { ...cfg, lastSyncedAt: pushed.syncedAtIso },
+        },
+      });
+      setB44Status(`สร้างระเบียนบน Base44 (${pushed.entityName}${pushed.id ? ` #${pushed.id}` : ''}) สำเร็จ`);
+      toast('ส่ง Snapshot ขึ้น Base44 สำเร็จ');
+    } catch (err) {
+      setB44Status(`ข้อผิดพลาด: ${err.message}`);
+      toast(err.message || 'เชื่อมต่อ Base44 ไม่สำเร็จ');
+    } finally {
+      setB44Busy(false);
+    }
+  };
+
+  const checkBase44Records = async () => {
+    setB44Busy(true);
+    try {
+      const info = await listBase44Snapshots({
+        appId: b44AppId.trim(),
+        token: b44Token.trim(),
+        entityName: b44Entity.trim() || 'FinancialSnapshot',
+      });
+      setB44Status(`เชื่อมต่อสำเร็จ · พบข้อมูลใน ${b44Entity || 'FinancialSnapshot'} จำนวน ${info.count} รายการ`);
+    } catch (err) {
+      setB44Status(`ข้อผิดพลาด: ${err.message}`);
+    } finally {
+      setB44Busy(false);
+    }
+  };
+
+  return (
+    <Sheet title="ศูนย์เชื่อมต่อ AI & Multi-Cloud" onClose={onClose}>
+      <div className="stack" style={{ gap: 14 }}>
+        <div className="seg" role="tablist" aria-label="เลือกบริการคลาวด์และ AI">
+          <button id="tab-cloud-gemini" type="button" className={tab === 'gemini' ? 'on' : ''} onClick={() => setTab('gemini')}>
+            Gemini 4 AI
+          </button>
+          <button id="tab-cloud-firebase" type="button" className={tab === 'firebase' ? 'on' : ''} onClick={() => setTab('firebase')}>
+            Firebase
+          </button>
+          <button id="tab-cloud-base44" type="button" className={tab === 'base44' ? 'on' : ''} onClick={() => setTab('base44')}>
+            Base44
+          </button>
+          <button id="tab-cloud-neon" type="button" className={tab === 'neon' ? 'on' : ''} onClick={() => setTab('neon')}>
+            Vercel Neon
+          </button>
+        </div>
+
+        {tab === 'gemini' && (
+          <div className="stack" style={{ gap: 12 }}>
+            <div className="card stack" style={{ gap: 8, padding: 14 }}>
+              <div className="between">
+                <div className="row" style={{ gap: 8 }}>
+                  <Menu26Icon name="menu-ai" size={34} />
+                  <div>
+                    <div style={{ fontWeight: 700, fontSize: 14 }}>Gemini 4 Hydrogen (@google/genai)</div>
+                    <div className="label-xs">สแกนสลิป Multimodal + ที่ปรึกษา CFO แบบจำบริบทต่อเนื่อง</div>
+                  </div>
+                </div>
+                <span className="menu-hint-pill">{geminiKey.trim() ? 'AI KEY READY' : 'LOCAL + AI'}</span>
+              </div>
+              <div className="row" style={{ gap: 8 }}>
+                <input
+                  id="input-gemini-api-key"
+                  type="password"
+                  placeholder="วาง Gemini API Key (AIza...)"
+                  value={geminiKey}
+                  onChange={(e) => setGeminiKey(e.target.value)}
+                  style={{ flex: 1, minWidth: 0 }}
+                />
+                <button
+                  id="btn-save-gemini-key"
+                  type="button"
+                  className="btn-gold"
+                  style={{ width: 'auto', flexShrink: 0, minHeight: 44, padding: '0 16px' }}
+                  onClick={saveGeminiKey}
+                >
+                  บันทึก
+                </button>
+              </div>
+            </div>
+
+            <div className="stack" style={{ gap: 6 }}>
+              <span className="label-xs" style={{ fontWeight: 600 }}>แตะถามผู้ช่วย CFO ทันที</span>
+              <div className="row" style={{ gap: 6, flexWrap: 'wrap' }}>
+                {AI_QUICK_PROMPTS.map((p, idx) => (
+                  <button
+                    key={p}
+                    id={`btn-cfo-quick-${idx}`}
+                    type="button"
+                    className="f-chip"
+                    disabled={chatBusy}
+                    onClick={() => sendAiPrompt(p)}
+                  >
+                    {p}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {messages.length > 0 && (
+              <div id="cfo-chat-log" className="card stack" style={{ gap: 10, padding: 12, maxHeight: 240, overflowY: 'auto' }}>
+                {messages.map((m, idx) => (
+                  <div
+                    key={idx}
+                    style={{
+                      alignSelf: m.role === 'user' ? 'flex-end' : 'flex-start',
+                      background: m.role === 'user' ? 'var(--accent)' : 'var(--bg-2)',
+                      color: m.role === 'user' ? '#FFFFFF' : 'var(--text)',
+                      padding: '9px 12px',
+                      borderRadius: 14,
+                      fontSize: 13,
+                      lineHeight: 1.45,
+                      whiteSpace: 'pre-wrap',
+                      maxWidth: '92%',
+                    }}
+                  >
+                    {m.text}
+                  </div>
+                ))}
+              </div>
+            )}
+
+            <div className="row" style={{ gap: 8 }}>
+              <input
+                id="input-cfo-question"
+                placeholder="ถามแผนงบ พอร์ตเหรียญ หรือสภาพคล่อง..."
+                value={chatInput}
+                onChange={(e) => setChatInput(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') sendAiPrompt();
+                }}
+                style={{ flex: 1, minWidth: 0 }}
+              />
+              <button
+                id="btn-send-cfo-question"
+                type="button"
+                className="btn-gold"
+                disabled={chatBusy || !chatInput.trim()}
+                style={{ width: 'auto', flexShrink: 0, minHeight: 44, padding: '0 16px' }}
+                onClick={() => sendAiPrompt()}
+              >
+                {chatBusy ? '...' : 'ถาม AI'}
+              </button>
+            </div>
+          </div>
+        )}
+
+        {tab === 'firebase' && (
+          <div className="card stack" style={{ gap: 10, padding: 14 }}>
+            <div>
+              <div style={{ fontWeight: 700, fontSize: 14.5 }}>Firebase Cloud Firestore Mirror (firebase v13)</div>
+              <div className="label-xs">
+                สำรอง Snapshot งบดุลแยกตามเจ้าของ (request.auth.uid) คู่กับกฎความปลอดภัย firestore.rules โดยไม่กระทบฐานข้อมูลหลักบน Neon
+              </div>
+            </div>
+            <input
+              id="fb-project-id"
+              placeholder="Project ID (หรือวางก้อน firebaseConfig JSON ทั้งก้อนที่นี่)"
+              value={fbProjectId}
+              onChange={(e) => handlePasteFirebaseJson(e.target.value)}
+            />
+            <input
+              id="fb-api-key"
+              type="password"
+              placeholder="Firebase Web API Key (AIza...)"
+              value={fbApiKey}
+              onChange={(e) => setFbApiKey(e.target.value)}
+            />
+            <div className="row" style={{ gap: 8 }}>
+              <input
+                id="fb-app-id"
+                placeholder="App ID (ตัวเลือก 1:...)"
+                value={fbAppId}
+                onChange={(e) => setFbAppId(e.target.value)}
+                style={{ flex: 1 }}
+              />
+              <input
+                id="fb-collection"
+                placeholder="ce_money_backups"
+                value={fbCollection}
+                onChange={(e) => setFbCollection(e.target.value)}
+                style={{ flex: 1 }}
+              />
+            </div>
+            {fbStatus && (
+              <div className="label-xs" style={{ padding: '8px 10px', borderRadius: 10, background: 'var(--bg-2)', color: 'var(--text)' }}>
+                {fbStatus}
+              </div>
+            )}
+            <div className="row" style={{ gap: 8 }}>
+              <button id="btn-fb-sync" type="button" className="btn-gold grow" disabled={fbBusy} onClick={saveAndSyncFirebase}>
+                {fbBusy ? 'กำลังซิงก์...' : 'ซิงก์ขึ้น Firestore'}
+              </button>
+              <button id="btn-fb-verify" type="button" className="btn-ghost" disabled={fbBusy} onClick={checkFirebaseBackup}>
+                ตรวจสอบข้อมูล
+              </button>
+            </div>
+          </div>
+        )}
+
+        {tab === 'base44' && (
+          <div className="card stack" style={{ gap: 10, padding: 14 }}>
+            <div>
+              <div style={{ fontWeight: 700, fontSize: 14.5 }}>Base44 Platform Connector (@base44/sdk)</div>
+              <div className="label-xs">
+                ส่งสรุปยอดทรัพย์สินสุทธิและรายรับ-รายจ่ายไปยัง Base44 Entity (createClient appId)
+              </div>
+            </div>
+            <input
+              id="b44-app-id"
+              placeholder="Base44 App ID (appId)"
+              value={b44AppId}
+              onChange={(e) => setB44AppId(e.target.value)}
+            />
+            <div className="row" style={{ gap: 8 }}>
+              <input
+                id="b44-entity"
+                placeholder="ชื่อ Entity (เช่น FinancialSnapshot)"
+                value={b44Entity}
+                onChange={(e) => setB44Entity(e.target.value)}
+                style={{ flex: 1 }}
+              />
+              <input
+                id="b44-token"
+                type="password"
+                placeholder="User Token (ตัวเลือก)"
+                value={b44Token}
+                onChange={(e) => setB44Token(e.target.value)}
+                style={{ flex: 1 }}
+              />
+            </div>
+            {b44Status && (
+              <div className="label-xs" style={{ padding: '8px 10px', borderRadius: 10, background: 'var(--bg-2)', color: 'var(--text)' }}>
+                {b44Status}
+              </div>
+            )}
+            <div className="row" style={{ gap: 8 }}>
+              <button id="btn-b44-push" type="button" className="btn-gold grow" disabled={b44Busy} onClick={saveAndPushBase44}>
+                {b44Busy ? 'กำลังส่ง...' : 'ส่ง Snapshot ขึ้น Base44'}
+              </button>
+              <button id="btn-b44-list" type="button" className="btn-ghost" disabled={b44Busy} onClick={checkBase44Records}>
+                เช็กรายการ
+              </button>
+            </div>
+          </div>
+        )}
+
+        {tab === 'neon' && (
+          <div className="card stack" style={{ gap: 10, padding: 14 }}>
+            <div className="between">
+              <div>
+                <div style={{ fontWeight: 700, fontSize: 14.5 }}>Vercel + Neon Postgres (ฐานข้อมูลคลาวด์หลัก)</div>
+                <div className="label-xs">ทำงานอัตโนมัติ 100% ไม่ต้องตั้งค่าเพิ่ม — เก็บทั้งบัญชี สลิป Life OS และตู้เซฟเข้ารหัส AES-256</div>
+              </div>
+              <span className="menu-hint-pill" style={{ background: 'rgba(16,185,129,0.15)', color: '#10B981' }}>
+                CONNECTED
+              </span>
+            </div>
+            <div className="label-xs" style={{ padding: '10px 12px', borderRadius: 12, background: 'var(--bg-2)', lineHeight: 1.5 }}>
+              • สถานะปัจจุบัน: บัญชีที่ใช้งาน {summaryPayload.walletsCount} บัญชี · รายการธุรกรรม {summaryPayload.transactionsCount} รายการ · งบประมาณ {summaryPayload.budgetsCount} หมวด
+              <br />• ผู้ช่วย AI แยกโปรเจกต์: https://ce-cfo-agent.vercel.app (ผูกด้วย CE_AGENT_API_KEY เข้ารหัสแล้ว)
+            </div>
+          </div>
+        )}
+      </div>
+    </Sheet>
+  );
+}
