@@ -9,6 +9,8 @@ import {
   pullSnapshotFromFirestore,
   pushSummaryToBase44,
   listBase44Snapshots,
+  FIRESTORE_BACKUP_COLLECTION,
+  HARDENED_FIRESTORE_RULES_SNIPPET,
 } from '../lib/cloudConnectors';
 
 const AI_QUICK_PROMPTS = [
@@ -32,7 +34,8 @@ export default function CloudIntegrationsSheet({ onClose }) {
   const [fbProjectId, setFbProjectId] = useState(savedFb.projectId || '');
   const [fbApiKey, setFbApiKey] = useState(savedFb.apiKey || '');
   const [fbAppId, setFbAppId] = useState(savedFb.appId || '');
-  const [fbCollection, setFbCollection] = useState(savedFb.collectionName || 'ce_money_backups');
+  const [fbAuthEmail, setFbAuthEmail] = useState(savedFb.authEmail || '');
+  const [fbAuthPassword, setFbAuthPassword] = useState('');
   const [fbStatus, setFbStatus] = useState(null);
   const [fbBusy, setFbBusy] = useState(false);
 
@@ -125,21 +128,34 @@ export default function CloudIntegrationsSheet({ onClose }) {
   const saveAndSyncFirebase = async () => {
     setFbBusy(true);
     try {
-      const cfg = {
+      const runtimeCfg = {
         enabled: true,
         projectId: fbProjectId.trim(),
         apiKey: fbApiKey.trim(),
         appId: fbAppId.trim(),
-        collectionName: fbCollection.trim() || 'ce_money_backups',
+        authEmail: fbAuthEmail.trim(),
+        authPassword: fbAuthPassword,
+        collectionName: FIRESTORE_BACKUP_COLLECTION,
       };
-      const pushed = await pushSnapshotToFirestore(cfg, summaryPayload);
+      const pushed = await pushSnapshotToFirestore(runtimeCfg, summaryPayload);
+      const persistedCfg = {
+        enabled: true,
+        projectId: runtimeCfg.projectId,
+        apiKey: runtimeCfg.apiKey,
+        appId: runtimeCfg.appId,
+        authEmail: runtimeCfg.authEmail,
+        collectionName: FIRESTORE_BACKUP_COLLECTION,
+        lastSyncedAt: pushed.syncedAtIso,
+      };
       await updateSettings({
         cloudIntegrations: {
           ...(settings?.cloudIntegrations || {}),
-          firebase: { ...cfg, lastSyncedAt: pushed.syncedAtIso },
+          firebase: persistedCfg,
         },
       });
-      setFbStatus(`ซิงก์ขึ้น Firestore (${pushed.collectionName}/${pushed.uid.slice(0, 8)}…) สำเร็จเมื่อ ${pushed.syncedAtIso.slice(11, 19)}`);
+      setFbStatus(
+        `ซิงก์ขึ้น ${pushed.collectionName}/${pushed.uid.slice(0, 8)}… (${pushed.authProvider}) สำเร็จเมื่อ ${pushed.syncedAtIso.slice(11, 19)}`,
+      );
       toast('ซิงก์ข้อมูลขึ้น Firebase Cloud Firestore สำเร็จ');
     } catch (err) {
       setFbStatus(`ข้อผิดพลาด: ${err.message}`);
@@ -156,17 +172,30 @@ export default function CloudIntegrationsSheet({ onClose }) {
         projectId: fbProjectId.trim(),
         apiKey: fbApiKey.trim(),
         appId: fbAppId.trim(),
-        collectionName: fbCollection.trim() || 'ce_money_backups',
+        authEmail: fbAuthEmail.trim(),
+        authPassword: fbAuthPassword,
+        collectionName: FIRESTORE_BACKUP_COLLECTION,
       });
       if (!res.exists) {
-        setFbStatus('เชื่อมต่อสำเร็จ แต่ยังไม่มีเอกสารสำรองในคอลเลกชันนี้');
+        setFbStatus(`เชื่อมต่อสำเร็จ (${res.authProvider}) แต่ยังไม่มีเอกสารสำรองใน ${FIRESTORE_BACKUP_COLLECTION}/${res.uid.slice(0, 8)}…`);
       } else {
-        setFbStatus(`พบข้อมูลสำรองล่าสุด (${res.syncedAtIso?.slice(0, 19)}) · ยอดสุทธิ ${fmtTHB(res.totalNetWorthTHB || 0)}`);
+        setFbStatus(
+          `พบข้อมูลสำรองล่าสุด (${res.syncedAtIso?.slice(0, 19)}) · ${res.authProvider} · ยอดสุทธิ ${fmtTHB(res.totalNetWorthTHB || 0)}`,
+        );
       }
     } catch (err) {
       setFbStatus(`ข้อผิดพลาด: ${err.message}`);
     } finally {
       setFbBusy(false);
+    }
+  };
+
+  const copyHardenedFirestoreRules = async () => {
+    try {
+      await navigator.clipboard.writeText(HARDENED_FIRESTORE_RULES_SNIPPET);
+      toast('คัดลอกกฎ firestore.rules (Hardened 5/5) แล้ว');
+    } catch {
+      toast('ไม่สามารถคัดลอกอัตโนมัติได้ กรุณาเปิดไฟล์ firestore.rules');
     }
   };
 
@@ -332,11 +361,22 @@ export default function CloudIntegrationsSheet({ onClose }) {
 
         {tab === 'firebase' && (
           <div className="card stack" style={{ gap: 10, padding: 14 }}>
-            <div>
-              <div style={{ fontWeight: 700, fontSize: 14.5 }}>Firebase Cloud Firestore Mirror (firebase v13)</div>
-              <div className="label-xs">
-                สำรอง Snapshot งบดุลแยกตามเจ้าของ (request.auth.uid) คู่กับกฎความปลอดภัย firestore.rules โดยไม่กระทบฐานข้อมูลหลักบน Neon
+            <div className="between" style={{ alignItems: 'flex-start', gap: 8 }}>
+              <div>
+                <div style={{ fontWeight: 700, fontSize: 14.5 }}>Firebase Cloud Firestore Mirror (Hardened 5/5)</div>
+                <div className="label-xs">
+                  ล็อกสิทธิ์เฉพาะเจ้าของ (ce_money_backups/&#123;uid&#125;) ปิดการกวาดรายชื่อ (list: false) บังคับเวลาเซิร์ฟเวอร์ และป้องกัน Anonymous ทับบัญชีจริง
+                </div>
               </div>
+              <button
+                id="btn-copy-firestore-rules"
+                type="button"
+                className="f-chip"
+                style={{ minHeight: 30, padding: '0 10px', fontSize: 11.5 }}
+                onClick={copyHardenedFirestoreRules}
+              >
+                คัดลอก Rules
+              </button>
             </div>
             <input
               id="fb-project-id"
@@ -344,27 +384,39 @@ export default function CloudIntegrationsSheet({ onClose }) {
               value={fbProjectId}
               onChange={(e) => handlePasteFirebaseJson(e.target.value)}
             />
-            <input
-              id="fb-api-key"
-              type="password"
-              placeholder="Firebase Web API Key (AIza...)"
-              value={fbApiKey}
-              onChange={(e) => setFbApiKey(e.target.value)}
-            />
             <div className="row" style={{ gap: 8 }}>
               <input
-                id="fb-app-id"
-                placeholder="App ID (ตัวเลือก 1:...)"
-                value={fbAppId}
-                onChange={(e) => setFbAppId(e.target.value)}
-                style={{ flex: 1 }}
+                id="fb-api-key"
+                type="password"
+                placeholder="Web API Key (AIza...)"
+                value={fbApiKey}
+                onChange={(e) => setFbApiKey(e.target.value)}
+                style={{ flex: 1, minWidth: 0 }}
               />
               <input
-                id="fb-collection"
-                placeholder="ce_money_backups"
-                value={fbCollection}
-                onChange={(e) => setFbCollection(e.target.value)}
-                style={{ flex: 1 }}
+                id="fb-app-id"
+                placeholder="App ID (ตัวเลือก)"
+                value={fbAppId}
+                onChange={(e) => setFbAppId(e.target.value)}
+                style={{ flex: 1, minWidth: 0 }}
+              />
+            </div>
+            <div className="row" style={{ gap: 8 }}>
+              <input
+                id="fb-auth-email"
+                type="email"
+                placeholder="อีเมล Firebase Auth (แนะนำสำหรับข้ามเครื่อง)"
+                value={fbAuthEmail}
+                onChange={(e) => setFbAuthEmail(e.target.value)}
+                style={{ flex: 1, minWidth: 0 }}
+              />
+              <input
+                id="fb-auth-password"
+                type="password"
+                placeholder="รหัสผ่าน (ไม่เซฟลงคลาวด์)"
+                value={fbAuthPassword}
+                onChange={(e) => setFbAuthPassword(e.target.value)}
+                style={{ flex: 1, minWidth: 0 }}
               />
             </div>
             {fbStatus && (
@@ -376,8 +428,8 @@ export default function CloudIntegrationsSheet({ onClose }) {
               <button id="btn-fb-sync" type="button" className="btn-gold grow" disabled={fbBusy} onClick={saveAndSyncFirebase}>
                 {fbBusy ? 'กำลังซิงก์...' : 'ซิงก์ขึ้น Firestore'}
               </button>
-              <button id="btn-fb-verify" type="button" className="btn-ghost" disabled={fbBusy} onClick={checkFirebaseBackup}>
-                ตรวจสอบข้อมูล
+              <button id="btn-fb-verify" type="button" className="btn-ghost" style={{ width: 'auto', flexShrink: 0 }} disabled={fbBusy} onClick={checkFirebaseBackup}>
+                ตรวจสอบ
               </button>
             </div>
           </div>

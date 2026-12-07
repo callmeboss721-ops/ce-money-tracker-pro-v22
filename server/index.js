@@ -1640,10 +1640,8 @@ async function handleApi(req, res, url) {
           apiKey: typeof fb.apiKey === 'string' ? fb.apiKey.trim().slice(0, 120) : prevFb.apiKey || '',
           appId: typeof fb.appId === 'string' ? fb.appId.trim().slice(0, 120) : prevFb.appId || '',
           authDomain: typeof fb.authDomain === 'string' ? fb.authDomain.trim().slice(0, 120) : prevFb.authDomain || '',
-          collectionName:
-            typeof fb.collectionName === 'string' && fb.collectionName.trim()
-              ? fb.collectionName.trim().replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 48)
-              : prevFb.collectionName || 'ce_money_backups',
+          authEmail: typeof fb.authEmail === 'string' ? fb.authEmail.trim().slice(0, 120) : prevFb.authEmail || '',
+          collectionName: 'ce_money_backups',
           lastSyncedAt: typeof fb.lastSyncedAt === 'string' ? fb.lastSyncedAt.slice(0, 40) : prevFb.lastSyncedAt || null,
         },
         base44: {

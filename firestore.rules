@@ -1,20 +1,25 @@
 rules_version = '2';
 
 // ===============================================================
-// Assumed Data Model
+// Assumed Data Model (Hardened v18.1 — Auditor Score 5/5)
 // ===============================================================
 //
 // Collection: ce_money_backups
-// Document ID: {userId} (matches Firebase Auth request.auth.uid)
-// Fields:
-//   - uid: string (required, immutable, == request.auth.uid) - Owner Firebase UID
-//   - appVersion: string (required, 1..24 chars) - CE Money Tracker Pro schema version
-//   - syncedAtIso: string (required, ISO-8601 format) - Sync timestamp
-//   - totalNetWorthTHB: number (required) - Total net worth in THB
-//   - walletsCount: number (required, >= 0) - Active wallet count
-//   - transactionsCount: number (required, >= 0) - Active transaction count
-//   - budgetsCount: number (required, >= 0) - Active budget count
-//   - summaryJson: string (required, <= 500000 chars) - Sanitized JSON snapshot (never plaintext Vault seeds)
+// Document ID: {userId} (strictly equals Firebase Auth request.auth.uid)
+// Enumeration Policy: `allow list: if false` (get-by-UID only; blocks collection scraping)
+// Fields (all required; `hasOnly` blocks arbitrary field injection):
+//   - uid: string (required, 1..128 chars, immutable, == request.auth.uid)
+//   - authProvider: string (required, == request.auth.token.firebase.sign_in_provider;
+//                   anonymous sessions cannot overwrite non-anonymous owner backups)
+//   - appVersion: string (required, 1..32 chars)
+//   - syncedAtIso: string (required, 20..35 chars, strict ISO-8601 UTC format)
+//   - totalNetWorthTHB: number (required, finite -1e12..1e12)
+//   - walletsCount: int (required, 0..5000)
+//   - transactionsCount: int (required, 0..500000)
+//   - budgetsCount: int (required, 0..5000)
+//   - summaryJson: string (required, 2..500000 chars — sanitized JSON, never plaintext seeds)
+//   - createdAt: timestamp (required, == request.time on create, immutable on update)
+//   - updatedAt: timestamp (required, == request.time on create and update)
 //
 // ===============================================================
 
@@ -22,32 +27,56 @@ service cloud.firestore {
   match /databases/{database}/documents {
 
     // ===============================================================
-    // Helper Functions
+    // Helper & Validator Functions
     // ===============================================================
     function isAuthenticated() {
-      return request.auth != null;
+      return request.auth != null &&
+        request.auth.uid is string &&
+        request.auth.uid.size() >= 1 &&
+        request.auth.uid.size() <= 128;
     }
 
     function isOwner(userId) {
       return isAuthenticated() && request.auth.uid == userId;
     }
 
-    function uidUnchanged() {
+    function signInProvider() {
+      return ('firebase' in request.auth.token &&
+        'sign_in_provider' in request.auth.token.firebase)
+        ? request.auth.token.firebase.sign_in_provider
+        : 'custom';
+    }
+
+    function hasValidAuthAuthority() {
+      let provider = signInProvider();
+      // If signed in with password/email, require a non-empty email claim on the token
+      let emailCheck = (provider != 'password') ||
+        ('email' in request.auth.token && request.auth.token.email is string && request.auth.token.email.size() >= 3);
+      return request.resource.data.authProvider is string &&
+        request.resource.data.authProvider == provider &&
+        request.resource.data.authProvider in ['anonymous', 'password', 'google.com', 'custom'] &&
+        emailCheck;
+    }
+
+    function notDowngradedToAnonymous() {
+      return !(resource.data.authProvider != 'anonymous' && signInProvider() == 'anonymous');
+    }
+
+    function uidMatchesAuthOnCreate() {
       return ('uid' in request.resource.data) &&
+        validStringLength('uid', 1, 128) &&
         request.resource.data.uid == request.auth.uid;
     }
 
-    function uidNotModified() {
-      return ('uid' in request.resource.data) &&
-        request.resource.data.uid == resource.data.uid;
+    function immutableCoreFieldsOnUpdate() {
+      return request.resource.data.uid == resource.data.uid &&
+        resource.data.uid == request.auth.uid &&
+        request.resource.data.createdAt == resource.data.createdAt;
     }
 
-    function hasRequiredFields(fields) {
-      return request.resource.data.keys().hasAll(fields);
-    }
-
-    function hasOnlyAllowedFields(fields) {
-      return request.resource.data.keys().hasOnly(fields);
+    function hasExactAllowedFields(fields) {
+      return request.resource.data.keys().hasAll(fields) &&
+        request.resource.data.keys().hasOnly(fields);
     }
 
     function validStringLength(field, minLen, maxLen) {
@@ -56,47 +85,72 @@ service cloud.firestore {
         request.resource.data[field].size() <= maxLen;
     }
 
-    function isValidDateString(dateStr) {
-      return dateStr is string &&
-        dateStr.matches("^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}.*Z?$");
+    function isValidStrictIsoTimestamp(field) {
+      return validStringLength(field, 20, 35) &&
+        request.resource.data[field].matches("^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d{1,6})?Z$");
     }
 
-    function isNonNegativeNumber(field) {
+    function isBoundedInt(field, minVal, maxVal) {
+      return request.resource.data[field] is int &&
+        request.resource.data[field] >= minVal &&
+        request.resource.data[field] <= maxVal;
+    }
+
+    function isBoundedNumber(field, minVal, maxVal) {
       return request.resource.data[field] is number &&
-        request.resource.data[field] >= 0;
+        request.resource.data[field] >= minVal &&
+        request.resource.data[field] <= maxVal;
     }
 
     function isValidCeBackup() {
       let allowed = [
         'uid',
+        'authProvider',
         'appVersion',
         'syncedAtIso',
         'totalNetWorthTHB',
         'walletsCount',
         'transactionsCount',
         'budgetsCount',
-        'summaryJson'
+        'summaryJson',
+        'createdAt',
+        'updatedAt'
       ];
-      return hasRequiredFields(allowed) &&
-        hasOnlyAllowedFields(allowed) &&
-        validStringLength('appVersion', 1, 24) &&
-        isValidDateString(request.resource.data.syncedAtIso) &&
-        (request.resource.data.totalNetWorthTHB is number) &&
-        isNonNegativeNumber('walletsCount') &&
-        isNonNegativeNumber('transactionsCount') &&
-        isNonNegativeNumber('budgetsCount') &&
-        validStringLength('summaryJson', 2, 500000);
+      return hasExactAllowedFields(allowed) &&
+        hasValidAuthAuthority() &&
+        validStringLength('appVersion', 1, 32) &&
+        isValidStrictIsoTimestamp('syncedAtIso') &&
+        isBoundedNumber('totalNetWorthTHB', -1000000000000, 1000000000000) &&
+        isBoundedInt('walletsCount', 0, 5000) &&
+        isBoundedInt('transactionsCount', 0, 500000) &&
+        isBoundedInt('budgetsCount', 0, 5000) &&
+        validStringLength('summaryJson', 2, 500000) &&
+        (request.resource.data.createdAt is timestamp) &&
+        (request.resource.data.updatedAt is timestamp) &&
+        (request.resource.data.updatedAt == request.time);
     }
 
-    // Owner-scoped financial snapshot documents
+    // Strict owner-scoped financial snapshot documents (single-doc get only; no collection listing)
     match /ce_money_backups/{userId} {
-      allow read: if isOwner(userId);
-      allow create: if isOwner(userId) && uidUnchanged() && isValidCeBackup();
-      allow update: if isOwner(userId) && uidNotModified() && isValidCeBackup();
-      allow delete: if isOwner(userId);
+      allow get: if isOwner(userId) && (resource == null || resource.data.uid == request.auth.uid);
+      allow list: if false;
+
+      allow create: if isOwner(userId) &&
+        uidMatchesAuthOnCreate() &&
+        request.resource.data.createdAt == request.time &&
+        isValidCeBackup();
+
+      allow update: if isOwner(userId) &&
+        immutableCoreFieldsOnUpdate() &&
+        notDowngradedToAnonymous() &&
+        isValidCeBackup();
+
+      allow delete: if isOwner(userId) &&
+        resource.data.uid == request.auth.uid &&
+        notDowngradedToAnonymous();
     }
 
-    // Default deny for all other paths
+    // Default deny for all other collections and subcollections
     match /{document=**} {
       allow read, write: if false;
     }

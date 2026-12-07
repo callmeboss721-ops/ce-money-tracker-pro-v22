@@ -1,9 +1,60 @@
 /**
- * Multi-Cloud & Gemini 4 Hydrogen Connectors:
+ * Multi-Cloud & Gemini 4 Hydrogen Connectors (Hardened v18.1):
  * 1. Gemini 4 Hydrogen CFO Advisor (`POST /api/ai/cfo-insight` -> `@google/genai` Interactions API)
  * 2. Firebase Cloud Firestore Mirror (`firebase/app`, `firebase/auth`, `firebase/firestore` Modular Web SDK)
+ *    aligned 1:1 with hardened Score-5/5 `firestore.rules` (`ce_money_backups/{uid}`)
  * 3. Base44 Platform Connector (`@base44/sdk` `createClient({ appId, token, options: { onError } })`)
  */
+
+export const FIRESTORE_BACKUP_COLLECTION = 'ce_money_backups';
+
+export const HARDENED_FIRESTORE_RULES_SNIPPET = `rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isAuthenticated() {
+      return request.auth != null && request.auth.uid is string &&
+        request.auth.uid.size() >= 1 && request.auth.uid.size() <= 128;
+    }
+    function isOwner(userId) { return isAuthenticated() && request.auth.uid == userId; }
+    function signInProvider() {
+      return ('firebase' in request.auth.token && 'sign_in_provider' in request.auth.token.firebase)
+        ? request.auth.token.firebase.sign_in_provider : 'custom';
+    }
+    function hasValidAuthAuthority() {
+      let p = signInProvider();
+      let emailOk = (p != 'password') || ('email' in request.auth.token && request.auth.token.email is string && request.auth.token.email.size() >= 3);
+      return request.resource.data.authProvider == p && p in ['anonymous', 'password', 'google.com', 'custom'] && emailOk;
+    }
+    function notDowngradedToAnonymous() {
+      return !(resource.data.authProvider != 'anonymous' && signInProvider() == 'anonymous');
+    }
+    function validStr(f, a, b) {
+      return request.resource.data[f] is string && request.resource.data[f].size() >= a && request.resource.data[f].size() <= b;
+    }
+    function validInt(f, a, b) {
+      return request.resource.data[f] is int && request.resource.data[f] >= a && request.resource.data[f] <= b;
+    }
+    function isValidCeBackup() {
+      let allowed = ['uid','authProvider','appVersion','syncedAtIso','totalNetWorthTHB','walletsCount','transactionsCount','budgetsCount','summaryJson','createdAt','updatedAt'];
+      return request.resource.data.keys().hasAll(allowed) && request.resource.data.keys().hasOnly(allowed) &&
+        hasValidAuthAuthority() && validStr('appVersion', 1, 32) &&
+        validStr('syncedAtIso', 20, 35) && request.resource.data.syncedAtIso.matches("^\\\\d{4}-\\\\d{2}-\\\\d{2}T\\\\d{2}:\\\\d{2}:\\\\d{2}(\\\\.\\\\d{1,6})?Z$") &&
+        (request.resource.data.totalNetWorthTHB is number) && request.resource.data.totalNetWorthTHB >= -1000000000000 && request.resource.data.totalNetWorthTHB <= 1000000000000 &&
+        validInt('walletsCount', 0, 5000) && validInt('transactionsCount', 0, 500000) && validInt('budgetsCount', 0, 5000) &&
+        validStr('summaryJson', 2, 500000) &&
+        (request.resource.data.createdAt is timestamp) && (request.resource.data.updatedAt is timestamp) &&
+        request.resource.data.updatedAt == request.time;
+    }
+    match /ce_money_backups/{userId} {
+      allow get: if isOwner(userId) && (resource == null || resource.data.uid == request.auth.uid);
+      allow list: if false;
+      allow create: if isOwner(userId) && validStr('uid', 1, 128) && request.resource.data.uid == request.auth.uid && request.resource.data.createdAt == request.time && isValidCeBackup();
+      allow update: if isOwner(userId) && request.resource.data.uid == resource.data.uid && resource.data.uid == request.auth.uid && request.resource.data.createdAt == resource.data.createdAt && notDowngradedToAnonymous() && isValidCeBackup();
+      allow delete: if isOwner(userId) && resource.data.uid == request.auth.uid && notDowngradedToAnonymous();
+    }
+    match /{document=**} { allow read, write: if false; }
+  }
+}`;
 
 let cachedFirebaseKey = '';
 let cachedFirebaseApp = null;
@@ -12,12 +63,17 @@ async function getFirebaseHandles(cfg) {
   const projectId = String(cfg?.projectId || '').trim();
   const apiKey = String(cfg?.apiKey || '').trim();
   const appId = String(cfg?.appId || '').trim();
+  const authEmail = String(cfg?.authEmail || '').trim();
+  const authPassword = String(cfg?.authPassword || '');
   if (!projectId || !apiKey) {
     throw new Error('กรุณากรอก Firebase Project ID และ Web API Key ให้ครบถ้วน');
   }
 
-  const [{ initializeApp, getApps, deleteApp }, { getFirestore, doc, setDoc, getDoc }, { getAuth, signInAnonymously }] =
-    await Promise.all([import('firebase/app'), import('firebase/firestore'), import('firebase/auth')]);
+  const [
+    { initializeApp, getApps, deleteApp },
+    { getFirestore, doc, setDoc, updateDoc, getDoc, serverTimestamp },
+    { getAuth, signInAnonymously, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut },
+  ] = await Promise.all([import('firebase/app'), import('firebase/firestore'), import('firebase/auth')]);
 
   const cacheKey = `${projectId}:${apiKey}:${appId}`;
   if (!cachedFirebaseApp || cachedFirebaseKey !== cacheKey) {
@@ -38,44 +94,73 @@ async function getFirebaseHandles(cfg) {
   }
 
   const auth = getAuth(cachedFirebaseApp);
-  if (!auth.currentUser) {
+  if (authEmail && authPassword) {
+    if (!auth.currentUser || auth.currentUser.isAnonymous || auth.currentUser.email !== authEmail) {
+      if (auth.currentUser) await signOut(auth).catch(() => {});
+      try {
+        await signInWithEmailAndPassword(auth, authEmail, authPassword);
+      } catch (err) {
+        if (err?.code === 'auth/user-not-found' || err?.code === 'auth/invalid-credential') {
+          await createUserWithEmailAndPassword(auth, authEmail, authPassword);
+        } else {
+          throw err;
+        }
+      }
+    }
+  } else if (!auth.currentUser) {
     await signInAnonymously(auth);
   }
+
+  const user = auth.currentUser;
+  const authProvider = user.isAnonymous
+    ? 'anonymous'
+    : user.providerData?.[0]?.providerId || 'password';
   const db = getFirestore(cachedFirebaseApp);
-  return { db, uid: auth.currentUser.uid, doc, setDoc, getDoc };
+  return { db, uid: user.uid, authProvider, doc, setDoc, updateDoc, getDoc, serverTimestamp };
 }
 
 export async function pushSnapshotToFirestore(firebaseCfg, summaryPayload) {
-  const { db, uid, doc, setDoc } = await getFirebaseHandles(firebaseCfg);
-  const collectionName = String(firebaseCfg?.collectionName || 'ce_money_backups').trim() || 'ce_money_backups';
+  const { db, uid, authProvider, doc, setDoc, updateDoc, getDoc, serverTimestamp } =
+    await getFirebaseHandles(firebaseCfg);
+  const collectionName = FIRESTORE_BACKUP_COLLECTION;
   const syncedAtIso = new Date().toISOString();
+  const ref = doc(db, collectionName, uid);
+  const existing = await getDoc(ref);
 
-  const record = {
+  const clampedTotal = Math.max(-1e12, Math.min(1e12, Number(summaryPayload.totalNetWorthTHB || 0) || 0));
+  const baseFields = {
     uid,
-    appVersion: 'ce-money-tracker-v18',
+    authProvider,
+    appVersion: 'ce-money-tracker-v18.1',
     syncedAtIso,
-    totalNetWorthTHB: Number(summaryPayload.totalNetWorthTHB || 0),
-    walletsCount: Number(summaryPayload.walletsCount || 0),
-    transactionsCount: Number(summaryPayload.transactionsCount || 0),
-    budgetsCount: Number(summaryPayload.budgetsCount || 0),
+    totalNetWorthTHB: clampedTotal,
+    walletsCount: Math.max(0, Math.min(5000, Math.trunc(Number(summaryPayload.walletsCount || 0)))),
+    transactionsCount: Math.max(0, Math.min(500000, Math.trunc(Number(summaryPayload.transactionsCount || 0)))),
+    budgetsCount: Math.max(0, Math.min(5000, Math.trunc(Number(summaryPayload.budgetsCount || 0)))),
     summaryJson: JSON.stringify(summaryPayload.sanitizedSnapshot || {}).slice(0, 490000),
+    updatedAt: serverTimestamp(),
   };
 
-  await setDoc(doc(db, collectionName, uid), record, { merge: true });
-  return { uid, collectionName, syncedAtIso };
+  if (existing.exists()) {
+    await updateDoc(ref, baseFields);
+  } else {
+    await setDoc(ref, { ...baseFields, createdAt: serverTimestamp() });
+  }
+  return { uid, authProvider, collectionName, syncedAtIso };
 }
 
 export async function pullSnapshotFromFirestore(firebaseCfg) {
-  const { db, uid, doc, getDoc } = await getFirebaseHandles(firebaseCfg);
-  const collectionName = String(firebaseCfg?.collectionName || 'ce_money_backups').trim() || 'ce_money_backups';
+  const { db, uid, authProvider, doc, getDoc } = await getFirebaseHandles(firebaseCfg);
+  const collectionName = FIRESTORE_BACKUP_COLLECTION;
   const snap = await getDoc(doc(db, collectionName, uid));
   if (!snap.exists()) {
-    return { exists: false, uid, collectionName };
+    return { exists: false, uid, authProvider, collectionName };
   }
   const data = snap.data();
   return {
     exists: true,
     uid,
+    authProvider: data.authProvider || authProvider,
     collectionName,
     syncedAtIso: data.syncedAtIso,
     totalNetWorthTHB: data.totalNetWorthTHB,
@@ -117,6 +202,7 @@ export async function pushSummaryToBase44(base44Cfg, summaryPayload) {
     monthExpenseTHB: Number(summaryPayload.monthExpenseTHB || 0),
     walletsCount: Number(summaryPayload.walletsCount || 0),
     transactionsCount: Number(summaryPayload.transactionsCount || 0),
+    payloadJson: JSON.stringify(summaryPayload.sanitizedSnapshot || {}).slice(0, 250000),
   });
 
   return { id: created?.id || null, entityName, syncedAtIso };

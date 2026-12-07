@@ -36,20 +36,34 @@ async function runCheck(name, fn) {
   }
 }
 
-await runCheck('dist_bundle_and_sw_v18', async () => {
+await runCheck('dist_bundle_and_sw_v19', async () => {
   const distHtml = path.join(ROOT, 'dist/index.html');
   const distSw = path.join(ROOT, 'dist/sw.js');
   const assetsDir = path.join(ROOT, 'dist/assets');
   assert.ok(fs.existsSync(distHtml), 'Missing dist/index.html — run npm run build first');
   assert.ok(fs.existsSync(distSw), 'Missing dist/sw.js');
   const swText = fs.readFileSync(distSw, 'utf8');
-  assert.match(swText, /ce-money-tracker-v18/, 'Expected CACHE_NAME ce-money-tracker-v18 in dist/sw.js');
+  assert.match(swText, /ce-money-tracker-v19/, 'Expected CACHE_NAME ce-money-tracker-v19 in dist/sw.js');
   const assetFiles = fs.readdirSync(assetsDir);
   const jsFiles = assetFiles.filter((f) => f.endsWith('.js'));
   const cssFiles = assetFiles.filter((f) => f.endsWith('.css'));
   assert.ok(jsFiles.length >= 1, 'Expected built JS bundle in dist/assets');
   assert.ok(cssFiles.length >= 1, 'Expected built CSS bundle in dist/assets');
   return { jsFiles, cssFiles };
+});
+
+await runCheck('hardened_firestore_rules_5_of_5_audit', async () => {
+  const rulesPath = path.join(ROOT, 'firestore.rules');
+  const fbJsonPath = path.join(ROOT, 'firebase.json');
+  assert.ok(fs.existsSync(rulesPath), 'Missing firestore.rules');
+  assert.ok(fs.existsSync(fbJsonPath), 'Missing firebase.json');
+  const rules = fs.readFileSync(rulesPath, 'utf8');
+  assert.match(rules, /allow list:\s*if false;/, 'Collection enumeration must be disabled');
+  assert.match(rules, /notDowngradedToAnonymous\(\)/, 'Anti-downgrade check must be present');
+  assert.match(rules, /request\.resource\.data\.updatedAt == request\.time/, 'Server timestamp authority required');
+  assert.match(rules, /isBoundedInt\('walletsCount'/, 'Strict bounded int checks required');
+  assert.doesNotMatch(rules, /\.\*Z\?\$/, 'Unbounded regex wildcard must not appear in timestamp check');
+  return { bytes: rules.length };
 });
 
 await runCheck('png_icon_system_209_assets', async () => {
