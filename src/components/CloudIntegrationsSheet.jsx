@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useStore } from '../lib/store';
 import { scopeBalance, periodTotals, walletBalance, walletBalanceTHB, txTHB } from '../lib/calc';
 import { fmtTHB } from '../lib/format';
@@ -9,6 +9,8 @@ import {
   pullSnapshotFromFirestore,
   pushSummaryToBase44,
   listBase44Snapshots,
+  fetchDailySnapshots,
+  triggerDailySnapshotNow,
   FIRESTORE_BACKUP_COLLECTION,
   HARDENED_FIRESTORE_RULES_SNIPPET,
 } from '../lib/cloudConnectors';
@@ -47,6 +49,35 @@ export default function CloudIntegrationsSheet({ onClose }) {
   const [b44Entity, setB44Entity] = useState(savedB44.entityName || 'FinancialSnapshot');
   const [b44Status, setB44Status] = useState(null);
   const [b44Busy, setB44Busy] = useState(false);
+
+  const [dailySnaps, setDailySnaps] = useState([]);
+  const [snapBusy, setSnapBusy] = useState(false);
+
+  useEffect(() => {
+    if (tab !== 'neon') return;
+    let alive = true;
+    fetchDailySnapshots(14)
+      .then((res) => {
+        if (alive && Array.isArray(res?.items)) setDailySnaps(res.items);
+      })
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, [tab]);
+
+  const handleCaptureDailySnapshot = async () => {
+    setSnapBusy(true);
+    try {
+      const res = await triggerDailySnapshotNow();
+      if (Array.isArray(res?.items)) setDailySnaps(res.items);
+      toast('บันทึก Daily Financial Snapshot ลง Neon Postgres แล้ว');
+    } catch (err) {
+      toast(err.message || 'บันทึก Daily Snapshot ไม่สำเร็จ');
+    } finally {
+      setSnapBusy(false);
+    }
+  };
 
   const summaryPayload = useMemo(() => {
     const totalNetWorthTHB = scopeBalance(activeWallets, transactions, null, fxMap);
@@ -553,19 +584,72 @@ export default function CloudIntegrationsSheet({ onClose }) {
         )}
 
         {tab === 'neon' && (
-          <div className="card stack" style={{ gap: 10, padding: 14 }}>
-            <div className="between">
-              <div>
-                <div style={{ fontWeight: 700, fontSize: 14.5 }}>Vercel + Neon Postgres (ฐานข้อมูลคลาวด์หลัก)</div>
-                <div className="label-xs">ทำงานอัตโนมัติ 100% ไม่ต้องตั้งค่าเพิ่ม — เก็บทั้งบัญชี สลิป Life OS และตู้เซฟเข้ารหัส AES-256</div>
+          <div className="stack" style={{ gap: 12 }}>
+            <div className="card stack" style={{ gap: 10, padding: 14 }}>
+              <div className="between" style={{ alignItems: 'flex-start', gap: 8 }}>
+                <div>
+                  <div style={{ fontWeight: 700, fontSize: 14.5 }}>Vercel + Neon Postgres + Daily Cron</div>
+                  <div className="label-xs">
+                    บันทึก Daily Financial Snapshot ลงตาราง ce_daily_snapshots อัตโนมัติทุกวันเวลา 20:00 น. (0 13 * * * UTC) พร้อมซิงก์ Base44
+                  </div>
+                </div>
+                <span className="menu-hint-pill" style={{ background: 'rgba(16,185,129,0.15)', color: '#10B981' }}>
+                  CRON ACTIVE
+                </span>
               </div>
-              <span className="menu-hint-pill" style={{ background: 'rgba(16,185,129,0.15)', color: '#10B981' }}>
-                CONNECTED
-              </span>
+              <div className="label-xs" style={{ padding: '10px 12px', borderRadius: 12, background: 'var(--bg-2)', lineHeight: 1.5 }}>
+                • สถานะปัจจุบัน: บัญชีที่ใช้งาน {summaryPayload.walletsCount} บัญชี · รายการธุรกรรม {summaryPayload.transactionsCount} รายการ · งบประมาณ {summaryPayload.budgetsCount} หมวด
+                <br />• ผู้ช่วย AI แยกโปรเจกต์: https://ce-cfo-agent.vercel.app (Gemini 4 Hydrogen)
+              </div>
+              <button
+                id="btn-capture-daily-snapshot"
+                type="button"
+                className="btn-gold"
+                disabled={snapBusy}
+                onClick={handleCaptureDailySnapshot}
+              >
+                {snapBusy ? 'กำลังบันทึก Snapshot...' : 'บันทึก Daily Snapshot วันนี้ทันที'}
+              </button>
             </div>
-            <div className="label-xs" style={{ padding: '10px 12px', borderRadius: 12, background: 'var(--bg-2)', lineHeight: 1.5 }}>
-              • สถานะปัจจุบัน: บัญชีที่ใช้งาน {summaryPayload.walletsCount} บัญชี · รายการธุรกรรม {summaryPayload.transactionsCount} รายการ · งบประมาณ {summaryPayload.budgetsCount} หมวด
-              <br />• ผู้ช่วย AI แยกโปรเจกต์: https://ce-cfo-agent.vercel.app (ผูกด้วย CE_AGENT_API_KEY เข้ารหัสแล้ว)
+
+            <div className="card stack" style={{ gap: 8, padding: 14 }}>
+              <div className="between">
+                <span style={{ fontWeight: 700, fontSize: 13.5 }}>ประวัติ Daily Financial Snapshot ล่าสุด</span>
+                <span className="menu-hint-pill">{dailySnaps.length} วัน</span>
+              </div>
+              {dailySnaps.length === 0 ? (
+                <div className="label-xs" style={{ padding: '8px 2px' }}>
+                  ยังไม่มีประวัติรายวัน — กดปุ่มด้านบนเพื่อบันทึก Snapshot วันแรก หรือรอระบบ Vercel Cron เวลา 20:00 น.
+                </div>
+              ) : (
+                <div id="daily-snapshots-list" className="list">
+                  {dailySnaps.map((s) => (
+                    <div key={s.snapDate} className="item" style={{ minHeight: 50, padding: '7px 2px', cursor: 'default' }}>
+                      <div className="col grow" style={{ gap: 1 }}>
+                        <div className="row" style={{ gap: 6 }}>
+                          <span style={{ fontWeight: 700, fontSize: 13.5, fontVariantNumeric: 'tabular-nums' }}>
+                            {s.snapDate}
+                          </span>
+                          <span className="menu-hint-pill" style={{ fontSize: 10.5, padding: '1px 7px' }}>
+                            {s.source === 'cron' ? 'CRON 20:00' : 'MANUAL'}
+                          </span>
+                          {s.base44Synced && (
+                            <span className="menu-hint-pill" style={{ fontSize: 10.5, padding: '1px 7px', color: '#10B981' }}>
+                              BASE44 ✓
+                            </span>
+                          )}
+                        </div>
+                        <span className="label-xs" style={{ fontVariantNumeric: 'tabular-nums' }}>
+                          รับ +{fmtTHB(s.monthIncomeTHB)} · จ่าย -{fmtTHB(s.monthExpenseTHB)} · {s.walletsCount} บัญชี
+                        </span>
+                      </div>
+                      <span className="num-md" style={{ fontWeight: 700 }}>
+                        {fmtTHB(s.totalNetWorthTHB)}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              )}
             </div>
           </div>
         )}

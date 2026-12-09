@@ -45,6 +45,11 @@ import {
   runSchedulerTick,
 } from './bot.js';
 import { isCloudConfigured, hydrateFromCloud, flushToCloud } from './cloudStore.js';
+import {
+  captureDailySnapshotForUser,
+  listDailySnapshotsForUser,
+  runDailySnapshotsCron,
+} from './dailySnapshots.js';
 import { logger } from './logger.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -228,7 +233,7 @@ async function handleApi(req, res, url) {
     });
   }
 
-  // Vercel Cron endpoint for recurring rules & 20:00 Bangkok daily Telegram digest
+  // Vercel Cron endpoint for recurring rules, daily Neon Financial Snapshots, Base44 sync & 20:00 Bangkok Telegram digest
   if (pathname === '/api/cron/daily' && (req.method === 'GET' || req.method === 'POST')) {
     if (process.env.CRON_SECRET) {
       const authHdr = String(req.headers['authorization'] || '');
@@ -240,8 +245,9 @@ async function handleApi(req, res, url) {
       }
     }
     const result = await runSchedulerTick({ fromCron: true });
+    const snapResult = await runDailySnapshotsCron();
     await flushToCloud(db);
-    return sendJson(res, 200, { ok: true, ...result });
+    return sendJson(res, 200, { ok: true, ...result, ...snapResult });
   }
 
   // Phase 4: Telegram Webhook endpoint (authenticated via secret token header)
@@ -395,6 +401,26 @@ async function handleApi(req, res, url) {
       return sendJson(res, 200, { ok: true, rates: nextFx, usdtRate: nextUsdt, source: live.source, updatedAt: live.updatedAt });
     }
     return sendJson(res, 200, { ok: true, rates: curSettings.fxRates || {}, usdtRate: Number(row?.usdt_rate || 34.5), source: 'saved' });
+  }
+
+  // GET & POST /api/cloud/daily-snapshots — List or capture Neon Postgres + Base44 Daily Financial Snapshots
+  if (pathname === '/api/cloud/daily-snapshots' && req.method === 'GET') {
+    const limit = Number(url.searchParams.get('limit') || 14);
+    const items = listDailySnapshotsForUser(user.id, limit);
+    return sendJson(res, 200, {
+      ok: true,
+      cronScheduleUtc: '0 13 * * *',
+      cronScheduleBangkok: '20:00 น. ทุกวัน',
+      cloudStorage: isCloudConfigured(),
+      items,
+    });
+  }
+
+  if (pathname === '/api/cloud/daily-snapshots' && req.method === 'POST') {
+    const captured = await captureDailySnapshotForUser(user.id, { source: 'manual', syncBase44: true });
+    await flushToCloud(db);
+    const items = listDailySnapshotsForUser(user.id, 14);
+    return sendJson(res, 200, { ok: true, captured, items });
   }
 
   // POST /api/cloud/base44-sync — Server-side Base44 3-Entity sync bridge using Vercel BASE44_APP_ID

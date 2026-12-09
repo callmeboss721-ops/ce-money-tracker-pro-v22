@@ -219,6 +219,22 @@ db.exec(`
     updated_at TEXT NOT NULL,
     PRIMARY KEY (user_id, id)
   );
+
+  CREATE TABLE IF NOT EXISTS daily_snapshots (
+    user_id TEXT NOT NULL,
+    snap_date TEXT NOT NULL,
+    total_net_worth_thb REAL NOT NULL DEFAULT 0,
+    month_income_thb REAL NOT NULL DEFAULT 0,
+    month_expense_thb REAL NOT NULL DEFAULT 0,
+    wallets_count INTEGER NOT NULL DEFAULT 0,
+    transactions_count INTEGER NOT NULL DEFAULT 0,
+    base44_synced INTEGER NOT NULL DEFAULT 0,
+    source TEXT NOT NULL DEFAULT 'cron',
+    payload_json TEXT NOT NULL DEFAULT '{}',
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL,
+    PRIMARY KEY (user_id, snap_date)
+  );
 `);
 
 // Additive-only column migrations (never drops or alters existing user data)

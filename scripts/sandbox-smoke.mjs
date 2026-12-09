@@ -36,14 +36,14 @@ async function runCheck(name, fn) {
   }
 }
 
-await runCheck('dist_bundle_and_sw_v20', async () => {
+await runCheck('dist_bundle_and_sw_v21', async () => {
   const distHtml = path.join(ROOT, 'dist/index.html');
   const distSw = path.join(ROOT, 'dist/sw.js');
   const assetsDir = path.join(ROOT, 'dist/assets');
   assert.ok(fs.existsSync(distHtml), 'Missing dist/index.html — run npm run build first');
   assert.ok(fs.existsSync(distSw), 'Missing dist/sw.js');
   const swText = fs.readFileSync(distSw, 'utf8');
-  assert.match(swText, /ce-money-tracker-v20/, 'Expected CACHE_NAME ce-money-tracker-v20 in dist/sw.js');
+  assert.match(swText, /ce-money-tracker-v21/, 'Expected CACHE_NAME ce-money-tracker-v21 in dist/sw.js');
   const assetFiles = fs.readdirSync(assetsDir);
   const jsFiles = assetFiles.filter((f) => f.endsWith('.js'));
   const cssFiles = assetFiles.filter((f) => f.endsWith('.css'));
@@ -171,6 +171,11 @@ await runCheck('isolated_sqlite_api_server_e2e', async () => {
       headers: { 'X-Dev-Preview': '1' },
     });
     assert.equal(bootRes.status, 200, 'Expected GET /api/bootstrap HTTP 200');
+    const sessionCookie = (bootRes.headers.get('set-cookie') || '').split(';')[0];
+    const authHeaders = {
+      'X-Dev-Preview': '1',
+      ...(sessionCookie ? { Cookie: sessionCookie } : {}),
+    };
     const boot = await bootRes.json();
     assert.ok(Array.isArray(boot.wallets), 'Expected wallets array in bootstrap');
     assert.ok(Array.isArray(boot.categories), 'Expected categories array in bootstrap');
@@ -179,7 +184,7 @@ await runCheck('isolated_sqlite_api_server_e2e', async () => {
     const { vaultBox } = await setupNewVault('EphemeralTest#99', 'test-hint');
     const putRes = await fetch(`${baseUrl}/api/settings`, {
       method: 'PUT',
-      headers: { 'Content-Type': 'application/json', 'X-Dev-Preview': '1' },
+      headers: { 'Content-Type': 'application/json', ...authHeaders },
       body: JSON.stringify({ ...boot.settings, vaultBox, heroStyle: 'azure' }),
     });
     assert.equal(putRes.status, 200, 'Expected PUT /api/settings HTTP 200');
@@ -190,13 +195,29 @@ await runCheck('isolated_sqlite_api_server_e2e', async () => {
     // Verify v18 POST /api/ai/cfo-insight diagnostic endpoint
     const cfoRes = await fetch(`${baseUrl}/api/ai/cfo-insight`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'X-Dev-Preview': '1' },
+      headers: { 'Content-Type': 'application/json', ...authHeaders },
       body: JSON.stringify({ question: 'สรุปสุขภาพการเงินเดือนนี้' }),
     });
     assert.equal(cfoRes.status, 200, 'Expected POST /api/ai/cfo-insight HTTP 200');
     const cfoData = await cfoRes.json();
     assert.equal(cfoData.ok, true);
     assert.ok(typeof cfoData.reply === 'string' && cfoData.reply.length > 20);
+
+    // Verify v21 Vercel Cron (/api/cron/daily) + Daily Financial Snapshot history (/api/cloud/daily-snapshots)
+    const cronRes = await fetch(`${baseUrl}/api/cron/daily`);
+    assert.equal(cronRes.status, 200, 'Expected GET /api/cron/daily HTTP 200');
+    const cronData = await cronRes.json();
+    assert.equal(cronData.ok, true);
+    assert.ok(cronData.snapshotsCaptured >= 1, 'Expected at least 1 daily snapshot captured by cron');
+
+    const snapsRes = await fetch(`${baseUrl}/api/cloud/daily-snapshots`, {
+      headers: authHeaders,
+    });
+    assert.equal(snapsRes.status, 200, 'Expected GET /api/cloud/daily-snapshots HTTP 200');
+    const snapsData = await snapsRes.json();
+    assert.equal(snapsData.ok, true);
+    assert.ok(Array.isArray(snapsData.items) && snapsData.items.length >= 1, 'Expected daily snapshot row');
+    assert.equal(snapsData.items[0].source, 'cron');
 
     return {
       port,
@@ -205,6 +226,7 @@ await runCheck('isolated_sqlite_api_server_e2e', async () => {
       vaultSaved: Boolean(putData.settings?.vaultBox?.salt),
       heroStyleSaved: putData.settings?.heroStyle,
       cfoMode: cfoData.mode || cfoData.model,
+      dailySnapshotsCount: snapsData.items.length,
     };
   } finally {
     child.kill('SIGTERM');

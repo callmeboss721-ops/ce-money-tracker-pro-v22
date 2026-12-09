@@ -90,6 +90,14 @@ const TABLES = [
     cols: ['user_id', 'id', 'title', 'area', 'target_value', 'current_value', 'unit', 'deadline', 'color', 'milestones_json', 'deleted_at', 'created_at', 'updated_at'],
     pk: ['user_id', 'id'],
   },
+  {
+    name: 'daily_snapshots',
+    cols: [
+      'user_id', 'snap_date', 'total_net_worth_thb', 'month_income_thb', 'month_expense_thb',
+      'wallets_count', 'transactions_count', 'base44_synced', 'source', 'payload_json', 'created_at', 'updated_at',
+    ],
+    pk: ['user_id', 'snap_date'],
+  },
 ];
 
 let _neonSql = null;
@@ -117,7 +125,56 @@ async function ensureNeonTable(sql) {
       updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
     )
   `;
+  await sql`
+    CREATE TABLE IF NOT EXISTS ce_daily_snapshots (
+      user_id TEXT NOT NULL,
+      snap_date TEXT NOT NULL,
+      total_net_worth_thb DOUBLE PRECISION NOT NULL DEFAULT 0,
+      month_income_thb DOUBLE PRECISION NOT NULL DEFAULT 0,
+      month_expense_thb DOUBLE PRECISION NOT NULL DEFAULT 0,
+      wallets_count INTEGER NOT NULL DEFAULT 0,
+      transactions_count INTEGER NOT NULL DEFAULT 0,
+      base44_synced BOOLEAN NOT NULL DEFAULT FALSE,
+      source TEXT NOT NULL DEFAULT 'cron',
+      payload_json TEXT NOT NULL DEFAULT '{}',
+      updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      PRIMARY KEY (user_id, snap_date)
+    )
+  `;
   _neonSchemaEnsured = true;
+}
+
+export async function writeNeonDailySnapshot(row) {
+  if (!cloudSyncEnabled()) return false;
+  const sql = getNeonSql();
+  if (!sql) return false;
+  try {
+    await ensureNeonTable(sql);
+    await sql`
+      INSERT INTO ce_daily_snapshots (
+        user_id, snap_date, total_net_worth_thb, month_income_thb, month_expense_thb,
+        wallets_count, transactions_count, base44_synced, source, payload_json, updated_at
+      )
+      VALUES (
+        ${row.user_id}, ${row.snap_date}, ${row.total_net_worth_thb}, ${row.month_income_thb}, ${row.month_expense_thb},
+        ${row.wallets_count}, ${row.transactions_count}, ${Boolean(row.base44_synced)}, ${row.source}, ${row.payload_json}, NOW()
+      )
+      ON CONFLICT (user_id, snap_date) DO UPDATE SET
+        total_net_worth_thb = EXCLUDED.total_net_worth_thb,
+        month_income_thb = EXCLUDED.month_income_thb,
+        month_expense_thb = EXCLUDED.month_expense_thb,
+        wallets_count = EXCLUDED.wallets_count,
+        transactions_count = EXCLUDED.transactions_count,
+        base44_synced = EXCLUDED.base44_synced,
+        source = EXCLUDED.source,
+        payload_json = EXCLUDED.payload_json,
+        updated_at = NOW()
+    `;
+    return true;
+  } catch (err) {
+    logger.warn(`Neon daily snapshot write warning: ${err.message}`);
+    return false;
+  }
 }
 
 function redisCredentials() {

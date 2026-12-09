@@ -308,3 +308,38 @@ export async function askGeminiCfoAdvisor({ question, previousInteractionId, sum
   }
   return data;
 }
+
+export async function fetchDailySnapshots(limit = 14) {
+  if (typeof window !== 'undefined' && window.__CE_STANDALONE__) {
+    return { ok: true, cronScheduleBangkok: '20:00 น. ทุกวัน', items: [] };
+  }
+  const initData = window.Telegram?.WebApp?.initData || '';
+  const headers = {};
+  if (initData) headers['X-Telegram-Init-Data'] = initData;
+  const res = await fetch(`./api/cloud/daily-snapshots?limit=${encodeURIComponent(limit)}`, {
+    method: 'GET',
+    credentials: 'include',
+    headers,
+  });
+  const data = await res.json();
+  if (!res.ok) throw new Error(data?.error || 'โหลดประวัติ Daily Snapshot ไม่สำเร็จ');
+  return data;
+}
+
+export async function triggerDailySnapshotNow() {
+  if (typeof window !== 'undefined' && window.__CE_STANDALONE__) {
+    throw new Error('ฟีเจอร์บันทึก Daily Snapshot ลง Neon ใช้งานได้บนโหมดออนไลน์ Vercel');
+  }
+  const initData = window.Telegram?.WebApp?.initData || '';
+  const headers = { 'Content-Type': 'application/json' };
+  if (initData) headers['X-Telegram-Init-Data'] = initData;
+  const res = await fetch('./api/cloud/daily-snapshots', {
+    method: 'POST',
+    credentials: 'include',
+    headers,
+    body: JSON.stringify({}),
+  });
+  const data = await res.json();
+  if (!res.ok) throw new Error(data?.error || 'บันทึก Daily Snapshot ไม่สำเร็จ');
+  return data;
+}
