@@ -24,6 +24,7 @@ import { ProfileAvatar, resolveUserProfile, getThaiTimeGreeting } from '../compo
 import { QuickCommandBar } from '../components/ExecutiveSuites';
 import { VaultQuickBanner } from '../components/VaultStudio';
 import { compute30DayRunway } from '../lib/runwayCalc';
+import NetWorthTrend from '../components/NetWorthTrend';
 import { TxRow } from './Transactions';
 import { computeHabitStreak } from './LifeOS';
 
@@ -729,6 +730,9 @@ export default function Overview({
           )}
         </div>
       </section>
+
+      {/* v22 Net-Worth Trend from Neon Daily Snapshots */}
+      <NetWorthTrend hide={hide} />
 
       {/* Interactive 7-Day Trend + Category Top Breakdown */}
       <section className="card stack" style={{ gap: 12 }}>
