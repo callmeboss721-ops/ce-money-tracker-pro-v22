@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { useStore } from '../lib/store';
-import { scopeBalance, periodTotals } from '../lib/calc';
+import { scopeBalance, periodTotals, walletBalance, walletBalanceTHB, txTHB } from '../lib/calc';
 import { fmtTHB } from '../lib/format';
 import { Sheet, Menu26Icon, PngIcon, useUi } from './ui';
 import {
@@ -20,7 +20,7 @@ const AI_QUICK_PROMPTS = [
 ];
 
 export default function CloudIntegrationsSheet({ onClose }) {
-  const { activeWallets, activeTx, activeBudgets, transactions, settings, fxMap, updateSettings } = useStore();
+  const { activeWallets, activeTx, activeBudgets, categories, transactions, settings, fxMap, updateSettings } = useStore();
   const { toast } = useUi();
 
   const [tab, setTab] = useState('gemini');
@@ -42,6 +42,8 @@ export default function CloudIntegrationsSheet({ onClose }) {
   const savedB44 = settings?.cloudIntegrations?.base44 || {};
   const [b44AppId, setB44AppId] = useState(savedB44.appId || '');
   const [b44Token, setB44Token] = useState(savedB44.token || '');
+  const [b44AuthEmail, setB44AuthEmail] = useState(savedB44.authEmail || '');
+  const [b44AuthPassword, setB44AuthPassword] = useState('');
   const [b44Entity, setB44Entity] = useState(savedB44.entityName || 'FinancialSnapshot');
   const [b44Status, setB44Status] = useState(null);
   const [b44Busy, setB44Busy] = useState(false);
@@ -49,6 +51,33 @@ export default function CloudIntegrationsSheet({ onClose }) {
   const summaryPayload = useMemo(() => {
     const totalNetWorthTHB = scopeBalance(activeWallets, transactions, null, fxMap);
     const mTotals = periodTotals(activeTx, 'month', new Date(), fxMap);
+    const walletMap = new Map(activeWallets.map((w) => [w.id, w]));
+    const catMap = new Map((categories || []).map((c) => [c.id, c]));
+
+    const b44Wallets = activeWallets.map((w) => ({
+      wallet_id: w.id,
+      name: w.name,
+      provider_code: w.providerCode || '',
+      group: w.group || 'bank',
+      currency: w.currency || 'THB',
+      balance: walletBalance(w, transactions),
+      balance_thb: walletBalanceTHB(w, transactions, fxMap),
+    }));
+
+    const b44Transactions = activeTx.slice(0, 500).map((t) => ({
+      tx_id: t.id,
+      tx_type: t.type || 'expense',
+      amount: Number(t.amount || 0),
+      currency: t.currency || 'THB',
+      amount_thb: txTHB(t, fxMap),
+      wallet_id: t.walletId || '',
+      wallet_name: walletMap.get(t.walletId)?.name || '',
+      category_name: catMap.get(t.categoryId)?.name || '',
+      tx_date: t.date || new Date().toISOString(),
+      note: t.note || '',
+      reference: t.reference || '',
+    }));
+
     return {
       totalNetWorthTHB,
       monthIncomeTHB: mTotals.income,
@@ -56,12 +85,16 @@ export default function CloudIntegrationsSheet({ onClose }) {
       walletsCount: activeWallets.length,
       transactionsCount: activeTx.length,
       budgetsCount: activeBudgets.length,
+      base44Entities: {
+        wallets: b44Wallets,
+        transactions: b44Transactions,
+      },
       sanitizedSnapshot: {
         exportedAt: new Date().toISOString(),
         totalNetWorthTHB,
         monthIncomeTHB: mTotals.income,
         monthExpenseTHB: mTotals.expense,
-        wallets: activeWallets.map((w) => ({ id: w.id, name: w.name, providerCode: w.providerCode, currency: w.currency })),
+        wallets: b44Wallets,
         recentTransactions: activeTx.slice(0, 50).map((t) => ({
           id: t.id,
           type: t.type,
@@ -72,7 +105,7 @@ export default function CloudIntegrationsSheet({ onClose }) {
         })),
       },
     };
-  }, [activeWallets, transactions, activeTx, activeBudgets, fxMap]);
+  }, [activeWallets, transactions, activeTx, activeBudgets, categories, fxMap]);
 
   const sendAiPrompt = async (rawQ) => {
     const q = String(rawQ ?? chatInput).trim();
@@ -202,21 +235,33 @@ export default function CloudIntegrationsSheet({ onClose }) {
   const saveAndPushBase44 = async () => {
     setB44Busy(true);
     try {
-      const cfg = {
+      const runtimeCfg = {
         enabled: true,
         appId: b44AppId.trim(),
         token: b44Token.trim(),
+        authEmail: b44AuthEmail.trim(),
+        authPassword: b44AuthPassword,
         entityName: b44Entity.trim() || 'FinancialSnapshot',
       };
-      const pushed = await pushSummaryToBase44(cfg, summaryPayload);
+      const pushed = await pushSummaryToBase44(runtimeCfg, summaryPayload);
+      const persistedCfg = {
+        enabled: true,
+        appId: runtimeCfg.appId || pushed.appId || '',
+        token: runtimeCfg.token,
+        authEmail: runtimeCfg.authEmail,
+        entityName: runtimeCfg.entityName,
+        lastSyncedAt: pushed.syncedAtIso,
+      };
       await updateSettings({
         cloudIntegrations: {
           ...(settings?.cloudIntegrations || {}),
-          base44: { ...cfg, lastSyncedAt: pushed.syncedAtIso },
+          base44: persistedCfg,
         },
       });
-      setB44Status(`สร้างระเบียนบน Base44 (${pushed.entityName}${pushed.id ? ` #${pushed.id}` : ''}) สำเร็จ`);
-      toast('ส่ง Snapshot ขึ้น Base44 สำเร็จ');
+      setB44Status(
+        `ซิงก์ 3 Entities สำเร็จ · Wallet ${pushed.walletsSynced ?? 0} · Transaction ${pushed.transactionsSynced ?? 0} · ${pushed.entityName}${pushed.id ? ` #${pushed.id}` : ''}`,
+      );
+      toast('ซิงก์ Wallet · Transaction · Snapshot ขึ้น Base44 สำเร็จ');
     } catch (err) {
       setB44Status(`ข้อผิดพลาด: ${err.message}`);
       toast(err.message || 'เชื่อมต่อ Base44 ไม่สำเร็จ');
@@ -231,9 +276,13 @@ export default function CloudIntegrationsSheet({ onClose }) {
       const info = await listBase44Snapshots({
         appId: b44AppId.trim(),
         token: b44Token.trim(),
+        authEmail: b44AuthEmail.trim(),
+        authPassword: b44AuthPassword,
         entityName: b44Entity.trim() || 'FinancialSnapshot',
       });
-      setB44Status(`เชื่อมต่อสำเร็จ · พบข้อมูลใน ${b44Entity || 'FinancialSnapshot'} จำนวน ${info.count} รายการ`);
+      setB44Status(
+        `เชื่อมต่อสำเร็จ · Wallet ${info.walletCount ?? 0} · Transaction ${info.txCount ?? 0} · ${b44Entity || 'FinancialSnapshot'} ${info.count} รายการ`,
+      );
     } catch (err) {
       setB44Status(`ข้อผิดพลาด: ${err.message}`);
     } finally {
@@ -437,33 +486,54 @@ export default function CloudIntegrationsSheet({ onClose }) {
 
         {tab === 'base44' && (
           <div className="card stack" style={{ gap: 10, padding: 14 }}>
-            <div>
-              <div style={{ fontWeight: 700, fontSize: 14.5 }}>Base44 Platform Connector (@base44/sdk)</div>
-              <div className="label-xs">
-                ส่งสรุปยอดทรัพย์สินสุทธิและรายรับ-รายจ่ายไปยัง Base44 Entity (createClient appId)
+            <div className="between" style={{ alignItems: 'flex-start', gap: 8 }}>
+              <div>
+                <div style={{ fontWeight: 700, fontSize: 14.5 }}>Base44 Multi-Entity Sync (@base44/sdk)</div>
+                <div className="label-xs">
+                  ซิงก์ครบ 3 Entities (Wallet · Transaction · FinancialSnapshot) ด้วย upsert + RLS เฉพาะเจ้าของ เชื่อมตรงกับ Vercel Production
+                </div>
               </div>
+              <span className="menu-hint-pill">3 ENTITIES</span>
             </div>
             <input
               id="b44-app-id"
-              placeholder="Base44 App ID (appId)"
+              placeholder="Base44 App ID (เว้นว่างได้หากตั้ง BASE44_APP_ID บน Vercel แล้ว)"
               value={b44AppId}
               onChange={(e) => setB44AppId(e.target.value)}
             />
             <div className="row" style={{ gap: 8 }}>
               <input
+                id="b44-auth-email"
+                type="email"
+                placeholder="อีเมลผู้ใช้ Base44 (RLS)"
+                value={b44AuthEmail}
+                onChange={(e) => setB44AuthEmail(e.target.value)}
+                style={{ flex: 1, minWidth: 0 }}
+              />
+              <input
+                id="b44-auth-password"
+                type="password"
+                placeholder="รหัสผ่าน (ไม่เซฟลงคลาวด์)"
+                value={b44AuthPassword}
+                onChange={(e) => setB44AuthPassword(e.target.value)}
+                style={{ flex: 1, minWidth: 0 }}
+              />
+            </div>
+            <div className="row" style={{ gap: 8 }}>
+              <input
                 id="b44-entity"
-                placeholder="ชื่อ Entity (เช่น FinancialSnapshot)"
+                placeholder="FinancialSnapshot"
                 value={b44Entity}
                 onChange={(e) => setB44Entity(e.target.value)}
-                style={{ flex: 1 }}
+                style={{ flex: 1, minWidth: 0 }}
               />
               <input
                 id="b44-token"
                 type="password"
-                placeholder="User Token (ตัวเลือก)"
+                placeholder="หรือใส่ User Token แทนอีเมล"
                 value={b44Token}
                 onChange={(e) => setB44Token(e.target.value)}
-                style={{ flex: 1 }}
+                style={{ flex: 1, minWidth: 0 }}
               />
             </div>
             {b44Status && (
@@ -473,10 +543,10 @@ export default function CloudIntegrationsSheet({ onClose }) {
             )}
             <div className="row" style={{ gap: 8 }}>
               <button id="btn-b44-push" type="button" className="btn-gold grow" disabled={b44Busy} onClick={saveAndPushBase44}>
-                {b44Busy ? 'กำลังส่ง...' : 'ส่ง Snapshot ขึ้น Base44'}
+                {b44Busy ? 'กำลังซิงก์...' : 'ซิงก์ 3 Entities ขึ้น Base44'}
               </button>
-              <button id="btn-b44-list" type="button" className="btn-ghost" disabled={b44Busy} onClick={checkBase44Records}>
-                เช็กรายการ
+              <button id="btn-b44-list" type="button" className="btn-ghost" style={{ width: 'auto', flexShrink: 0 }} disabled={b44Busy} onClick={checkBase44Records}>
+                เช็กยอด
               </button>
             </div>
           </div>

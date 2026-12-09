@@ -20,8 +20,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 24
-          cache: npm
-      - run: npm ci || npm install
+          cache: yarn
+      - run: yarn install --frozen-lockfile || yarn install
       - run: npm run build
       - run: npm run test:smoke
       - run: cp dist/index.html dist/404.html && touch dist/.nojekyll

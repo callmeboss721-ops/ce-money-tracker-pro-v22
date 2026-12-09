@@ -221,6 +221,7 @@ async function handleApi(req, res, url) {
       ok: true,
       serverless: Boolean(process.env.VERCEL),
       cloudStorage: isCloudConfigured(),
+      base44Configured: Boolean(process.env.BASE44_APP_ID || process.env.VITE_BASE44_APP_ID),
       botConfigured: Boolean(process.env.BOT_TOKEN),
       botUsername: botStatus.botUsername || null,
       webhookUrl: botStatus.webhookUrl || null,
@@ -394,6 +395,71 @@ async function handleApi(req, res, url) {
       return sendJson(res, 200, { ok: true, rates: nextFx, usdtRate: nextUsdt, source: live.source, updatedAt: live.updatedAt });
     }
     return sendJson(res, 200, { ok: true, rates: curSettings.fxRates || {}, usdtRate: Number(row?.usdt_rate || 34.5), source: 'saved' });
+  }
+
+  // POST /api/cloud/base44-sync — Server-side Base44 3-Entity sync bridge using Vercel BASE44_APP_ID
+  if (pathname === '/api/cloud/base44-sync' && req.method === 'POST') {
+    const body = await readJson(req);
+    const boot = getUserBootstrap(user.id);
+    const savedB44 = boot.settings?.cloudIntegrations?.base44 || {};
+    const appId = String(body.appId || savedB44.appId || process.env.BASE44_APP_ID || process.env.VITE_BASE44_APP_ID || '').trim();
+    const token = String(body.token || savedB44.token || process.env.BASE44_USER_TOKEN || '').trim() || undefined;
+    if (!appId) {
+      return sendJson(res, 400, { error: 'กรุณาใส่ Base44 App ID หรือตั้งค่า BASE44_APP_ID บน Vercel' });
+    }
+    try {
+      const { createClient } = await import('@base44/sdk');
+      const base44 = createClient({
+        appId,
+        ...(token ? { token } : {}),
+        options: { onError: () => {} },
+      });
+      const sp = body.summaryPayload || {};
+      const syncedAtIso = new Date().toISOString();
+      const walletRows = (sp.base44Entities?.wallets || []).slice(0, 500);
+      const txRows = (sp.base44Entities?.transactions || []).slice(0, 500);
+
+      let walletsSynced = 0;
+      if (walletRows.length > 0 && base44.entities?.Wallet) {
+        const up = await base44.entities.Wallet.upsert(
+          walletRows.map((w) => ({ ...w, synced_at: syncedAtIso })),
+          { key: 'wallet_id' },
+        );
+        walletsSynced = Number(up?.created || 0) + Number(up?.updated || 0) || walletRows.length;
+      }
+
+      let transactionsSynced = 0;
+      if (txRows.length > 0 && base44.entities?.Transaction) {
+        const up = await base44.entities.Transaction.upsert(
+          txRows.map((t) => ({ ...t, synced_at: syncedAtIso })),
+          { key: 'tx_id' },
+        );
+        transactionsSynced = Number(up?.created || 0) + Number(up?.updated || 0) || txRows.length;
+      }
+
+      const entityName = String(savedB44.entityName || 'FinancialSnapshot').trim() || 'FinancialSnapshot';
+      const created = await base44.entities[entityName].create({
+        title: `CE Snapshot ${syncedAtIso.slice(0, 10)}`,
+        syncedAtIso,
+        totalNetWorthTHB: Number(sp.totalNetWorthTHB || 0),
+        monthIncomeTHB: Number(sp.monthIncomeTHB || 0),
+        monthExpenseTHB: Number(sp.monthExpenseTHB || 0),
+        walletsCount: Math.max(0, Math.trunc(Number(sp.walletsCount || 0))),
+        transactionsCount: Math.max(0, Math.trunc(Number(sp.transactionsCount || 0))),
+        payloadJson: JSON.stringify(sp.sanitizedSnapshot || {}).slice(0, 250000),
+      });
+      return sendJson(res, 200, {
+        ok: true,
+        id: created?.id || null,
+        appId,
+        entityName,
+        walletsSynced,
+        transactionsSynced,
+        syncedAtIso,
+      });
+    } catch (err) {
+      return sendJson(res, 502, { error: err?.message || 'เชื่อมต่อ Base44 ไม่สำเร็จ' });
+    }
   }
 
   // POST /api/ai/cfo-insight — Stateful Gemini 4 Hydrogen CFO Advisor (with deterministic local CFO fallback)
@@ -1648,6 +1714,7 @@ async function handleApi(req, res, url) {
           enabled: typeof b44.enabled === 'boolean' ? b44.enabled : Boolean(prevB44.enabled),
           appId: typeof b44.appId === 'string' ? b44.appId.trim().slice(0, 100) : prevB44.appId || '',
           token: typeof b44.token === 'string' ? b44.token.trim().slice(0, 512) : prevB44.token || '',
+          authEmail: typeof b44.authEmail === 'string' ? b44.authEmail.trim().slice(0, 120) : prevB44.authEmail || '',
           entityName:
             typeof b44.entityName === 'string' && b44.entityName.trim()
               ? b44.entityName.trim().replace(/[^a-zA-Z0-9_]/g, '').slice(0, 48)

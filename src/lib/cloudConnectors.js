@@ -170,65 +170,111 @@ export async function pullSnapshotFromFirestore(firebaseCfg) {
 }
 
 export async function pushSummaryToBase44(base44Cfg, summaryPayload) {
-  const appId = String(base44Cfg?.appId || '').trim();
-  if (!appId) {
-    throw new Error('กรุณากรอก Base44 App ID (appId)');
-  }
-  const entityName = String(base44Cfg?.entityName || 'FinancialSnapshot').trim() || 'FinancialSnapshot';
-  const token = String(base44Cfg?.token || '').trim() || undefined;
+  const explicitAppId = String(
+    base44Cfg?.appId || (typeof import.meta !== 'undefined' && import.meta.env?.VITE_BASE44_APP_ID) || '',
+  ).trim();
 
-  const { createClient } = await import('@base44/sdk');
-  const base44 = createClient({
-    appId,
-    ...(token ? { token } : {}),
-    options: {
-      onError: (err) => {
-        console.warn('Base44 SDK warning:', err);
-      },
-    },
+  // If no client-side appId is entered, try Vercel server-side BASE44_APP_ID bridge
+  if (!explicitAppId && typeof window !== 'undefined' && !window.__CE_STANDALONE__) {
+    const initData = window.Telegram?.WebApp?.initData || '';
+    const headers = { 'Content-Type': 'application/json' };
+    if (initData) headers['X-Telegram-Init-Data'] = initData;
+    const res = await fetch('./api/cloud/base44-sync', {
+      method: 'POST',
+      credentials: 'include',
+      headers,
+      body: JSON.stringify({ summaryPayload }),
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data?.error || 'ยังไม่ได้ตั้งค่า Base44 App ID');
+    return data;
+  }
+
+  const { getBase44Client } = await import('../api/base44Client');
+  const { base44, appId } = await getBase44Client({
+    appId: explicitAppId,
+    token: base44Cfg?.token,
+    email: base44Cfg?.authEmail,
+    password: base44Cfg?.authPassword,
   });
 
-  const entityApi = base44.entities?.[entityName];
-  if (!entityApi || typeof entityApi.create !== 'function') {
-    throw new Error(`ไม่พบ Entity "${entityName}" บน Base44 Client`);
+  const syncedAtIso = new Date().toISOString();
+  const walletRows = (summaryPayload.base44Entities?.wallets || []).slice(0, 500).map((w) => ({
+    wallet_id: String(w.wallet_id),
+    name: String(w.name || 'Wallet'),
+    provider_code: String(w.provider_code || ''),
+    group: ['bank', 'ewallet', 'crypto', 'cash', 'card'].includes(w.group) ? w.group : 'bank',
+    currency: String(w.currency || 'THB'),
+    balance: Number(w.balance || 0),
+    balance_thb: Number(w.balance_thb || 0),
+    synced_at: syncedAtIso,
+  }));
+
+  const txRows = (summaryPayload.base44Entities?.transactions || []).slice(0, 500).map((t) => ({
+    tx_id: String(t.tx_id),
+    tx_type: ['income', 'expense', 'transfer'].includes(t.tx_type) ? t.tx_type : 'expense',
+    amount: Number(t.amount || 0),
+    currency: String(t.currency || 'THB'),
+    amount_thb: Number(t.amount_thb || 0),
+    wallet_id: String(t.wallet_id || ''),
+    wallet_name: String(t.wallet_name || ''),
+    category_name: String(t.category_name || ''),
+    tx_date: String(t.tx_date || syncedAtIso),
+    note: String(t.note || '').slice(0, 500),
+    reference: String(t.reference || '').slice(0, 120),
+    synced_at: syncedAtIso,
+  }));
+
+  let walletsSynced = 0;
+  if (walletRows.length > 0 && base44.entities?.Wallet) {
+    const up = await base44.entities.Wallet.upsert(walletRows, { key: 'wallet_id' });
+    walletsSynced = Number(up?.created || 0) + Number(up?.updated || 0) || walletRows.length;
   }
 
-  const syncedAtIso = new Date().toISOString();
-  const created = await entityApi.create({
+  let transactionsSynced = 0;
+  if (txRows.length > 0 && base44.entities?.Transaction) {
+    const up = await base44.entities.Transaction.upsert(txRows, { key: 'tx_id' });
+    transactionsSynced = Number(up?.created || 0) + Number(up?.updated || 0) || txRows.length;
+  }
+
+  const entityName = String(base44Cfg?.entityName || 'FinancialSnapshot').trim() || 'FinancialSnapshot';
+  const created = await base44.entities[entityName].create({
     title: `CE Snapshot ${syncedAtIso.slice(0, 10)}`,
     syncedAtIso,
     totalNetWorthTHB: Number(summaryPayload.totalNetWorthTHB || 0),
     monthIncomeTHB: Number(summaryPayload.monthIncomeTHB || 0),
     monthExpenseTHB: Number(summaryPayload.monthExpenseTHB || 0),
-    walletsCount: Number(summaryPayload.walletsCount || 0),
-    transactionsCount: Number(summaryPayload.transactionsCount || 0),
+    walletsCount: Math.max(0, Math.trunc(Number(summaryPayload.walletsCount || 0))),
+    transactionsCount: Math.max(0, Math.trunc(Number(summaryPayload.transactionsCount || 0))),
     payloadJson: JSON.stringify(summaryPayload.sanitizedSnapshot || {}).slice(0, 250000),
   });
 
-  return { id: created?.id || null, entityName, syncedAtIso };
+  return {
+    id: created?.id || null,
+    appId,
+    entityName,
+    walletsSynced,
+    transactionsSynced,
+    syncedAtIso,
+  };
 }
 
 export async function listBase44Snapshots(base44Cfg) {
-  const appId = String(base44Cfg?.appId || '').trim();
-  if (!appId) {
-    throw new Error('กรุณากรอก Base44 App ID (appId)');
-  }
-  const entityName = String(base44Cfg?.entityName || 'FinancialSnapshot').trim() || 'FinancialSnapshot';
-  const token = String(base44Cfg?.token || '').trim() || undefined;
-
-  const { createClient } = await import('@base44/sdk');
-  const base44 = createClient({
-    appId,
-    ...(token ? { token } : {}),
-    options: {
-      onError: (err) => {
-        console.warn('Base44 SDK warning:', err);
-      },
-    },
+  const { getBase44Client } = await import('../api/base44Client');
+  const { base44 } = await getBase44Client({
+    appId: base44Cfg?.appId,
+    token: base44Cfg?.token,
+    email: base44Cfg?.authEmail,
+    password: base44Cfg?.authPassword,
   });
 
-  const rows = await base44.entities[entityName].list();
-  return { count: Array.isArray(rows) ? rows.length : 0, latest: Array.isArray(rows) ? rows[0] || null : null };
+  const entityName = String(base44Cfg?.entityName || 'FinancialSnapshot').trim() || 'FinancialSnapshot';
+  const [snapCount, walletCount, txCount] = await Promise.all([
+    base44.entities[entityName].count().catch(() => 0),
+    base44.entities.Wallet.count().catch(() => 0),
+    base44.entities.Transaction.count().catch(() => 0),
+  ]);
+  return { count: snapCount, walletCount, txCount };
 }
 
 export async function askGeminiCfoAdvisor({ question, previousInteractionId, summaryContext, geminiApiKey }) {

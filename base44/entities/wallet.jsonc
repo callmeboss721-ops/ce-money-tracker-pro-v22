@@ -1,0 +1,49 @@
+{
+  "name": "Wallet",
+  "description": "Bank account, e-wallet, cash, or multi-coin crypto wallet synced from CE Money Tracker Pro",
+  "type": "object",
+  "properties": {
+    "wallet_id": {
+      "type": "string",
+      "description": "Stable wallet identifier from CE Money Tracker Pro"
+    },
+    "name": {
+      "type": "string",
+      "description": "Display name of the wallet or account"
+    },
+    "provider_code": {
+      "type": "string",
+      "description": "Bank, e-wallet, or crypto provider code (e.g., KBANK, SCB, BINANCE, USDT)"
+    },
+    "group": {
+      "type": "string",
+      "enum": ["bank", "ewallet", "crypto", "cash", "card"],
+      "default": "bank",
+      "description": "Wallet category group"
+    },
+    "currency": {
+      "type": "string",
+      "description": "Native wallet currency code (THB, USDT, USDC, BTC, ETH, SOL, etc.)"
+    },
+    "balance": {
+      "type": "number",
+      "description": "Current balance in native currency"
+    },
+    "balance_thb": {
+      "type": "number",
+      "description": "Current THB-equivalent balance"
+    },
+    "synced_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "ISO-8601 UTC timestamp when this wallet was synced"
+    }
+  },
+  "required": ["wallet_id", "name", "currency", "balance", "balance_thb"],
+  "rls": {
+    "create": true,
+    "read": { "created_by": "{{user.email}}" },
+    "update": { "created_by": "{{user.email}}" },
+    "delete": { "created_by": "{{user.email}}" }
+  }
+}

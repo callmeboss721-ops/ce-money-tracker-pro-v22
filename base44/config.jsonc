@@ -1,0 +1,14 @@
+{
+  "name": "CE Money Tracker Pro",
+  "description": "Executive Finance, Multi-Coin Web3 Portfolio & Life OS synced across Vercel Neon & Base44",
+  "visibility": "private",
+  "entitiesDir": "./entities",
+  "functionsDir": "./functions",
+  "agentsDir": "./agents",
+  "site": {
+    "installCommand": "yarn install",
+    "buildCommand": "npm run build",
+    "serveCommand": "npm run dev",
+    "outputDirectory": "./dist"
+  }
+}

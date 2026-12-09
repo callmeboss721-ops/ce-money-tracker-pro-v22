@@ -7,3 +7,4 @@ data
 .vercel
 results.json
 .env*
+base44/.app.jsonc

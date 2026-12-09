@@ -1,0 +1,66 @@
+{
+  "name": "Transaction",
+  "description": "Income, expense, or transfer ledger record synced from CE Money Tracker Pro",
+  "type": "object",
+  "properties": {
+    "tx_id": {
+      "type": "string",
+      "description": "Stable transaction identifier from CE Money Tracker Pro"
+    },
+    "tx_type": {
+      "type": "string",
+      "enum": ["income", "expense", "transfer"],
+      "default": "expense",
+      "description": "Transaction direction"
+    },
+    "amount": {
+      "type": "number",
+      "description": "Amount in transaction currency"
+    },
+    "currency": {
+      "type": "string",
+      "description": "Currency code (THB, USDT, USD, BTC, ETH, SOL)"
+    },
+    "amount_thb": {
+      "type": "number",
+      "description": "THB-equivalent amount"
+    },
+    "wallet_id": {
+      "type": "string",
+      "description": "Source wallet ID"
+    },
+    "wallet_name": {
+      "type": "string",
+      "description": "Source wallet display name"
+    },
+    "category_name": {
+      "type": "string",
+      "description": "Category display name"
+    },
+    "tx_date": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Transaction timestamp in ISO-8601 format"
+    },
+    "note": {
+      "type": "string",
+      "description": "Transaction memo or counterparty note"
+    },
+    "reference": {
+      "type": "string",
+      "description": "Slip reference or hash identifier"
+    },
+    "synced_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "ISO-8601 UTC sync timestamp"
+    }
+  },
+  "required": ["tx_id", "tx_type", "amount", "currency", "tx_date"],
+  "rls": {
+    "create": true,
+    "read": { "created_by": "{{user.email}}" },
+    "update": { "created_by": "{{user.email}}" },
+    "delete": { "created_by": "{{user.email}}" }
+  }
+}

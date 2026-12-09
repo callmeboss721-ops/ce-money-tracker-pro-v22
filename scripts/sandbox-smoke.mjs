@@ -36,20 +36,43 @@ async function runCheck(name, fn) {
   }
 }
 
-await runCheck('dist_bundle_and_sw_v19', async () => {
+await runCheck('dist_bundle_and_sw_v20', async () => {
   const distHtml = path.join(ROOT, 'dist/index.html');
   const distSw = path.join(ROOT, 'dist/sw.js');
   const assetsDir = path.join(ROOT, 'dist/assets');
   assert.ok(fs.existsSync(distHtml), 'Missing dist/index.html — run npm run build first');
   assert.ok(fs.existsSync(distSw), 'Missing dist/sw.js');
   const swText = fs.readFileSync(distSw, 'utf8');
-  assert.match(swText, /ce-money-tracker-v19/, 'Expected CACHE_NAME ce-money-tracker-v19 in dist/sw.js');
+  assert.match(swText, /ce-money-tracker-v20/, 'Expected CACHE_NAME ce-money-tracker-v20 in dist/sw.js');
   const assetFiles = fs.readdirSync(assetsDir);
   const jsFiles = assetFiles.filter((f) => f.endsWith('.js'));
   const cssFiles = assetFiles.filter((f) => f.endsWith('.css'));
   assert.ok(jsFiles.length >= 1, 'Expected built JS bundle in dist/assets');
   assert.ok(cssFiles.length >= 1, 'Expected built CSS bundle in dist/assets');
   return { jsFiles, cssFiles };
+});
+
+await runCheck('base44_cli_config_and_3_entity_schemas', async () => {
+  const cfgPath = path.join(ROOT, 'base44/config.jsonc');
+  assert.ok(fs.existsSync(cfgPath), 'Missing base44/config.jsonc');
+  const cfg = JSON.parse(fs.readFileSync(cfgPath, 'utf8'));
+  assert.equal(cfg.name, 'CE Money Tracker Pro');
+  const expectedEntities = [
+    ['wallet.jsonc', 'Wallet'],
+    ['transaction.jsonc', 'Transaction'],
+    ['financial-snapshot.jsonc', 'FinancialSnapshot'],
+  ];
+  for (const [file, entityName] of expectedEntities) {
+    const p = path.join(ROOT, 'base44/entities', file);
+    assert.ok(fs.existsSync(p), `Missing base44/entities/${file}`);
+    const schema = JSON.parse(fs.readFileSync(p, 'utf8'));
+    assert.equal(schema.name, entityName);
+    assert.equal(schema.type, 'object', `${file} must have top-level type: "object"`);
+    assert.ok(schema.properties && typeof schema.properties === 'object', `${file} must have top-level properties`);
+    assert.equal(schema.schema, undefined, `${file} must NOT nest schema property`);
+    assert.equal(schema.rls?.read?.created_by, '{{user.email}}', `${file} must enforce owner-only RLS`);
+  }
+  return { entities: expectedEntities.map((e) => e[1]) };
 });
 
 await runCheck('hardened_firestore_rules_5_of_5_audit', async () => {

@@ -1,0 +1,49 @@
+{
+  "name": "FinancialSnapshot",
+  "description": "Point-in-time executive net worth and monthly cashflow snapshot from CE Money Tracker Pro",
+  "type": "object",
+  "properties": {
+    "title": {
+      "type": "string",
+      "description": "Human-readable snapshot title"
+    },
+    "syncedAtIso": {
+      "type": "string",
+      "format": "date-time",
+      "description": "ISO-8601 UTC snapshot timestamp"
+    },
+    "totalNetWorthTHB": {
+      "type": "number",
+      "description": "Total net worth across all active wallets in THB"
+    },
+    "monthIncomeTHB": {
+      "type": "number",
+      "description": "Current month income total in THB"
+    },
+    "monthExpenseTHB": {
+      "type": "number",
+      "description": "Current month expense total in THB"
+    },
+    "walletsCount": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Number of active wallets included"
+    },
+    "transactionsCount": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Number of active transactions included"
+    },
+    "payloadJson": {
+      "type": "string",
+      "description": "Sanitized JSON payload summary (excludes Vault seeds and credentials)"
+    }
+  },
+  "required": ["title", "syncedAtIso", "totalNetWorthTHB"],
+  "rls": {
+    "create": true,
+    "read": { "created_by": "{{user.email}}" },
+    "update": { "created_by": "{{user.email}}" },
+    "delete": { "created_by": "{{user.email}}" }
+  }
+}

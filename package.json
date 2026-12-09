@@ -33,6 +33,7 @@
   },
   "devDependencies": {
     "@vitejs/plugin-react": "^4.7.0",
+    "base44": "^0.3.11",
     "vite": "^5.4.21"
   },
   "allowScripts": {
