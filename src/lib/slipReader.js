@@ -179,18 +179,25 @@ async function callDirectGeminiInStandalone(blob, apiKey) {
     } catch {
       /* fallback to gemini-flash-latest REST */
     }
-    const r = await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-flash-latest:generateContent', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'X-goog-api-key': cleanKey },
-      body: JSON.stringify({
-        contents: [{ role: 'user', parts: [{ text: prompt }, { inline_data: { mime_type: blob.type || 'image/jpeg', data: b64 } }] }],
-        generationConfig: { temperature: 0.1, responseMimeType: 'application/json' },
-      }),
-    });
-    if (!r.ok) return null;
-    const d = await r.json();
-    const txt = (d?.candidates?.[0]?.content?.parts?.[0]?.text || '').replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/i, '').trim();
-    return txt ? { ...JSON.parse(txt), visionSource: 'gemini-flash-latest' } : null;
+    for (const modelName of ['gemini-3.5-flash-lite', 'gemini-flash-lite-latest', 'gemini-flash-latest']) {
+      try {
+        const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'X-goog-api-key': cleanKey },
+          body: JSON.stringify({
+            contents: [{ role: 'user', parts: [{ text: prompt }, { inline_data: { mime_type: blob.type || 'image/jpeg', data: b64 } }] }],
+            generationConfig: { temperature: 0.1, responseMimeType: 'application/json' },
+          }),
+        });
+        if (!r.ok) continue;
+        const d = await r.json();
+        const txt = (d?.candidates?.[0]?.content?.parts?.[0]?.text || '').replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/i, '').trim();
+        if (txt) return { ...JSON.parse(txt), visionSource: modelName };
+      } catch {
+        /* try next model */
+      }
+    }
+    return null;
   } catch {
     return null;
   }

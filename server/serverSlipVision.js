@@ -135,36 +135,53 @@ function extractJsonObject(rawText) {
 }
 
 async function callGeminiFlashRest({ apiKey, systemInstruction, parts, jsonMode = false }) {
-  const res = await fetch(
-    'https://generativelanguage.googleapis.com/v1beta/models/gemini-flash-latest:generateContent',
-    {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'X-goog-api-key': apiKey,
-      },
-      body: JSON.stringify({
-        ...(systemInstruction
-          ? { systemInstruction: { parts: [{ text: systemInstruction }] } }
-          : {}),
-        contents: [{ role: 'user', parts }],
-        generationConfig: {
-          temperature: jsonMode ? 0.1 : 0.35,
-          ...(jsonMode ? { responseMimeType: 'application/json', responseSchema: SLIP_RESPONSE_SCHEMA } : {}),
+  const models = [
+    'gemini-3.5-flash-lite',
+    'gemini-flash-lite-latest',
+    'gemini-2.5-flash-lite',
+    'gemini-flash-latest',
+  ];
+  let lastStatus = 0;
+
+  for (const modelName of models) {
+    try {
+      const res = await fetch(
+        `https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent`,
+        {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'X-goog-api-key': apiKey,
+          },
+          body: JSON.stringify({
+            ...(systemInstruction
+              ? { systemInstruction: { parts: [{ text: systemInstruction }] } }
+              : {}),
+            contents: [{ role: 'user', parts }],
+            generationConfig: {
+              temperature: jsonMode ? 0.1 : 0.35,
+              ...(jsonMode ? { responseMimeType: 'application/json', responseSchema: SLIP_RESPONSE_SCHEMA } : {}),
+            },
+          }),
+          signal: AbortSignal.timeout(8000),
         },
-      }),
-    },
-  );
-  if (!res.ok) {
-    throw new Error(`gemini-flash-latest HTTP ${res.status}`);
+      );
+      lastStatus = res.status;
+      if (!res.ok) continue;
+      const data = await res.json();
+      const text = data?.candidates?.[0]?.content?.parts?.map((p) => p?.text || '').join('') || '';
+      if (text.trim()) {
+        return { text: text.trim(), model: modelName };
+      }
+    } catch {
+      /* try next Flash model */
+    }
   }
-  const data = await res.json();
-  const text = data?.candidates?.[0]?.content?.parts?.map((p) => p?.text || '').join('') || '';
-  return text.trim();
+  throw new Error(`gemini-flash cascade HTTP ${lastStatus || 503}`);
 }
 
 /**
- * Gemini 4 Hydrogen + Gemini Flash Latest Multimodal Slip, Receipt & Crypto Transfer Extractor
+ * Gemini 4 Hydrogen + Gemini 3.5 Flash-Lite Multimodal Slip, Receipt & Crypto Transfer Extractor
  */
 async function extractWithGeminiVision(imgBuf, mime, apiKey) {
   const cleanKey = String(apiKey || '').trim();
@@ -178,34 +195,37 @@ Rules:
 
   const b64 = imgBuf.toString('base64');
 
-  // 1. Primary: @google/genai gemini-4-hydrogen Interactions API
+  // 1. Primary: @google/genai gemini-4-hydrogen Interactions API (bounded to 7.5s)
   try {
     const client = new GoogleGenAI({ apiKey: cleanKey });
-    const interaction = await client.interactions.create({
-      model: 'gemini-4-hydrogen',
-      input: [
-        { type: 'text', text: prompt },
-        { type: 'image', data: b64, mime_type: mime },
-      ],
-    });
+    const interaction = await Promise.race([
+      client.interactions.create({
+        model: 'gemini-4-hydrogen',
+        input: [
+          { type: 'text', text: prompt },
+          { type: 'image', data: b64, mime_type: mime },
+        ],
+      }),
+      new Promise((_, reject) => setTimeout(() => reject(new Error('gemini-4-hydrogen timeout')), 7500)),
+    ]);
     const parsed = extractJsonObject(interaction?.output_text);
     if (parsed && typeof parsed === 'object') {
       return { ...parsed, visionSource: 'gemini-4-hydrogen', interactionId: interaction?.id || null };
     }
   } catch (err) {
-    logger.warn(`Gemini 4 Hydrogen Vision trying gemini-flash-latest fallback: ${err.message}`);
+    logger.warn(`Gemini 4 Hydrogen Vision trying Gemini 3.5 Flash-Lite cascade: ${err.message}`);
   }
 
-  // 2. Live Secondary Fallback: gemini-flash-latest:generateContent via X-goog-api-key
+  // 2. Live Sub-2s Cascade: gemini-3.5-flash-lite / gemini-flash-lite-latest / gemini-flash-latest
   try {
     const raw = await callGeminiFlashRest({
       apiKey: cleanKey,
       parts: [{ text: prompt }, { inline_data: { mime_type: mime, data: b64 } }],
       jsonMode: true,
     });
-    const parsed = extractJsonObject(raw);
+    const parsed = extractJsonObject(raw.text);
     if (parsed && typeof parsed === 'object') {
-      return { ...parsed, visionSource: 'gemini-flash-latest', interactionId: null };
+      return { ...parsed, visionSource: raw.model, interactionId: null };
     }
   } catch (err) {
     logger.warn(`Gemini Flash Vision fallback to local OCR: ${err.message}`);
@@ -215,7 +235,7 @@ Rules:
 }
 
 /**
- * Stateful Multi-Turn Gemini 4 Hydrogen Personal CFO Advisor (with live gemini-flash-latest fallback).
+ * Stateful Multi-Turn Gemini 4 Hydrogen Personal CFO Advisor (with sub-2s Gemini 3.5 Flash-Lite cascade).
  */
 export async function generateGeminiCfoInsight({ question, financialContext, previousInteractionId = null, apiKey = '' }) {
   const cleanKey = String(apiKey || process.env.GEMINI_API_KEY || '').trim();
@@ -234,7 +254,10 @@ export async function generateGeminiCfoInsight({ question, financialContext, pre
     if (previousInteractionId) {
       params.previous_interaction_id = String(previousInteractionId);
     }
-    const interaction = await client.interactions.create(params);
+    const interaction = await Promise.race([
+      client.interactions.create(params),
+      new Promise((_, reject) => setTimeout(() => reject(new Error('gemini-4-hydrogen timeout')), 7500)),
+    ]);
     if (interaction?.output_text) {
       return {
         reply: interaction.output_text,
@@ -243,19 +266,19 @@ export async function generateGeminiCfoInsight({ question, financialContext, pre
       };
     }
   } catch (err) {
-    logger.warn(`Gemini 4 Hydrogen CFO trying gemini-flash-latest fallback: ${err.message}`);
+    logger.warn(`Gemini 4 Hydrogen CFO trying Gemini 3.5 Flash-Lite cascade: ${err.message}`);
   }
 
-  const flashText = await callGeminiFlashRest({
+  const flashRes = await callGeminiFlashRest({
     apiKey: cleanKey,
     systemInstruction,
     parts: [{ text: contextBlock }],
     jsonMode: false,
   });
   return {
-    reply: flashText || 'ไม่สามารถสร้างคำแนะนำได้ในขณะนี้',
+    reply: flashRes.text || 'ไม่สามารถสร้างคำแนะนำได้ในขณะนี้',
     interactionId: null,
-    model: 'gemini-flash-latest',
+    model: flashRes.model,
   };
 }
 
