@@ -118,73 +118,144 @@ export function scanQrFromBuffer(imgBuf, mime) {
   return null;
 }
 
+function extractJsonObject(rawText) {
+  if (!rawText || typeof rawText !== 'string') return null;
+  const cleaned = rawText.replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/i, '').trim();
+  try {
+    return JSON.parse(cleaned);
+  } catch {
+    const m = cleaned.match(/\{[\s\S]*\}/);
+    if (!m) return null;
+    try {
+      return JSON.parse(m[0]);
+    } catch {
+      return null;
+    }
+  }
+}
+
+async function callGeminiFlashRest({ apiKey, systemInstruction, parts, jsonMode = false }) {
+  const res = await fetch(
+    'https://generativelanguage.googleapis.com/v1beta/models/gemini-flash-latest:generateContent',
+    {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-goog-api-key': apiKey,
+      },
+      body: JSON.stringify({
+        ...(systemInstruction
+          ? { systemInstruction: { parts: [{ text: systemInstruction }] } }
+          : {}),
+        contents: [{ role: 'user', parts }],
+        generationConfig: {
+          temperature: jsonMode ? 0.1 : 0.35,
+          ...(jsonMode ? { responseMimeType: 'application/json', responseSchema: SLIP_RESPONSE_SCHEMA } : {}),
+        },
+      }),
+    },
+  );
+  if (!res.ok) {
+    throw new Error(`gemini-flash-latest HTTP ${res.status}`);
+  }
+  const data = await res.json();
+  const text = data?.candidates?.[0]?.content?.parts?.map((p) => p?.text || '').join('') || '';
+  return text.trim();
+}
+
 /**
- * Gemini 4 Hydrogen Multimodal Slip, Receipt & Crypto Transfer Extractor
- * Uses `@google/genai` >= 3.5.0 GA Interactions API (`client.interactions.create`).
+ * Gemini 4 Hydrogen + Gemini Flash Latest Multimodal Slip, Receipt & Crypto Transfer Extractor
  */
 async function extractWithGeminiVision(imgBuf, mime, apiKey) {
-  if (!apiKey) return null;
-  try {
-    const client = new GoogleGenAI({ apiKey });
-    const prompt = `You are a precision Thai financial slip & receipt parser. Extract JSON from this image (Thai bank e-slip, TrueMoney slip, paper receipt like 7-Eleven/PEA/MEA/PTT, or USDT/Binance/Phantom/KKP transfer screenshot).
+  const cleanKey = String(apiKey || '').trim();
+  if (!cleanKey) return null;
+
+  const prompt = `You are a precision Thai financial slip & receipt parser. Return ONLY a JSON object with keys: amount (number|null), currency ("THB"|"USDT"|"USD"), fee (number), dateIso (string|null), reference (string|null), senderName (string|null), senderBankCode (string|null), senderLast4 (string|null), receiverName (string|null), receiverBankCode (string|null), receiverLast4 (string|null), memo (string|null), merchantHint (string|null).
 Rules:
 - Never confuse "ค่าธรรมเนียม 0.00" (fee) with the main transaction amount.
 - Convert Buddhist Era years (e.g., 2569 or 69) to Gregorian CE year (2026) in ISO 8601 format (+07:00).
 - Allowed bank/provider codes: KBANK, SCB, KKP, DIME, BBL, KTB, BAY, TTB, GSB, MAKE, KTC, TRUEMONEY, PROMPTPAY, BINANCE, BITKUB, PHANTOM, BITGET_WALLET, USDT, or null.`;
 
+  const b64 = imgBuf.toString('base64');
+
+  // 1. Primary: @google/genai gemini-4-hydrogen Interactions API
+  try {
+    const client = new GoogleGenAI({ apiKey: cleanKey });
     const interaction = await client.interactions.create({
       model: 'gemini-4-hydrogen',
       input: [
         { type: 'text', text: prompt },
-        { type: 'image', data: imgBuf.toString('base64'), mime_type: mime },
-      ],
-      response_format: [
-        {
-          type: 'text',
-          mime_type: 'application/json',
-          schema: SLIP_RESPONSE_SCHEMA,
-        },
+        { type: 'image', data: b64, mime_type: mime },
       ],
     });
-
-    const rawJson = interaction?.output_text;
-    if (!rawJson) return null;
-    const parsed = JSON.parse(rawJson);
-    return parsed && typeof parsed === 'object'
-      ? { ...parsed, visionSource: 'gemini-4-hydrogen', interactionId: interaction.id || null }
-      : null;
+    const parsed = extractJsonObject(interaction?.output_text);
+    if (parsed && typeof parsed === 'object') {
+      return { ...parsed, visionSource: 'gemini-4-hydrogen', interactionId: interaction?.id || null };
+    }
   } catch (err) {
-    logger.warn(`Gemini 4 Hydrogen Vision fallback to local OCR: ${err.message}`);
-    return null;
+    logger.warn(`Gemini 4 Hydrogen Vision trying gemini-flash-latest fallback: ${err.message}`);
   }
+
+  // 2. Live Secondary Fallback: gemini-flash-latest:generateContent via X-goog-api-key
+  try {
+    const raw = await callGeminiFlashRest({
+      apiKey: cleanKey,
+      parts: [{ text: prompt }, { inline_data: { mime_type: mime, data: b64 } }],
+      jsonMode: true,
+    });
+    const parsed = extractJsonObject(raw);
+    if (parsed && typeof parsed === 'object') {
+      return { ...parsed, visionSource: 'gemini-flash-latest', interactionId: null };
+    }
+  } catch (err) {
+    logger.warn(`Gemini Flash Vision fallback to local OCR: ${err.message}`);
+  }
+
+  return null;
 }
 
 /**
- * Stateful Multi-Turn Gemini 4 Hydrogen Personal CFO Advisor (`client.interactions.create`).
+ * Stateful Multi-Turn Gemini 4 Hydrogen Personal CFO Advisor (with live gemini-flash-latest fallback).
  */
 export async function generateGeminiCfoInsight({ question, financialContext, previousInteractionId = null, apiKey = '' }) {
   const cleanKey = String(apiKey || process.env.GEMINI_API_KEY || '').trim();
   if (!cleanKey) return null;
 
-  const client = new GoogleGenAI({ apiKey: cleanKey });
   const systemInstruction = `คุณคือ CE Personal CFO AI ผู้ช่วยผู้บริหารการเงินและพอร์ตคริปโตส่วนตัว ตอบเป็นภาษาไทยกระชับ คมชัด อ้างอิงตัวเลขเงินบาท (฿) และเปอร์เซ็นต์จริงจากข้อมูลผู้ใช้เท่านั้น ห้ามเดาตัวเลข และห้ามขอข้อมูลลับเช่น Seed Phrase`;
-
   const contextBlock = `ข้อมูลการเงินปัจจุบันของผู้ใช้ (JSON):\n${JSON.stringify(financialContext)}\n\nคำถามจากผู้ใช้: ${question}`;
 
-  const params = {
-    model: 'gemini-4-hydrogen',
-    system_instruction: systemInstruction,
-    input: contextBlock,
-  };
-  if (previousInteractionId) {
-    params.previous_interaction_id = String(previousInteractionId);
+  try {
+    const client = new GoogleGenAI({ apiKey: cleanKey });
+    const params = {
+      model: 'gemini-4-hydrogen',
+      system_instruction: systemInstruction,
+      input: contextBlock,
+    };
+    if (previousInteractionId) {
+      params.previous_interaction_id = String(previousInteractionId);
+    }
+    const interaction = await client.interactions.create(params);
+    if (interaction?.output_text) {
+      return {
+        reply: interaction.output_text,
+        interactionId: interaction.id || null,
+        model: 'gemini-4-hydrogen',
+      };
+    }
+  } catch (err) {
+    logger.warn(`Gemini 4 Hydrogen CFO trying gemini-flash-latest fallback: ${err.message}`);
   }
 
-  const interaction = await client.interactions.create(params);
+  const flashText = await callGeminiFlashRest({
+    apiKey: cleanKey,
+    systemInstruction,
+    parts: [{ text: contextBlock }],
+    jsonMode: false,
+  });
   return {
-    reply: interaction?.output_text || 'ไม่สามารถสร้างคำแนะนำได้ในขณะนี้',
-    interactionId: interaction?.id || null,
-    model: 'gemini-4-hydrogen',
+    reply: flashText || 'ไม่สามารถสร้างคำแนะนำได้ในขณะนี้',
+    interactionId: null,
+    model: 'gemini-flash-latest',
   };
 }
 

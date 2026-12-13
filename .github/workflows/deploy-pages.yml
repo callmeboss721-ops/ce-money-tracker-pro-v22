@@ -23,6 +23,8 @@ jobs:
           cache: yarn
       - run: yarn install --frozen-lockfile || yarn install
       - run: npm run build
+        env:
+          VITE_BASE44_APP_ID: 6b1e45c28522029e4ea46406
       - run: npm run test:smoke
       - run: cp dist/index.html dist/404.html && touch dist/.nojekyll
       - name: Publish dist to gh-pages branch

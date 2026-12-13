@@ -1,5 +1,6 @@
 import jsQR from 'jsqr';
 import { getAuthHeaders } from './api';
+import { resolveCloudApiUrl } from './cloudConnectors';
 import {
   parseEmvSlipQr,
   classifyAndEnrichSlip,
@@ -156,54 +157,47 @@ function blobToBase64(blob) {
 }
 
 async function callDirectGeminiInStandalone(blob, apiKey) {
-  if (!apiKey) return null;
+  const cleanKey = String(apiKey || '').trim();
+  if (!cleanKey) return null;
+  const prompt = `Extract JSON from this Thai bank slip, receipt, or crypto screenshot. Never confuse fee (0.00) with amount. Convert BE year (2569/69) to CE (2026) ISO string. Keys: {"amount":number|null,"currency":"THB"|"USDT"|"USD","fee":number,"dateIso":string|null,"reference":string|null,"senderName":string|null,"senderBankCode":string|null,"senderLast4":string|null,"receiverName":string|null,"receiverBankCode":string|null,"receiverLast4":string|null,"memo":string|null,"merchantHint":string|null}`;
   try {
     const [{ GoogleGenAI }, b64] = await Promise.all([
       import('@google/genai'),
       blobToBase64(blob),
     ]);
-    const client = new GoogleGenAI({ apiKey: String(apiKey).trim() });
-    const prompt = `Extract JSON from this Thai bank slip, receipt, or crypto screenshot. Never confuse fee (0.00) with amount. Convert BE year (2569/69) to CE (2026) ISO string. Keys: {"amount":number|null,"currency":"THB"|"USDT"|"USD","fee":number,"dateIso":string|null,"reference":string|null,"senderName":string|null,"senderBankCode":string|null,"senderLast4":string|null,"receiverName":string|null,"receiverBankCode":string|null,"receiverLast4":string|null,"memo":string|null,"merchantHint":string|null}`;
-    const interaction = await client.interactions.create({
-      model: 'gemini-4-hydrogen',
-      input: [
-        { type: 'text', text: prompt },
-        { type: 'image', data: b64, mime_type: blob.type || 'image/jpeg' },
-      ],
-      generation_config: { temperature: 0.1 },
-      response_format: {
-        type: 'text',
-        mime_type: 'application/json',
-        schema: {
-          type: 'object',
-          properties: {
-            amount: { type: ['number', 'null'] },
-            currency: { type: 'string' },
-            fee: { type: 'number' },
-            dateIso: { type: ['string', 'null'] },
-            reference: { type: ['string', 'null'] },
-            senderName: { type: ['string', 'null'] },
-            senderBankCode: { type: ['string', 'null'] },
-            senderLast4: { type: ['string', 'null'] },
-            receiverName: { type: ['string', 'null'] },
-            receiverBankCode: { type: ['string', 'null'] },
-            receiverLast4: { type: ['string', 'null'] },
-            memo: { type: ['string', 'null'] },
-            merchantHint: { type: ['string', 'null'] },
-          },
-          required: ['amount', 'currency'],
-        },
-      },
+    try {
+      const client = new GoogleGenAI({ apiKey: cleanKey });
+      const interaction = await client.interactions.create({
+        model: 'gemini-4-hydrogen',
+        input: [
+          { type: 'text', text: prompt },
+          { type: 'image', data: b64, mime_type: blob.type || 'image/jpeg' },
+        ],
+      });
+      const txt = (interaction?.output_text || '').replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/i, '').trim();
+      if (txt) return { ...JSON.parse(txt), visionSource: 'gemini-4-hydrogen' };
+    } catch {
+      /* fallback to gemini-flash-latest REST */
+    }
+    const r = await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-flash-latest:generateContent', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-goog-api-key': cleanKey },
+      body: JSON.stringify({
+        contents: [{ role: 'user', parts: [{ text: prompt }, { inline_data: { mime_type: blob.type || 'image/jpeg', data: b64 } }] }],
+        generationConfig: { temperature: 0.1, responseMimeType: 'application/json' },
+      }),
     });
-    const txt = interaction?.output_text;
-    return txt ? { ...JSON.parse(txt), visionSource: 'gemini-4-hydrogen' } : null;
+    if (!r.ok) return null;
+    const d = await r.json();
+    const txt = (d?.candidates?.[0]?.content?.parts?.[0]?.text || '').replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/i, '').trim();
+    return txt ? { ...JSON.parse(txt), visionSource: 'gemini-flash-latest' } : null;
   } catch {
     return null;
   }
 }
 
 /**
- * Analyze a single slip/receipt image File/Blob in Browser or Standalone mode.
+ * Analyze a single slip/receipt image File/Blob in Browser, Static Cloud Host, or Standalone mode.
  */
 export async function analyzeSlipClient(file, { isStandalone = false, settings = {}, wallets = [], counterpartyRules = [], activeTransactions = [], user = null } = {}) {
   const [slipHash, localQr] = await Promise.all([
@@ -211,8 +205,11 @@ export async function analyzeSlipClient(file, { isStandalone = false, settings =
     scanSlipQrInBrowser(file).catch(() => null),
   ]);
 
-  // 1. If connected to backend server, call `/api/slips/analyze` (uses Gemini Vision or native Tesseract Thai+Eng OCR!)
-  if (!isStandalone) {
+  const isOfflineStandaloneFile =
+    typeof window !== 'undefined' && (window.__CE_STANDALONE__ || window.location.protocol === 'file:');
+
+  // 1. Call server/Vercel `/api/slips/analyze` (works on Vercel, localhost, Base44 Hosting & GitHub Pages!)
+  if (!isOfflineStandaloneFile || !isStandalone) {
     try {
       const extraHeaders = {
         'Content-Type': file.type || 'image/jpeg',
@@ -221,15 +218,14 @@ export async function analyzeSlipClient(file, { isStandalone = false, settings =
       if (settings?.geminiApiKey) {
         extraHeaders['X-Gemini-Key'] = String(settings.geminiApiKey).trim();
       }
-      const res = await fetch('/api/slips/analyze', {
+      const res = await fetch(resolveCloudApiUrl('api/slips/analyze'), {
         method: 'POST',
         headers: getAuthHeaders(extraHeaders),
-        credentials: 'same-origin',
+        credentials: 'include',
         body: file,
       });
       if (res.ok) {
         const serverData = await res.json();
-        // Ensure browser-decoded QR reference/bank wins if server didn't catch it (e.g. WebP image decoded via browser Canvas!)
         if (localQr?.reference && !serverData.reference) {
           serverData.reference = localQr.reference;
           serverData.qrDetected = true;

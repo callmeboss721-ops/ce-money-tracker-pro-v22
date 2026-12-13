@@ -2273,7 +2273,35 @@ function serveStatic(req, res, url) {
   res.end('Build not found. Run npm run build first.');
 }
 
+const ALLOWED_CLOUD_ORIGINS = new Set([
+  'https://ce-money-tracker-pro-4ea46406.base44.app',
+  'https://callmeboss721-ops.github.io',
+  'https://ce-money-tracker-remix.vercel.app',
+]);
+
+function applyTrustedCors(req, res) {
+  const origin = String(req.headers.origin || '').trim();
+  if (ALLOWED_CLOUD_ORIGINS.has(origin)) {
+    res.setHeader('Access-Control-Allow-Origin', origin);
+    res.setHeader('Access-Control-Allow-Credentials', 'true');
+    res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PUT, DELETE, OPTIONS');
+    res.setHeader(
+      'Access-Control-Allow-Headers',
+      'Content-Type, Authorization, X-Telegram-Init-Data, X-Gemini-Key, X-File-Name, X-Dev-Preview',
+    );
+    res.setHeader('Vary', 'Origin');
+    return true;
+  }
+  return false;
+}
+
 export async function handleApiRequest(req, res) {
+  applyTrustedCors(req, res);
+  if (req.method === 'OPTIONS') {
+    res.writeHead(204);
+    res.end();
+    return;
+  }
   const proto = req.headers['x-forwarded-proto'] || 'http';
   const url = new URL(req.url || '/', `${proto}://${req.headers.host || 'localhost'}`);
   if (url.searchParams.has('__path')) {

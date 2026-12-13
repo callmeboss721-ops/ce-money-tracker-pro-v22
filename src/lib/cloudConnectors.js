@@ -169,6 +169,19 @@ export async function pullSnapshotFromFirestore(firebaseCfg) {
   };
 }
 
+export const VERCEL_CLOUD_API_ORIGIN = 'https://ce-money-tracker-pro.vercel.app';
+
+export function resolveCloudApiUrl(relPath) {
+  const clean = String(relPath || '').replace(/^\.?\//, '');
+  if (typeof window !== 'undefined') {
+    const h = window.location.hostname || '';
+    if (h.endsWith('.base44.app') || h.endsWith('.base44.com') || h.endsWith('.github.io')) {
+      return `${VERCEL_CLOUD_API_ORIGIN}/${clean}`;
+    }
+  }
+  return `./${clean}`;
+}
+
 export async function pushSummaryToBase44(base44Cfg, summaryPayload) {
   const explicitAppId = String(
     base44Cfg?.appId || (typeof import.meta !== 'undefined' && import.meta.env?.VITE_BASE44_APP_ID) || '',
@@ -180,7 +193,7 @@ export async function pushSummaryToBase44(base44Cfg, summaryPayload) {
     const initData = window.Telegram?.WebApp?.initData || '';
     const headers = { 'Content-Type': 'application/json' };
     if (initData) headers['X-Telegram-Init-Data'] = initData;
-    const res = await fetch('./api/cloud/base44-sync', {
+    const res = await fetch(resolveCloudApiUrl('api/cloud/base44-sync'), {
       method: 'POST',
       credentials: 'include',
       headers,
@@ -270,7 +283,7 @@ export async function listBase44Snapshots(base44Cfg) {
     const headers = {};
     if (initData) headers['X-Telegram-Init-Data'] = initData;
     const qs = new URLSearchParams({ entityName, ...(explicitAppId ? { appId: explicitAppId } : {}) });
-    const res = await fetch(`./api/cloud/base44-sync?${qs.toString()}`, {
+    const res = await fetch(resolveCloudApiUrl(`api/cloud/base44-sync?${qs.toString()}`), {
       method: 'GET',
       credentials: 'include',
       headers,
@@ -310,7 +323,7 @@ export async function askGeminiCfoAdvisor({ question, previousInteractionId, sum
   const headers = { 'Content-Type': 'application/json' };
   if (initData) headers['X-Telegram-Init-Data'] = initData;
 
-  const res = await fetch('./api/ai/cfo-insight', {
+  const res = await fetch(resolveCloudApiUrl('api/ai/cfo-insight'), {
     method: 'POST',
     credentials: 'include',
     headers,
@@ -335,7 +348,7 @@ export async function fetchDailySnapshots(limit = 14) {
   const initData = window.Telegram?.WebApp?.initData || '';
   const headers = {};
   if (initData) headers['X-Telegram-Init-Data'] = initData;
-  const res = await fetch(`./api/cloud/daily-snapshots?limit=${encodeURIComponent(limit)}`, {
+  const res = await fetch(resolveCloudApiUrl(`api/cloud/daily-snapshots?limit=${encodeURIComponent(limit)}`), {
     method: 'GET',
     credentials: 'include',
     headers,
@@ -352,7 +365,7 @@ export async function triggerDailySnapshotNow() {
   const initData = window.Telegram?.WebApp?.initData || '';
   const headers = { 'Content-Type': 'application/json' };
   if (initData) headers['X-Telegram-Init-Data'] = initData;
-  const res = await fetch('./api/cloud/daily-snapshots', {
+  const res = await fetch(resolveCloudApiUrl('api/cloud/daily-snapshots'), {
     method: 'POST',
     credentials: 'include',
     headers,

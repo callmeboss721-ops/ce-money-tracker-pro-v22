@@ -11,6 +11,7 @@ import {
   listBase44Snapshots,
   fetchDailySnapshots,
   triggerDailySnapshotNow,
+  resolveCloudApiUrl,
   FIRESTORE_BACKUP_COLLECTION,
   HARDENED_FIRESTORE_RULES_SNIPPET,
 } from '../lib/cloudConnectors';
@@ -57,7 +58,7 @@ export default function CloudIntegrationsSheet({ onClose }) {
   useEffect(() => {
     if (typeof window !== 'undefined' && window.__CE_STANDALONE__) return;
     let alive = true;
-    fetch('./api/health', { credentials: 'include' })
+    fetch(resolveCloudApiUrl('api/health'), { credentials: 'include' })
       .then((r) => (r.ok ? r.json() : null))
       .then((d) => {
         if (alive && d) setServerHealth(d);
@@ -699,7 +700,7 @@ export default function CloudIntegrationsSheet({ onClose }) {
               </div>
             </div>
             <span className="menu-hint-pill" style={{ color: '#10b981', borderColor: 'rgba(16,185,129,0.35)' }}>
-              UNIFIED v27
+              UNIFIED v29
             </span>
           </div>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 8 }}>

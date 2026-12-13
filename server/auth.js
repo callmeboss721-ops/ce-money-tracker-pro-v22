@@ -166,9 +166,11 @@ export function authenticateRequest(req, res) {
     if (!uid) {
       uid = `dev_${crypto.randomBytes(8).toString('hex')}`;
       const isHttps = req.headers['x-forwarded-proto'] === 'https' || Boolean(process.env.VERCEL);
+      const crossOrigin = Boolean(req.headers.origin) && isHttps;
+      const sameSite = crossOrigin ? 'SameSite=None; Secure' : `SameSite=Lax${isHttps ? '; Secure' : ''}`;
       res.setHeader(
         'Set-Cookie',
-        `ce_dev_session=${encodeURIComponent(signDevUid(uid))}; Path=/; HttpOnly; SameSite=Lax${isHttps ? '; Secure' : ''}; Max-Age=31536000`,
+        `ce_dev_session=${encodeURIComponent(signDevUid(uid))}; Path=/; HttpOnly; ${sameSite}; Max-Age=31536000`,
       );
     }
     return {
