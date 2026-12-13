@@ -36,14 +36,14 @@ async function runCheck(name, fn) {
   }
 }
 
-await runCheck('dist_bundle_and_sw_v25', async () => {
+await runCheck('dist_bundle_and_sw_v26', async () => {
   const distHtml = path.join(ROOT, 'dist/index.html');
   const distSw = path.join(ROOT, 'dist/sw.js');
   const assetsDir = path.join(ROOT, 'dist/assets');
   assert.ok(fs.existsSync(distHtml), 'Missing dist/index.html — run npm run build first');
   assert.ok(fs.existsSync(distSw), 'Missing dist/sw.js');
   const swText = fs.readFileSync(distSw, 'utf8');
-  assert.match(swText, /ce-money-tracker-v25/, 'Expected CACHE_NAME ce-money-tracker-v25 in dist/sw.js');
+  assert.match(swText, /ce-money-tracker-v26/, 'Expected CACHE_NAME ce-money-tracker-v26 in dist/sw.js');
   const assetFiles = fs.readdirSync(assetsDir);
   const jsFiles = assetFiles.filter((f) => f.endsWith('.js'));
   const cssFiles = assetFiles.filter((f) => f.endsWith('.css'));

@@ -689,6 +689,62 @@ export default function CloudIntegrationsSheet({ onClose }) {
             </div>
           </div>
         )}
+
+        <div className="card stack" id="cloud-deploy-remix-hub" style={{ gap: 10, padding: 14 }}>
+          <div className="between" style={{ alignItems: 'flex-start', gap: 8 }}>
+            <div>
+              <div style={{ fontWeight: 700, fontSize: 14 }}>One-Click Deploy · Vercel &amp; Remix</div>
+              <div className="label-xs">
+                โคลนขึ้น Vercel ของคุณในคลิกเดียว เปิดเวอร์ชันเฟรมเวิร์ก Remix หรือเข้าเว็บบน Base44 Hosting
+              </div>
+            </div>
+            <span className="menu-hint-pill" style={{ color: '#10b981', borderColor: 'rgba(16,185,129,0.35)' }}>
+              LIVE MULTI-HOST
+            </span>
+          </div>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 8 }}>
+            <a
+              id="link-deploy-vercel-clone"
+              href="https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Fcallmeboss721-ops%2Fce-money-tracker-pro-v22&env=SESSION_SECRET,AUTH_SECRET,GEMINI_API_KEY,BASE44_APP_ID,BASE44_USER_TOKEN&project-name=ce-money-tracker-pro-remix&repository-name=ce-money-tracker-pro-remix"
+              target="_blank"
+              rel="noreferrer"
+              className="btn-gold"
+              style={{ textDecoration: 'none', minHeight: 40, fontSize: 12.5, padding: '0 10px', textAlign: 'center' }}
+            >
+              ▲ Deploy to Vercel
+            </a>
+            <a
+              id="link-open-remix-edition"
+              href="https://ce-money-tracker-remix.vercel.app"
+              target="_blank"
+              rel="noreferrer"
+              className="btn-ghost"
+              style={{ textDecoration: 'none', minHeight: 40, fontSize: 12.5, padding: '0 10px', justifyContent: 'center' }}
+            >
+              ⚡ เปิดเวอร์ชัน Remix
+            </a>
+            <a
+              id="link-open-base44-site"
+              href="https://ce-money-tracker-pro-4ea46406.base44.app"
+              target="_blank"
+              rel="noreferrer"
+              className="btn-ghost"
+              style={{ textDecoration: 'none', minHeight: 38, fontSize: 12, padding: '0 10px', justifyContent: 'center' }}
+            >
+              🌐 เว็บ Base44 Live
+            </a>
+            <a
+              id="link-open-base44-builder"
+              href="https://app.base44.com/apps/6b1e45c28522029e4ea46406"
+              target="_blank"
+              rel="noreferrer"
+              className="btn-ghost"
+              style={{ textDecoration: 'none', minHeight: 38, fontSize: 12, padding: '0 10px', justifyContent: 'center' }}
+            >
+              🧬 Remix บน Base44
+            </a>
+          </div>
+        </div>
       </div>
     </Sheet>
   );

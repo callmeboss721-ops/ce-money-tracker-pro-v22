@@ -158,7 +158,9 @@ export function StoreProvider({ children }) {
       typeof window !== 'undefined' &&
       (window.location.protocol === 'file:' ||
         window.__CE_STANDALONE__ ||
-        window.location.hostname.endsWith('.github.io'));
+        window.location.hostname.endsWith('.github.io') ||
+        window.location.hostname.endsWith('.base44.app') ||
+        window.location.hostname.endsWith('.base44.com'));
     if (isStandaloneRef.current || isStaticHost) {
       isStandaloneRef.current = true;
       const localData = localEngine.bootstrap();
