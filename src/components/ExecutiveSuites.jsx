@@ -13,7 +13,14 @@ import { Sheet, WalletLogo, CategoryIcon, PngIcon, Menu26Icon, useUi } from './u
 /* ==========================================================================
    1. 1-Line Natural Quick Command Bar (พิมพ์บรรทัดเดียวลงบัญชีทันที)
    ========================================================================== */
-export function QuickCommandBar() {
+const AI_QUICK_PROMPTS = [
+  { label: '☕ กาแฟ 65', text: 'กาแฟ 65 ' },
+  { label: '🍜 มื้อเที่ยง 120', text: 'อาหารกลางวัน 120 ' },
+  { label: '⛽ เติมน้ำมัน 800', text: 'น้ำมัน 800 ' },
+  { label: '💼 +15,000 รับงาน', text: '+15000 รับงาน ' },
+];
+
+export function QuickCommandBar({ onOpenAi, onOpenBatchSlips }) {
   const { activeWallets, categories, usdtRate, settings, saveTransaction } = useStore();
   const { toast } = useUi();
   const [line, setLine] = useState('');
@@ -64,14 +71,31 @@ export function QuickCommandBar() {
   };
 
   return (
-    <form onSubmit={handleSubmit} className="quick-cmd-wrap stack" style={{ gap: 6 }}>
+    <form onSubmit={handleSubmit} className="quick-cmd-wrap stack" style={{ gap: 9 }}>
+      <div className="quick-cmd-head">
+        <div className="row" style={{ gap: 7 }}>
+          <Menu26Icon name="menu-ai" size={24} />
+          <span style={{ fontWeight: 700, fontSize: 13.5, color: 'var(--text)' }}>ผู้ช่วยสั่งด่วน AI</span>
+        </div>
+        {onOpenAi && (
+          <button
+            type="button"
+            className="menu-hint-pill"
+            style={{ color: 'var(--accent)', cursor: 'pointer' }}
+            onClick={onOpenAi}
+          >
+            ถาม Gemini CFO ›
+          </button>
+        )}
+      </div>
+
       <div className="quick-cmd-input-row">
-        <PngIcon name="sparkles" size={16} style={{ flexShrink: 0, opacity: 0.85 }} />
+        <PngIcon name="sparkles" size={16} style={{ flexShrink: 0, opacity: 0.8 }} />
         <input
           id="quick-command-input"
           value={line}
           onChange={(e) => setLine(e.target.value)}
-          placeholder='พิมพ์สั่งด่วน เช่น "กาแฟ 65 kbank" หรือ "+15000 รับงาน scb"'
+          placeholder='พิมพ์สั่ง เช่น "กาแฟ 65 kbank" หรือ "+15000 รับงาน"'
           autoComplete="off"
         />
         {line.trim() && (
@@ -80,14 +104,14 @@ export function QuickCommandBar() {
             type="submit"
             disabled={!parsed || busy}
             className="btn-gold"
-            style={{ width: 'auto', minHeight: 34, padding: '0 12px', borderRadius: 10, fontSize: 12.5, flexShrink: 0 }}
+            style={{ width: 'auto', minHeight: 34, padding: '0 14px', borderRadius: 999, fontSize: 12.5, flexShrink: 0 }}
           >
             {busy ? '...' : 'บันทึก'}
           </button>
         )}
       </div>
 
-      {parsed && (
+      {parsed ? (
         <div className="quick-cmd-preview">
           <span
             className={`chip ${parsed.type === 'income' ? 'good' : ''}`}
@@ -103,6 +127,27 @@ export function QuickCommandBar() {
           <span className="label-xs truncate">
             {catObj?.name || 'หมวดอัตโนมัติ'} · {walObj?.name || parsed.walletName} · “{parsed.note}”
           </span>
+        </div>
+      ) : (
+        <div className="ai-prompt-chips" aria-label="คำสั่งด่วนแนะนำ">
+          {onOpenBatchSlips && (
+            <button type="button" className="ai-prompt-chip" onClick={onOpenBatchSlips}>
+              📸 สแกนสลิป AI
+            </button>
+          )}
+          {AI_QUICK_PROMPTS.map((p) => (
+            <button
+              key={p.label}
+              type="button"
+              className="ai-prompt-chip"
+              onClick={() => {
+                sfx.tap();
+                setLine(p.text);
+              }}
+            >
+              {p.label}
+            </button>
+          ))}
         </div>
       )}
     </form>

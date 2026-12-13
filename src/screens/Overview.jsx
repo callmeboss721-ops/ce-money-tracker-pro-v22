@@ -80,7 +80,7 @@ export default function Overview({
     ? settings.heroStyle
     : isDark
       ? 'crypto'
-      : 'navy';
+      : 'classic';
   const isThemedHero = activeHeroStyle !== 'classic';
 
   const selectHeroStyle = (styleId, labelTh) => {
@@ -206,18 +206,18 @@ export default function Overview({
     [activeLifeHabits],
   );
 
-  // SVG Ring circumferences: r=22 -> 138.23 (56x56 Indigo ring), r=17 -> 106.81 (44x44 Mint ring)
+  // SVG Ring circumferences: r=22 -> 138.23 (56x56 Tracker ring), r=17 -> 106.81 (44x44 Mint ring)
   const indigoCircumference = 138.23;
   const indigoOffset = indigoCircumference * (1 - (pulse.monthlyCap > 0 ? pulse.usedPctClamped : 35) / 100);
   const mintCircumference = 106.81;
   const mintOffset = mintCircumference * (1 - (pulse.monthlyCap > 0 ? pulse.remainPctClamped : 75) / 100);
 
   return (
-    <main className="screen stack" style={{ gap: 16 }}>
-      {/* Personalized Profile Header + 1-Tap Bento Menu + Sun/Moon Theme Switcher */}
+    <main className="screen stack" style={{ gap: 15 }}>
+      {/* Personalized Profile Header + Soft-Frosted 3D Pill Micro-Keys */}
       <header className="between" style={{ gap: 8 }}>
         <div className="row" style={{ gap: 10, minWidth: 0, flex: 1 }}>
-          <ProfileAvatar profile={userProfile} size={40} onClick={openProfileStudio} />
+          <ProfileAvatar profile={userProfile} size={42} onClick={openProfileStudio} />
           <button
             id="btn-header-profile"
             type="button"
@@ -232,7 +232,7 @@ export default function Overview({
               flex: 1,
             }}
           >
-            <div className="truncate" style={{ fontWeight: 700, fontSize: 15, color: 'var(--ink)', lineHeight: 1.25 }}>
+            <div className="truncate" style={{ fontWeight: 700, fontSize: 15.5, color: 'var(--ink)', lineHeight: 1.22 }}>
               {userProfile.displayName}
             </div>
             <div className="label-xs truncate" style={{ fontSize: 11.5 }}>
@@ -240,10 +240,10 @@ export default function Overview({
             </div>
           </button>
         </div>
-        <div className="row" style={{ gap: 4, flexShrink: 0 }}>
+        <div className="row" style={{ gap: 5, flexShrink: 0 }}>
           {openAppMenu && (
             <button id="btn-app-menu" type="button" className="icon-btn hdr-3d" onClick={openAppMenu} title="ศูนย์เมนูและคำสั่งด่วน" aria-label="เปิดศูนย์เมนู">
-              <Menu26Icon name="hdr-menu" size={38} />
+              <Menu26Icon name="hdr-menu" size={39} />
             </button>
           )}
           <button
@@ -254,21 +254,21 @@ export default function Overview({
             title={isDark ? 'สลับเป็นโหมดสว่าง (Daylight)' : 'สลับเป็นโหมดมืด (Slate Dark)'}
             aria-label={isDark ? 'สลับเป็นโหมดสว่าง' : 'สลับเป็นโหมดมืด'}
           >
-            <Menu26Icon name={isDark ? 'hdr-sun' : 'hdr-moon'} size={38} />
+            <Menu26Icon name={isDark ? 'hdr-sun' : 'hdr-moon'} size={39} />
           </button>
           <button id="btn-search" type="button" className="icon-btn hdr-3d" onClick={openSearch} aria-label="ค้นหา">
-            <Menu26Icon name="hdr-search" size={38} />
+            <Menu26Icon name="hdr-search" size={39} />
           </button>
           <button id="btn-bell" type="button" className="icon-btn hdr-3d" onClick={openNotifications} aria-label={`การแจ้งเตือน ${unread} รายการที่ยังไม่อ่าน`}>
-            <Menu26Icon name="hdr-bell" size={38} />
+            <Menu26Icon name="hdr-bell" size={39} />
             {unread > 0 && <span className="badge">{unread > 99 ? '99+' : unread}</span>}
           </button>
         </div>
       </header>
 
-      {/* NameThatUI True Spanning Bento Grid + v18 Switchable Fintech & Crypto Hero Skins */}
+      {/* Dribbble v28 Soft Pastel Bento Grid + 4-Skin Switchable Portfolio Hero */}
       <section className="nt-bento" aria-label="ตารางเบนโตะภาพรวมการเงิน">
-        {/* Compartment 1: 3-Style + Glass Switchable Balance & Portfolio Hero Card */}
+        {/* Compartment 1: Pastel Cloud (Default) + Navy / Azure / Crypto Switchable Hero Card */}
         <div
           id="hero-balance-card"
           data-hero-skin={activeHeroStyle}
@@ -285,10 +285,10 @@ export default function Overview({
             <div className="row" style={{ gap: 4 }}>
               <div className="hero-skin-pills" role="group" aria-label="เปลี่ยนสไตล์การ์ดหลัก">
                 {[
+                  { id: 'classic', label: 'Pastel', th: 'Soft Pastel Cloud' },
                   { id: 'navy', label: 'Navy', th: 'Navy Banking' },
                   { id: 'azure', label: 'Azure', th: 'Azure Portfolio' },
                   { id: 'crypto', label: 'Crypto', th: 'Dark X-Wallet' },
-                  { id: 'classic', label: 'Glass', th: 'Classic Glass' },
                 ].map((sk) => (
                   <button
                     key={sk.id}
@@ -319,7 +319,7 @@ export default function Overview({
               {hide ? HIDDEN : fmtTHB(totalWalletTHB)}
             </div>
 
-            {activeHeroStyle === 'azure' && (
+            {(activeHeroStyle === 'azure' || activeHeroStyle === 'classic') && (
               <div className={`hero-delta-pill ${pTotals.net < 0 ? 'neg' : ''}`}>
                 <span>{pTotals.net >= 0 ? '▲' : '▼'}</span>
                 <span>
@@ -329,18 +329,18 @@ export default function Overview({
             )}
           </div>
 
-          {(activeHeroStyle === 'azure' || activeHeroStyle === 'crypto') && (
+          {(activeHeroStyle === 'azure' || activeHeroStyle === 'crypto' || activeHeroStyle === 'classic') && (
             <div className="hero-alloc-strip" aria-label="สัดส่วนพอร์ตทรัพย์สิน">
               <span>
                 <i className="hero-alloc-dot" style={{ background: '#38bdf8' }} />
                 ธนาคาร/เงินสด {portfolioAlloc.bankPct}%
               </span>
               <span>
-                <i className="hero-alloc-dot" style={{ background: '#34d399' }} />
+                <i className="hero-alloc-dot" style={{ background: '#14b8a6' }} />
                 คริปโต {portfolioAlloc.cryptoPct}%
               </span>
               <span>
-                <i className="hero-alloc-dot" style={{ background: '#fbbf24' }} />
+                <i className="hero-alloc-dot" style={{ background: '#f59e0b' }} />
                 วอลเล็ท {portfolioAlloc.ewalletPct}%
               </span>
             </div>
@@ -405,37 +405,56 @@ export default function Overview({
             </div>
           </div>
 
-          {(activeHeroStyle === 'navy' || activeHeroStyle === 'crypto') && (
+          {activeHeroStyle === 'classic' ? (
             <div className="hero-cta-row">
               <button
                 type="button"
-                className={`hero-cta-btn ${activeHeroStyle === 'crypto' ? 'primary-cobalt' : 'primary-indigo'}`}
-                onClick={() => openQuickAdd(activeHeroStyle === 'crypto' ? 'transfer' : 'income')}
+                className="hero-cta-btn pastel-mint"
+                onClick={() => openQuickAdd('income')}
               >
-                <span>{activeHeroStyle === 'crypto' ? '↗ โอน / จ่ายด่วน' : '+ ฝาก / รายรับ'}</span>
+                <span>+ บันทึกรายรับ</span>
               </button>
               <button
                 type="button"
-                className="hero-cta-btn glass-dark"
-                onClick={() => openQuickAdd(activeHeroStyle === 'crypto' ? 'income' : 'expense')}
+                className="hero-cta-btn pastel-rose"
+                onClick={() => openQuickAdd('expense')}
               >
-                <span>{activeHeroStyle === 'crypto' ? '↙ รับเข้าพอร์ต' : '− ถอน / รายจ่าย'}</span>
+                <span>− บันทึกรายจ่าย</span>
               </button>
             </div>
+          ) : (
+            (activeHeroStyle === 'navy' || activeHeroStyle === 'crypto') && (
+              <div className="hero-cta-row">
+                <button
+                  type="button"
+                  className={`hero-cta-btn ${activeHeroStyle === 'crypto' ? 'primary-cobalt' : 'primary-indigo'}`}
+                  onClick={() => openQuickAdd(activeHeroStyle === 'crypto' ? 'transfer' : 'income')}
+                >
+                  <span>{activeHeroStyle === 'crypto' ? '↗ โอน / จ่ายด่วน' : '+ ฝาก / รายรับ'}</span>
+                </button>
+                <button
+                  type="button"
+                  className="hero-cta-btn glass-dark"
+                  onClick={() => openQuickAdd(activeHeroStyle === 'crypto' ? 'income' : 'expense')}
+                >
+                  <span>{activeHeroStyle === 'crypto' ? '↙ รับเข้าพอร์ต' : '− ถอน / รายจ่าย'}</span>
+                </button>
+              </div>
+            )
           )}
         </div>
 
-        {/* Compartment 2: 1×1 Safe-to-Spend Tile */}
+        {/* Compartment 2: 1×1 Safe-to-Spend Pastel Sky Tile */}
         <button
           type="button"
           id="bento-safe-spend"
-          className="bento-tile interactive"
+          className="bento-tile bento-tint-sky interactive"
           onClick={openProfileStudio}
           title="แตะเพื่อตั้งเพดานรายจ่ายต่อเดือน"
         >
           <div className="between" style={{ width: '100%' }}>
             <span className="label-xs" style={{ fontWeight: 600 }}>ใช้ได้วันนี้</span>
-            <PngIcon name="sparkles" size={16} />
+            <Menu26Icon name="menu-budgets" size={24} />
           </div>
           <div className="col" style={{ gap: 2 }}>
             <span className="num-lg" style={{ color: pulse.safePerDay != null ? 'var(--accent)' : 'var(--text)', fontSize: 18 }}>
@@ -447,37 +466,37 @@ export default function Overview({
           </div>
         </button>
 
-        {/* Compartment 3: 1×1 30-Day Runway Tile */}
+        {/* Compartment 3: 1×1 30-Day Runway Pastel Mint Tile */}
         <button
           type="button"
           id="btn-open-runway"
-          className="bento-tile interactive"
+          className="bento-tile bento-tint-mint interactive"
           onClick={openRunway}
         >
           <div className="between" style={{ width: '100%' }}>
             <span className="label-xs" style={{ fontWeight: 600 }}>พยากรณ์ 30 วัน</span>
-            <Menu26Icon name="menu-runway" size={22} />
+            <Menu26Icon name="menu-runway" size={24} />
           </div>
           <div className="col" style={{ gap: 2 }}>
             <span className={`num-lg ${runway.projectedNetWorth30d >= 0 ? 'income' : 'expense'}`} style={{ fontSize: 18 }}>
               {hide ? '••••' : fmtTHB(runway.projectedNetWorth30d)}
             </span>
-            <span className="label-xs truncate" style={{ fontSize: 11.5, color: runway.shortfallWallets.length > 0 ? 'var(--expense)' : 'var(--text-3)' }}>
+            <span className="label-xs truncate" style={{ fontSize: 11.5, color: runway.shortfallWallets.length > 0 ? 'var(--expense)' : 'var(--text-2)' }}>
               {runway.shortfallWallets.length > 0 ? `ต้องเติม ${runway.shortfallWallets.length} บัญชี` : `บิลรอตัด ${runway.upcomingItems.length} รายการ`}
             </span>
           </div>
         </button>
 
-        {/* Compartment 4: 2×1 Spanning Savings & Executive Brief Tile */}
+        {/* Compartment 4: 2×1 Spanning Savings & Executive Brief Warm Honey Tile */}
         <button
           type="button"
           id="btn-open-brief"
-          className="bento-tile bento-span-2 interactive"
+          className="bento-tile bento-span-2 bento-tint-sand interactive"
           onClick={openExecutiveBrief}
         >
           <div className="between" style={{ width: '100%' }}>
-            <div className="row" style={{ gap: 10, minWidth: 0 }}>
-              <Menu26Icon name="menu-brief" size={34} />
+            <div className="row" style={{ gap: 11, minWidth: 0 }}>
+              <Menu26Icon name="menu-brief" size={38} />
               <div className="col" style={{ gap: 1, minWidth: 0 }}>
                 <span className="truncate" style={{ fontWeight: 700, fontSize: 14 }}>การ์ดสรุปผู้บริหาร 1 หน้า</span>
                 <span className="label-xs truncate" style={{ fontSize: 11.5 }}>
@@ -495,7 +514,36 @@ export default function Overview({
         </button>
       </section>
 
-      {/* Reference Pattern 2A: Royal Indigo Credit / Monthly Spend Limit Ring Banner (#4A4AF4 · Ref 753) */}
+      {/* Multi-Category Soft Pastel Quick Launchpad (Dribbble Shot 2 Multi-Category Grid) */}
+      <div className="launchpad-grid">
+        <button id="btn-quick-income" type="button" className="launchpad-tile lp-mint" onClick={() => openQuickAdd('income')}>
+          <Menu26Icon name="act-income" size={46} />
+          <span className="lp-title">รายรับ</span>
+          <span className="lp-sub">เงินเข้า</span>
+        </button>
+        <button id="btn-quick-expense" type="button" className="launchpad-tile lp-rose" onClick={() => openQuickAdd('expense')}>
+          <Menu26Icon name="act-expense" size={46} />
+          <span className="lp-title">รายจ่าย</span>
+          <span className="lp-sub">บันทึกจ่าย</span>
+        </button>
+        <button id="btn-quick-transfer" type="button" className="launchpad-tile lp-sky" onClick={() => openQuickAdd('transfer')}>
+          <Menu26Icon name="act-transfer" size={46} />
+          <span className="lp-title">โอนเงิน</span>
+          <span className="lp-sub">ย้ายบัญชี</span>
+        </button>
+        {openBatchSlips && (
+          <button id="btn-batch-slips" type="button" className="launchpad-tile lp-peach" onClick={openBatchSlips}>
+            <Menu26Icon name="act-scan" size={46} />
+            <span className="lp-title">หลายสลิป</span>
+            <span className="lp-sub">AI สแกน</span>
+          </button>
+        )}
+      </div>
+
+      {/* Smart AI Assistant Natural Prompt Bar + 1-Tap Prompt Chips (Dribbble Shot 1 AI Assistant) */}
+      <QuickCommandBar onOpenAi={openCloudHub} onOpenBatchSlips={openBatchSlips} />
+
+      {/* Soft Pastel Monthly Spend Tracker Ring Banner (Dribbble Shot 3 Growth & Health Tracker) */}
       <button
         id="indigo-budget-banner"
         type="button"
@@ -504,42 +552,33 @@ export default function Overview({
       >
         <div className="ring-box-56" aria-hidden="true">
           <svg width="56" height="56" viewBox="0 0 56 56" style={{ transform: 'rotate(-90deg)' }}>
-            <circle cx="28" cy="28" r="22" fill="none" stroke="rgba(255,255,255,0.22)" strokeWidth="5" />
+            <circle cx="28" cy="28" r="22" fill="none" stroke="rgba(37, 99, 235, 0.14)" strokeWidth="5" />
             <circle
               cx="28"
               cy="28"
               r="22"
               fill="none"
-              stroke={pulse.usedPctRaw > 100 ? '#fda4af' : '#ffffff'}
+              stroke={pulse.usedPctRaw > 100 ? '#e11d48' : '#0284c7'}
               strokeWidth="5"
               strokeLinecap="round"
               strokeDasharray={indigoCircumference}
               strokeDashoffset={indigoOffset}
             />
           </svg>
-          <span className="ring-center-pct" style={{ color: '#ffffff' }}>
+          <span className="ring-center-pct" style={{ color: pulse.usedPctRaw > 100 ? 'var(--expense)' : 'var(--accent)' }}>
             {pulse.monthlyCap > 0 ? `${Math.min(999, pulse.usedPctRaw)}%` : 'งบ'}
           </span>
         </div>
         <div className="col grow" style={{ gap: 2, minWidth: 0 }}>
           <div className="between" style={{ gap: 6 }}>
-            <span className="truncate" style={{ fontWeight: 700, fontSize: 14.5 }}>
+            <span className="truncate" style={{ fontWeight: 700, fontSize: 14.5, color: 'var(--text)' }}>
               เพดานงบรายจ่ายเดือนนี้
             </span>
-            <span
-              style={{
-                padding: '2px 8px',
-                borderRadius: 999,
-                background: 'rgba(255,255,255,0.18)',
-                fontSize: 11,
-                fontWeight: 700,
-                flexShrink: 0,
-              }}
-            >
+            <span className="tracker-pill-tag">
               {activeBudgets.length > 0 ? `${activeBudgets.length} หมวดงบ` : 'ตั้งเพดาน'}
             </span>
           </div>
-          <span className="truncate" style={{ fontSize: 12.5, color: 'rgba(255,255,255,0.88)', fontVariantNumeric: 'tabular-nums' }}>
+          <span className="truncate" style={{ fontSize: 12.5, color: 'var(--text-2)', fontVariantNumeric: 'tabular-nums' }}>
             {pulse.monthlyCap > 0
               ? `ใช้ไป ${hide ? '••••' : fmtTHB(thisMonthTotals.expense)} จากวงเงิน ${hide ? '••••' : fmtTHB(pulse.monthlyCap)}`
               : `จ่ายเดือนนี้ ${hide ? '••••' : fmtTHB(thisMonthTotals.expense)} · แตะเพื่อตั้งงบรายเดือน`}
@@ -548,7 +587,7 @@ export default function Overview({
         <PngIcon name="chevron-right" size={16} />
       </button>
 
-      {/* Reference Pattern 2B: Mint Budget Remaining Ring (#14B8A6 · Ref 752) + Gemini 4 Multi-Cloud Hub */}
+      {/* Soft Pastel Budget Remaining Ring + Gemini 4 Multi-Cloud Hub Duo Grid */}
       <div className="fintech-duo-grid">
         <button
           id="mint-budget-card"
@@ -558,26 +597,26 @@ export default function Overview({
         >
           <div className="ring-box-44" aria-hidden="true">
             <svg width="44" height="44" viewBox="0 0 44 44" style={{ transform: 'rotate(-90deg)' }}>
-              <circle cx="22" cy="22" r="17" fill="none" stroke="rgba(20, 184, 166, 0.16)" strokeWidth="4.5" />
+              <circle cx="22" cy="22" r="17" fill="none" stroke="rgba(13, 148, 136, 0.16)" strokeWidth="4.5" />
               <circle
                 cx="22"
                 cy="22"
                 r="17"
                 fill="none"
-                stroke={pulse.remainingMonthBudget != null && pulse.remainingMonthBudget < 0 ? '#e11d48' : '#14b8a6'}
+                stroke={pulse.remainingMonthBudget != null && pulse.remainingMonthBudget < 0 ? '#e11d48' : '#0d9488'}
                 strokeWidth="4.5"
                 strokeLinecap="round"
                 strokeDasharray={mintCircumference}
                 strokeDashoffset={mintOffset}
               />
             </svg>
-            <span className="ring-center-pct" style={{ fontSize: 10.5, color: '#0d9488' }}>
+            <span className="ring-center-pct" style={{ fontSize: 10.5, color: 'var(--ok)' }}>
               {pulse.monthlyCap > 0 ? `${pulse.remainPctClamped}%` : '75%'}
             </span>
           </div>
           <div className="col" style={{ gap: 1, minWidth: 0 }}>
-            <span className="label-xs truncate" style={{ fontWeight: 600 }}>งบคงเหลือเดือนนี้</span>
-            <span className="num-md truncate" style={{ fontSize: 14.5, color: pulse.remainingMonthBudget != null && pulse.remainingMonthBudget < 0 ? 'var(--expense)' : '#0d9488' }}>
+            <span className="label-xs truncate" style={{ fontWeight: 600, color: 'var(--text-2)' }}>งบคงเหลือเดือนนี้</span>
+            <span className="num-md truncate" style={{ fontSize: 14.5, color: pulse.remainingMonthBudget != null && pulse.remainingMonthBudget < 0 ? 'var(--expense)' : 'var(--ok)' }}>
               {pulse.remainingMonthBudget != null ? (hide ? '••••' : fmtTHB(Math.max(0, pulse.remainingMonthBudget))) : 'ตั้งเป้าเดือน'}
             </span>
           </div>
@@ -591,13 +630,13 @@ export default function Overview({
             onClick={openCloudHub}
           >
             <div className="cloud-ai-orb">
-              <Menu26Icon name="menu-ai" size={30} />
+              <Menu26Icon name="menu-ai" size={32} />
             </div>
             <div className="col" style={{ gap: 1, minWidth: 0 }}>
               <span className="truncate" style={{ fontWeight: 700, fontSize: 13.5, color: 'var(--ink)' }}>
                 Gemini 4 AI
               </span>
-              <span className="label-xs truncate" style={{ fontSize: 11 }}>
+              <span className="label-xs truncate" style={{ fontSize: 11, color: 'var(--text-2)' }}>
                 CFO · Cloud Sync
               </span>
             </div>
@@ -605,32 +644,7 @@ export default function Overview({
         )}
       </div>
 
-      {/* 2026 4-Tile Glass-Jewel Quick Launchpad: รายรับ · รายจ่าย · โอนเงิน · หลายสลิป */}
-      <div className="launchpad-grid">
-        <button id="btn-quick-income" type="button" className="launchpad-tile" onClick={() => openQuickAdd('income')}>
-          <Menu26Icon name="act-income" size={44} />
-          <span className="lp-title">รายรับ</span>
-        </button>
-        <button id="btn-quick-expense" type="button" className="launchpad-tile" onClick={() => openQuickAdd('expense')}>
-          <Menu26Icon name="act-expense" size={44} />
-          <span className="lp-title">รายจ่าย</span>
-        </button>
-        <button id="btn-quick-transfer" type="button" className="launchpad-tile" onClick={() => openQuickAdd('transfer')}>
-          <Menu26Icon name="act-transfer" size={44} />
-          <span className="lp-title">โอนเงิน</span>
-        </button>
-        {openBatchSlips && (
-          <button id="btn-batch-slips" type="button" className="launchpad-tile" onClick={openBatchSlips}>
-            <Menu26Icon name="act-scan" size={44} />
-            <span className="lp-title">หลายสลิป</span>
-          </button>
-        )}
-      </div>
-
-      {/* 1-Line Natural Quick Command Bar (พิมพ์สั่งลงบัญชีด่วน 1 บรรทัด) */}
-      <QuickCommandBar />
-
-      {/* Encrypted Secret Vault & Important Projects Quick Entry ("เข้าใจง่าย เห็นง่าย") */}
+      {/* Encrypted Secret Vault & Important Projects Quick Entry */}
       {openVault && <VaultQuickBanner onOpen={openVault} />}
 
       {/* Horizontal Modern Account Deck (Zero Outer Card Wrapper — No Nested Boxes!) */}

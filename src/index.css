@@ -6,48 +6,63 @@
 
 :root,
 :root[data-theme='daylight'] {
-  --bg: #f4f6f9;
+  --bg: #f2f6f9;
   --bg-1: #ffffff;
-  --bg-2: #eef2f7;
+  --bg-2: #e8eef4;
   --surface: #ffffff;
-  --surface-soft: #f8fafc;
-  --navy: #f8fafc;
+  --surface-soft: #f7fafc;
+  --bg-card: #ffffff;
+  --navy: #f7fafc;
 
-  /* Primary Accent: Modern Royal Sapphire (replaces heavy brass gold) */
+  /* Primary Accent: Crisp Sky-Sapphire & Mint Aqua Harmony */
   --accent: #2563eb;
-  --accent-2: #3b82f6;
+  --accent-2: #38bdf8;
   --accent-3: #1d4ed8;
   --accent-soft: rgba(37, 99, 235, 0.09);
   --gold: #2563eb;
-  --gold-2: #3b82f6;
+  --gold-2: #38bdf8;
   --gold-3: #1d4ed8;
 
   /* Semantic Finance Palette */
   --income: #059669;
-  --income-soft: rgba(5, 150, 105, 0.1);
+  --income-soft: rgba(5, 150, 105, 0.11);
   --expense: #e11d48;
   --expense-soft: rgba(225, 29, 72, 0.09);
-  --ok: #059669;
+  --ok: #0d9488;
   --warn: #d97706;
-  --warn-soft: rgba(217, 119, 6, 0.11);
+  --warn-soft: rgba(217, 119, 6, 0.12);
 
-  /* Typography Ink Hierarchy (WCAG AAA/AA on #FFFFFF & #F4F6F9) */
+  /* Signature v28 Multi-Category Soft Pastel Surfaces (Dribbble 2026) */
+  --pastel-mint: linear-gradient(145deg, #effbf8 0%, #e1f5f0 100%);
+  --pastel-mint-bd: rgba(13, 148, 136, 0.16);
+  --pastel-rose: linear-gradient(145deg, #fff3f5 0%, #ffe6eb 100%);
+  --pastel-rose-bd: rgba(225, 29, 72, 0.14);
+  --pastel-sky: linear-gradient(145deg, #f0f6ff 0%, #e3eeff 100%);
+  --pastel-sky-bd: rgba(37, 99, 235, 0.15);
+  --pastel-peach: linear-gradient(145deg, #fff8f1 0%, #fdebd8 100%);
+  --pastel-peach-bd: rgba(217, 119, 6, 0.16);
+  --pastel-sand: linear-gradient(145deg, #fffcf2 0%, #fbf1d8 100%);
+  --pastel-sand-bd: rgba(180, 83, 9, 0.15);
+
+  /* Typography Ink Hierarchy (WCAG AAA/AA on #FFFFFF & #F2F6F9) */
   --text: #0f172a;
+  --ink: #0f172a;
   --text-2: #475569;
   --text-3: #64748b;
+  --muted: #64748b;
 
-  /* Subtle Hairline Dividers & Soft Ambient Elevation (Zero Glowing Borders) */
-  --line: rgba(15, 23, 42, 0.08);
-  --line-2: rgba(15, 23, 42, 0.055);
-  --glass: rgba(255, 255, 255, 0.86);
+  /* Subtle Hairline Dividers & Airy Diffused Elevation */
+  --line: rgba(15, 23, 42, 0.075);
+  --line-2: rgba(15, 23, 42, 0.05);
+  --glass: rgba(255, 255, 255, 0.92);
   --glass-2: rgba(15, 23, 42, 0.04);
 
-  --shadow-card: 0 4px 20px -4px rgba(15, 23, 42, 0.055), 0 1px 2px rgba(15, 23, 42, 0.03);
-  --shadow-float: 0 16px 38px -8px rgba(15, 23, 42, 0.12), 0 2px 6px rgba(15, 23, 42, 0.04);
+  --shadow-card: 0 10px 28px -10px rgba(15, 23, 42, 0.06), 0 2px 6px rgba(15, 23, 42, 0.025);
+  --shadow-float: 0 20px 44px -10px rgba(15, 23, 42, 0.13), 0 3px 10px rgba(15, 23, 42, 0.04);
   --hero-bg:
-    radial-gradient(120% 100% at 100% 0%, rgba(37, 99, 235, 0.08) 0%, transparent 58%),
-    radial-gradient(90% 90% at 0% 100%, rgba(5, 150, 105, 0.06) 0%, transparent 55%),
-    #ffffff;
+    radial-gradient(115% 95% at 96% 4%, rgba(180, 221, 215, 0.48) 0%, transparent 56%),
+    radial-gradient(95% 95% at 4% 96%, rgba(207, 226, 255, 0.48) 0%, transparent 56%),
+    linear-gradient(145deg, #ffffff 0%, #f7fbfa 52%, #f1f7ff 100%);
 
   --f-th: 'IBM Plex Sans Thai', -apple-system, BlinkMacSystemFont, sans-serif;
   --f-display: 'Bricolage Grotesque', 'IBM Plex Sans Thai', -apple-system, sans-serif;
@@ -55,21 +70,22 @@
   --f-mono: 'JetBrains Mono', monospace;
   --f-en: 'Bricolage Grotesque', 'IBM Plex Sans Thai', sans-serif;
 
-  --r-lg: 22px;
-  --r-md: 16px;
-  --r-sm: 12px;
-  --nav-h: 68px;
+  --r-lg: 26px;
+  --r-md: 20px;
+  --r-sm: 14px;
+  --nav-h: 70px;
   --safe-b: env(safe-area-inset-bottom, 0px);
   color-scheme: light;
 }
 
 :root[data-theme='slate'] {
-  --bg: #0f131a;
-  --bg-1: #171c26;
-  --bg-2: #1f2633;
-  --surface: #171c26;
-  --surface-soft: #1b222e;
-  --navy: #171c26;
+  --bg: #0e131b;
+  --bg-1: #161c27;
+  --bg-2: #1e2634;
+  --surface: #161c27;
+  --surface-soft: #1b2230;
+  --bg-card: #161c27;
+  --navy: #161c27;
 
   --accent: #38bdf8;
   --accent-2: #60a5fa;
@@ -83,25 +99,39 @@
   --income-soft: rgba(16, 185, 129, 0.14);
   --expense: #fb7185;
   --expense-soft: rgba(251, 113, 133, 0.14);
-  --ok: #10b981;
+  --ok: #2dd4bf;
   --warn: #f59e0b;
   --warn-soft: rgba(245, 158, 11, 0.15);
 
+  /* Dark-Mode Tinted Frosted Equivalents (Zero Purple on Dark) */
+  --pastel-mint: linear-gradient(145deg, rgba(20, 184, 166, 0.14) 0%, rgba(22, 28, 39, 0.96) 100%);
+  --pastel-mint-bd: rgba(45, 212, 191, 0.22);
+  --pastel-rose: linear-gradient(145deg, rgba(251, 113, 133, 0.14) 0%, rgba(22, 28, 39, 0.96) 100%);
+  --pastel-rose-bd: rgba(251, 113, 133, 0.22);
+  --pastel-sky: linear-gradient(145deg, rgba(56, 189, 248, 0.14) 0%, rgba(22, 28, 39, 0.96) 100%);
+  --pastel-sky-bd: rgba(56, 189, 248, 0.22);
+  --pastel-peach: linear-gradient(145deg, rgba(245, 158, 11, 0.13) 0%, rgba(22, 28, 39, 0.96) 100%);
+  --pastel-peach-bd: rgba(245, 158, 11, 0.22);
+  --pastel-sand: linear-gradient(145deg, rgba(251, 191, 36, 0.12) 0%, rgba(22, 28, 39, 0.96) 100%);
+  --pastel-sand-bd: rgba(251, 191, 36, 0.2);
+
   --text: #f8fafc;
+  --ink: #f8fafc;
   --text-2: #94a3b8;
   --text-3: #64748b;
+  --muted: #64748b;
 
   --line: rgba(255, 255, 255, 0.08);
   --line-2: rgba(255, 255, 255, 0.055);
-  --glass: rgba(23, 28, 38, 0.86);
+  --glass: rgba(22, 28, 39, 0.9);
   --glass-2: rgba(255, 255, 255, 0.05);
 
-  --shadow-card: 0 10px 28px -10px rgba(0, 0, 0, 0.5);
-  --shadow-float: 0 22px 48px -10px rgba(0, 0, 0, 0.72);
+  --shadow-card: 0 12px 30px -10px rgba(0, 0, 0, 0.52);
+  --shadow-float: 0 22px 48px -10px rgba(0, 0, 0, 0.74);
   --hero-bg:
-    radial-gradient(120% 100% at 100% 0%, rgba(56, 189, 248, 0.12) 0%, transparent 58%),
-    radial-gradient(90% 90% at 0% 100%, rgba(16, 185, 129, 0.08) 0%, transparent 55%),
-    #171c26;
+    radial-gradient(120% 100% at 96% 4%, rgba(45, 212, 191, 0.15) 0%, transparent 58%),
+    radial-gradient(90% 90% at 4% 96%, rgba(56, 189, 248, 0.14) 0%, transparent 55%),
+    #161c27;
   color-scheme: dark;
 }
 
@@ -580,9 +610,9 @@ select:focus-visible {
   display: grid;
   grid-auto-flow: column;
   grid-auto-columns: 1fr;
-  padding: 3px;
-  gap: 3px;
-  border-radius: 13px;
+  padding: 4px;
+  gap: 4px;
+  border-radius: 999px;
   background: var(--bg-2);
   border: 1px solid var(--line-2);
 }
@@ -590,7 +620,7 @@ select:focus-visible {
 .period-seg button {
   min-height: 36px;
   padding: 0 12px;
-  border-radius: 10px;
+  border-radius: 999px;
   font-size: 13.5px;
   color: var(--text-2);
   font-weight: 500;
@@ -600,8 +630,8 @@ select:focus-visible {
 .period-seg button.on {
   background: var(--surface);
   color: var(--text);
-  font-weight: 600;
-  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.08);
+  font-weight: 700;
+  box-shadow: 0 3px 10px rgba(15, 23, 42, 0.08);
 }
 .seg button.on.t-expense {
   color: var(--expense);
@@ -619,8 +649,8 @@ select:focus-visible {
   gap: 2px;
   background: var(--surface);
   border: 1px solid var(--line-2);
-  border-radius: 12px;
-  padding: 2px 4px;
+  border-radius: 999px;
+  padding: 2px 6px;
   min-height: 40px;
 }
 .period-stepper .title {
@@ -645,12 +675,12 @@ select:focus-visible {
 /* ---------- Modern Fintech Account Cards (Horizontal Deck) ---------- */
 .exec-deck {
   display: flex;
-  gap: 10px;
+  gap: 11px;
   overflow-x: auto;
   scroll-snap-type: x mandatory;
   scrollbar-width: none;
   margin: 0 -16px;
-  padding: 2px 16px 6px;
+  padding: 2px 16px 8px;
 }
 .exec-deck::-webkit-scrollbar {
   display: none;
@@ -660,16 +690,16 @@ select:focus-visible {
 .exec-card {
   position: relative;
   scroll-snap-align: start;
-  flex: 0 0 212px;
-  min-height: 122px;
-  padding: 14px 15px;
-  border-radius: 18px;
+  flex: 0 0 214px;
+  min-height: 126px;
+  padding: 15px 16px;
+  border-radius: 24px;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
   text-align: left;
   background: var(--surface);
-  border: 1px solid var(--line);
+  border: 1px solid var(--line-2);
   box-shadow: var(--shadow-card);
   overflow: hidden;
 }
@@ -687,26 +717,26 @@ select:focus-visible {
   top: 0;
   left: 0;
   right: 0;
-  height: 3.5px;
+  height: 4px;
 }
 
-/* ---------- Grouped Inset Lists (iOS / Wise / Revolut Clean Style) ---------- */
+/* ---------- Grouped Inset Lists (Dribbble Soft Pill Surface) ---------- */
 .inset-section {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 7px;
 }
 .inset-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 0 4px;
+  padding: 0 6px;
 }
 .inset-group {
   background: var(--surface);
   border: 1px solid var(--line-2);
-  border-radius: 20px;
-  padding: 2px 14px;
+  border-radius: 25px;
+  padding: 3px 16px;
   box-shadow: var(--shadow-card);
 }
 .inset-row {
@@ -714,7 +744,7 @@ select:focus-visible {
   align-items: center;
   gap: 12px;
   width: 100%;
-  min-height: 56px;
+  min-height: 58px;
   padding: 10px 2px;
   text-align: left;
 }
@@ -725,10 +755,11 @@ select:focus-visible {
   opacity: 0.72;
 }
 .menu-hint-pill {
-  padding: 2px 9px;
+  padding: 3px 10px;
   border-radius: 999px;
   background: var(--bg-2);
-  font-size: 12px;
+  font-size: 11.5px;
+  font-weight: 600;
   color: var(--text-2);
   white-space: nowrap;
   flex-shrink: 0;
@@ -910,24 +941,24 @@ select:focus-visible {
   color: #fff;
 }
 
-/* ---------- NameThatUI 5-Destination Bottom Navigation (Tab Bar) + Quick-Add FAB ---------- */
+/* ---------- Dribbble v28 Floating Pill Capsule Bottom Navigation + Quick-Add Orb ---------- */
 .nav {
   position: fixed;
   left: 50%;
   transform: translateX(-50%);
-  bottom: 10px;
-  width: calc(100% - 20px);
-  max-width: calc(var(--app-max, 520px) - 20px);
-  min-height: calc(64px + var(--safe-b));
-  padding: 5px 8px calc(5px + var(--safe-b));
-  border-radius: 24px;
+  bottom: 12px;
+  width: calc(100% - 22px);
+  max-width: calc(var(--app-max, 520px) - 22px);
+  min-height: calc(66px + var(--safe-b));
+  padding: 6px 9px calc(6px + var(--safe-b));
+  border-radius: 999px;
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));
   align-items: center;
   gap: 4px;
   background: var(--glass);
-  backdrop-filter: blur(24px) saturate(180%);
-  -webkit-backdrop-filter: blur(24px) saturate(180%);
+  backdrop-filter: blur(28px) saturate(185%);
+  -webkit-backdrop-filter: blur(28px) saturate(185%);
   border: 1px solid var(--line);
   box-shadow: var(--shadow-float);
   z-index: 40;
@@ -938,9 +969,9 @@ select:focus-visible {
   align-items: center;
   justify-content: center;
   gap: 3px;
-  min-height: 52px;
+  min-height: 53px;
   padding: 4px 2px;
-  border-radius: 16px;
+  border-radius: 999px;
   color: var(--text-3);
   font-size: 11.5px;
   font-weight: 500;
@@ -951,7 +982,11 @@ select:focus-visible {
 .nav-item[aria-current='page'] {
   color: var(--accent);
   font-weight: 700;
-  background: var(--accent-soft);
+  background: linear-gradient(135deg, rgba(37, 99, 235, 0.1) 0%, rgba(13, 148, 136, 0.11) 100%);
+}
+:root[data-theme='slate'] .nav-item.on,
+:root[data-theme='slate'] .nav-item[aria-current='page'] {
+  background: linear-gradient(135deg, rgba(56, 189, 248, 0.16) 0%, rgba(45, 212, 191, 0.13) 100%);
 }
 .nt-tab-ic-wrap {
   position: relative;
@@ -988,10 +1023,10 @@ select:focus-visible {
   position: fixed;
   left: 50%;
   transform: translateX(calc(min(100vw - 28px, var(--app-max, 520px)) / 2 - 28px));
-  bottom: calc(82px + var(--safe-b));
+  bottom: calc(86px + var(--safe-b));
   width: 56px;
   height: 56px;
-  border-radius: 18px;
+  border-radius: 50%;
   display: grid;
   place-items: center;
   background: transparent;
@@ -1696,41 +1731,63 @@ button.chip.on {
   transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-/* 4-Tile Overview Quick Launchpad (รายรับ · รายจ่าย · โอนเงิน · หลายสลิป) */
+/* 4-Tile Overview Quick Launchpad (Multi-Category Soft Pastel Bento: รายรับ · รายจ่าย · โอนเงิน · หลายสลิป) */
 .launchpad-grid {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
-  gap: 9px;
+  gap: 10px;
 }
 .launchpad-tile {
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 7px;
-  padding: 12px 6px 11px;
-  border-radius: 20px;
+  gap: 6px;
+  padding: 13px 6px 12px;
+  border-radius: 24px;
   background: var(--surface);
   border: 1px solid var(--line-2);
   box-shadow: var(--shadow-card);
   text-align: center;
 }
+.launchpad-tile.lp-mint {
+  background: var(--pastel-mint);
+  border-color: var(--pastel-mint-bd);
+}
+.launchpad-tile.lp-rose {
+  background: var(--pastel-rose);
+  border-color: var(--pastel-rose-bd);
+}
+.launchpad-tile.lp-sky {
+  background: var(--pastel-sky);
+  border-color: var(--pastel-sky-bd);
+}
+.launchpad-tile.lp-peach {
+  background: var(--pastel-peach);
+  border-color: var(--pastel-peach-bd);
+}
 .launchpad-tile:hover {
   transform: translateY(-2px);
   box-shadow: var(--shadow-float);
-  border-color: var(--line);
 }
 .launchpad-tile:hover .menu26-ic {
-  transform: scale(1.06);
+  transform: scale(1.07);
 }
 .launchpad-tile:active {
   transform: scale(0.95);
 }
 .launchpad-tile .lp-title {
   font-size: 13px;
-  font-weight: 600;
+  font-weight: 700;
   color: var(--text);
   line-height: 1.15;
+  white-space: nowrap;
+}
+.launchpad-tile .lp-sub {
+  font-size: 10.5px;
+  font-weight: 500;
+  color: var(--text-3);
+  line-height: 1.1;
   white-space: nowrap;
 }
 
@@ -1738,7 +1795,7 @@ button.chip.on {
 .bento-menu-grid {
   display: grid;
   grid-template-columns: repeat(2, 1fr);
-  gap: 10px;
+  gap: 11px;
 }
 .bento-menu-card {
   position: relative;
@@ -1747,19 +1804,43 @@ button.chip.on {
   align-items: flex-start;
   justify-content: space-between;
   gap: 12px;
-  min-height: 112px;
-  padding: 14px 14px 13px;
-  border-radius: 22px;
+  min-height: 116px;
+  padding: 15px 15px 14px;
+  border-radius: 25px;
   background: var(--surface);
   border: 1px solid var(--line-2);
   box-shadow: var(--shadow-card);
   text-align: left;
   overflow: hidden;
 }
+.bento-menu-card.bento-tint-mint,
+.bento-tile.bento-tint-mint {
+  background: var(--pastel-mint);
+  border-color: var(--pastel-mint-bd);
+}
+.bento-menu-card.bento-tint-sky,
+.bento-tile.bento-tint-sky {
+  background: var(--pastel-sky);
+  border-color: var(--pastel-sky-bd);
+}
+.bento-menu-card.bento-tint-peach,
+.bento-tile.bento-tint-peach {
+  background: var(--pastel-peach);
+  border-color: var(--pastel-peach-bd);
+}
+.bento-menu-card.bento-tint-sand,
+.bento-tile.bento-tint-sand {
+  background: var(--pastel-sand);
+  border-color: var(--pastel-sand-bd);
+}
+.bento-menu-card.bento-tint-rose,
+.bento-tile.bento-tint-rose {
+  background: var(--pastel-rose);
+  border-color: var(--pastel-rose-bd);
+}
 .bento-menu-card:hover {
   transform: translateY(-2px);
   box-shadow: var(--shadow-float);
-  border-color: var(--line);
 }
 .bento-menu-card:hover .menu26-ic {
   transform: scale(1.06) rotate(-1deg);
@@ -1776,13 +1857,13 @@ button.chip.on {
 }
 .bento-menu-title {
   font-size: 14.5px;
-  font-weight: 600;
+  font-weight: 700;
   color: var(--text);
   line-height: 1.25;
 }
 .bento-menu-sub {
   font-size: 12px;
-  color: var(--text-3);
+  color: var(--text-2);
   line-height: 1.3;
   margin-top: 2px;
 }
@@ -1938,19 +2019,34 @@ button.chip.on {
   color: var(--accent);
 }
 
-/* 1-Line Natural Quick Command Bar & Executive Print Styles */
+/* Dribbble v28 Smart AI Assistant Pill Bar & 1-Tap Prompt Chips */
 .quick-cmd-wrap {
-  padding: 0;
+  padding: 13px 14px 12px;
+  border-radius: 25px;
+  background: var(--surface);
+  border: 1px solid var(--line-2);
+  box-shadow: var(--shadow-card);
+}
+.quick-cmd-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 0 2px;
 }
 .quick-cmd-input-row {
   display: flex;
   align-items: center;
   gap: 9px;
-  padding: 6px 8px 6px 14px;
-  border-radius: 16px;
-  background: var(--bg-card);
-  border: 1px solid var(--line);
-  box-shadow: var(--shadow-card);
+  padding: 5px 7px 5px 12px;
+  border-radius: 999px;
+  background: var(--bg-2);
+  border: 1px solid var(--line-2);
+}
+.quick-cmd-input-row:focus-within {
+  background: var(--surface);
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft);
 }
 .quick-cmd-input-row input {
   border: none !important;
@@ -1960,6 +2056,40 @@ button.chip.on {
   font-size: 13.5px;
   box-shadow: none !important;
 }
+.ai-prompt-chips {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding: 1px 1px 0;
+}
+.ai-prompt-chips::-webkit-scrollbar {
+  display: none;
+}
+.ai-prompt-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 29px;
+  padding: 0 11px;
+  border-radius: 999px;
+  background: var(--surface-soft);
+  border: 1px solid var(--line);
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text-2);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.ai-prompt-chip:hover {
+  background: var(--accent-soft);
+  border-color: var(--pastel-sky-bd);
+  color: var(--accent);
+}
+.ai-prompt-chip:active {
+  transform: scale(0.96);
+}
 .quick-cmd-preview {
   display: flex;
   align-items: center;
@@ -1968,21 +2098,21 @@ button.chip.on {
 }
 
 /* =========================================================================
-   NameThatUI v14 Architecture: Bento Grid · Steps · Data Table · Donut Chart
+   NameThatUI v14 + Dribbble v28 Soft Bento Grid
    ========================================================================= */
 
 /* 1. Bento Grid (https://namethatui.com/web/bento-grid) */
 .nt-bento {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 10px;
+  gap: 11px;
   grid-auto-flow: dense;
 }
 .bento-tile {
   background: var(--surface);
   border: 1px solid var(--line-2);
-  border-radius: 20px;
-  padding: 15px 16px;
+  border-radius: 25px;
+  padding: 16px 17px;
   box-shadow: var(--shadow-card);
   display: flex;
   flex-direction: column;
@@ -1998,6 +2128,7 @@ button.chip.on {
 .bento-tile.interactive:hover {
   border-color: var(--line);
   transform: translateY(-1px);
+  box-shadow: var(--shadow-float);
 }
 .bento-tile.interactive:active {
   transform: scale(0.985);
@@ -2010,7 +2141,8 @@ button.chip.on {
 }
 .bento-hero {
   grid-column: span 2;
-  padding: 18px 18px 16px;
+  padding: 19px 19px 17px;
+  border-radius: 28px;
   gap: 13px;
 }
 @media (min-width: 640px) {
@@ -2336,16 +2468,16 @@ table.nt-table {
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 14px 16px;
-  border-radius: 20px;
-  background: var(--surface);
-  border: 1px solid var(--line);
+  padding: 15px 17px;
+  border-radius: 25px;
+  background: var(--pastel-peach);
+  border: 1px solid var(--pastel-peach-bd);
   box-shadow: var(--shadow-card);
   text-align: left;
 }
 .vault-entry-card:hover {
-  border-color: var(--accent);
   transform: translateY(-1px);
+  box-shadow: var(--shadow-float);
 }
 .vault-entry-card:active {
   transform: scale(0.985);
@@ -2523,9 +2655,8 @@ table.nt-table {
   color: var(--accent);
 }
 
-/* 6. v18 Fintech & Crypto Reference Mobile UI: 3-Style Switchable Hero + Royal Indigo & Mint Progress Rings */
-:root[data-theme='daylight'] .bento-hero.hero-themed .png-ic,
-:root[data-theme='daylight'] .indigo-limit-banner .png-ic {
+/* 6. v28 Soft Pastel Cloud + Switchable Hero Skins & Pastel Tracker Progress Rings */
+:root[data-theme='daylight'] .bento-hero.hero-themed .png-ic {
   filter: brightness(0) invert(1) !important;
 }
 
@@ -2569,21 +2700,21 @@ table.nt-table {
   background: rgba(255, 255, 255, 0.15);
 }
 
-/* Skin 1: Deep Navy Banking Card (#0A1A36 · Ref 753 Personal Banking UI Kit) */
+/* Skin 1: Deep Navy Banking Card (#0A1A36) */
 .bento-hero.hero-navy {
   background:
-    radial-gradient(circle at 88% 14%, rgba(74, 74, 244, 0.34), transparent 54%),
-    radial-gradient(circle at 12% 92%, rgba(28, 156, 246, 0.18), transparent 48%),
+    radial-gradient(circle at 88% 14%, rgba(56, 189, 248, 0.28), transparent 54%),
+    radial-gradient(circle at 12% 92%, rgba(20, 184, 166, 0.18), transparent 48%),
     linear-gradient(145deg, #0a1a36 0%, #0f254c 100%);
-  box-shadow: 0 16px 34px rgba(10, 26, 54, 0.26);
+  box-shadow: 0 16px 34px rgba(10, 26, 54, 0.24);
 }
 
-/* Skin 2: Vibrant Azure Portfolio Card (#1C9CF6 · Ref 751 Stock & Trade UI Kit) */
+/* Skin 2: Vibrant Azure Portfolio Card (#1C9CF6) */
 .bento-hero.hero-azure {
   background:
     radial-gradient(circle at 90% 10%, rgba(255, 255, 255, 0.24), transparent 46%),
     linear-gradient(135deg, #1c9cf6 0%, #0284c7 100%);
-  box-shadow: 0 16px 34px rgba(28, 156, 246, 0.28);
+  box-shadow: 0 16px 34px rgba(28, 156, 246, 0.26);
 }
 .bento-hero.hero-azure .num-md.income {
   color: #a7f3d0;
@@ -2595,13 +2726,13 @@ table.nt-table {
   color: #0369a1;
 }
 
-/* Skin 3: Dark Obsidian X-Wallet Wave Mesh (#0D1117 -> #161B26 · Ref 749 Nefo Crypto UI) */
+/* Skin 3: Dark Obsidian X-Wallet Wave Mesh (#0D1117 -> #161B26) */
 .bento-hero.hero-crypto {
   background:
-    radial-gradient(ellipse at 82% 18%, rgba(45, 91, 255, 0.48), transparent 56%),
+    radial-gradient(ellipse at 82% 18%, rgba(56, 189, 248, 0.36), transparent 56%),
     radial-gradient(ellipse at 16% 88%, rgba(20, 184, 166, 0.24), transparent 52%),
     linear-gradient(135deg, #0d1117 0%, #161b26 58%, #0d1117 100%);
-  border-color: rgba(45, 91, 255, 0.34);
+  border-color: rgba(56, 189, 248, 0.28);
   box-shadow: 0 18px 36px rgba(6, 10, 19, 0.42);
 }
 
@@ -2611,7 +2742,7 @@ table.nt-table {
   gap: 3px;
   padding: 2px;
   border-radius: 999px;
-  background: rgba(15, 23, 42, 0.08);
+  background: rgba(15, 23, 42, 0.06);
   border: 1px solid var(--line-2);
 }
 [data-theme='slate'] .hero-skin-pills {
@@ -2622,22 +2753,23 @@ table.nt-table {
   border-color: rgba(255, 255, 255, 0.18);
 }
 .hero-skin-pill {
-  min-height: 23px;
-  padding: 0 8px;
+  min-height: 24px;
+  padding: 0 9px;
   border-radius: 999px;
   font-size: 10.5px;
-  font-weight: 600;
+  font-weight: 700;
   letter-spacing: 0.01em;
   color: var(--text-2);
   background: transparent;
   cursor: pointer;
 }
 .bento-hero.hero-themed .hero-skin-pill {
-  color: rgba(255, 255, 255, 0.76);
+  color: rgba(255, 255, 255, 0.78);
 }
 .hero-skin-pill.on {
   background: var(--accent);
   color: #ffffff;
+  box-shadow: 0 2px 8px rgba(37, 99, 235, 0.22);
 }
 .bento-hero.hero-themed .hero-skin-pill.on {
   background: #ffffff;
@@ -2648,17 +2780,29 @@ table.nt-table {
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  padding: 3px 10px;
+  padding: 4px 11px;
   border-radius: 999px;
   background: #ffffff;
-  color: #0284c7;
+  color: #0d9488;
   font: 700 11.5px/1.3 var(--f-num);
   font-variant-numeric: tabular-nums;
-  box-shadow: 0 4px 10px rgba(2, 132, 199, 0.18);
+  box-shadow: 0 4px 12px rgba(13, 148, 136, 0.12);
+  border: 1px solid rgba(13, 148, 136, 0.16);
   align-self: flex-start;
+}
+:root[data-theme='slate'] .bento-hero:not(.hero-themed) .hero-delta-pill {
+  background: rgba(20, 184, 166, 0.14);
+  color: #2dd4bf;
+  border-color: rgba(45, 212, 191, 0.24);
+  box-shadow: none;
 }
 .hero-delta-pill.neg {
   color: #e11d48;
+  border-color: rgba(225, 29, 72, 0.18);
+}
+:root[data-theme='slate'] .bento-hero:not(.hero-themed) .hero-delta-pill.neg {
+  background: rgba(251, 113, 133, 0.14);
+  color: #fb7185;
 }
 
 .hero-alloc-strip {
@@ -2667,12 +2811,21 @@ table.nt-table {
   justify-content: space-between;
   gap: 8px;
   flex-wrap: wrap;
-  padding: 7px 11px;
-  border-radius: 12px;
+  padding: 8px 13px;
+  border-radius: 999px;
   background: rgba(0, 0, 0, 0.17);
   font-size: 11.5px;
   font-weight: 500;
   color: rgba(255, 255, 255, 0.94);
+}
+.bento-hero:not(.hero-themed) .hero-alloc-strip {
+  background: rgba(255, 255, 255, 0.72);
+  border: 1px solid var(--line-2);
+  color: var(--text-2);
+}
+:root[data-theme='slate'] .bento-hero:not(.hero-themed) .hero-alloc-strip {
+  background: rgba(255, 255, 255, 0.05);
+  color: var(--text-2);
 }
 .hero-alloc-dot {
   display: inline-block;
@@ -2685,13 +2838,13 @@ table.nt-table {
 .hero-cta-row {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px;
+  gap: 9px;
   padding-top: 2px;
 }
 .hero-cta-btn {
-  min-height: 38px;
-  padding: 0 12px;
-  border-radius: 12px;
+  min-height: 40px;
+  padding: 0 14px;
+  border-radius: 999px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -2705,39 +2858,74 @@ table.nt-table {
   transform: scale(0.97);
 }
 .hero-cta-btn.primary-indigo {
-  background: #4a4af4;
-  box-shadow: 0 6px 16px rgba(74, 74, 244, 0.36);
+  background: #2563eb;
+  box-shadow: 0 6px 16px rgba(37, 99, 235, 0.34);
 }
 .hero-cta-btn.primary-cobalt {
-  background: #2d5bff;
-  box-shadow: 0 6px 16px rgba(45, 91, 255, 0.38);
+  background: #0284c7;
+  box-shadow: 0 6px 16px rgba(2, 132, 199, 0.36);
 }
 .hero-cta-btn.glass-dark {
-  background: rgba(255, 255, 255, 0.13);
-  border: 1px solid rgba(255, 255, 255, 0.18);
+  background: rgba(255, 255, 255, 0.14);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+}
+.hero-cta-btn.pastel-mint {
+  background: linear-gradient(135deg, #0d9488 0%, #059669 100%);
+  color: #ffffff;
+  box-shadow: 0 8px 18px -6px rgba(13, 148, 136, 0.38);
+}
+.hero-cta-btn.pastel-rose {
+  background: var(--pastel-rose);
+  border: 1px solid var(--pastel-rose-bd);
+  color: var(--expense);
 }
 
-/* Royal Indigo Progress Ring Banner (#4A4AF4 · Ref 753 Personal Banking UI Kit) */
+/* Soft Pastel Tracker Progress Ring Banner (Dribbble Shot 3 Growth & Budget Tracker) */
 .indigo-limit-banner {
   width: 100%;
   display: flex;
   align-items: center;
   gap: 14px;
-  padding: 15px 16px;
-  border-radius: 20px;
+  padding: 15px 17px;
+  border-radius: 26px;
   background:
-    radial-gradient(circle at 92% 16%, rgba(255, 255, 255, 0.2), transparent 44%),
-    linear-gradient(135deg, #4a4af4 0%, #3b3be0 100%);
-  color: #ffffff;
-  box-shadow: 0 12px 26px rgba(74, 74, 244, 0.24);
+    radial-gradient(circle at 92% 16%, rgba(180, 221, 215, 0.45), transparent 48%),
+    linear-gradient(135deg, #eaf3ff 0%, #e6f8f4 100%);
+  border: 1px solid rgba(37, 99, 235, 0.14);
+  color: var(--text);
+  box-shadow: var(--shadow-card);
   text-align: left;
   cursor: pointer;
 }
+:root[data-theme='slate'] .indigo-limit-banner {
+  background:
+    radial-gradient(circle at 92% 16%, rgba(45, 212, 191, 0.16), transparent 50%),
+    linear-gradient(135deg, rgba(56, 189, 248, 0.15) 0%, rgba(20, 184, 166, 0.14) 100%),
+    #161c27;
+  border-color: rgba(56, 189, 248, 0.24);
+  color: var(--text);
+}
 .indigo-limit-banner:hover {
   transform: translateY(-1px);
+  box-shadow: var(--shadow-float);
 }
 .indigo-limit-banner:active {
   transform: scale(0.985);
+}
+.tracker-pill-tag {
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.85);
+  border: 1px solid rgba(37, 99, 235, 0.14);
+  color: var(--accent);
+  font-size: 11px;
+  font-weight: 700;
+  flex-shrink: 0;
+}
+:root[data-theme='slate'] .tracker-pill-tag {
+  background: rgba(56, 189, 248, 0.16);
+  border-color: rgba(56, 189, 248, 0.26);
+  color: #7dd3fc;
 }
 .ring-box-56 {
   position: relative;
@@ -2764,19 +2952,19 @@ table.nt-table {
   font-variant-numeric: tabular-nums;
 }
 
-/* Mint Budget Remaining Ring (#14B8A6 · Ref 752) + Gemini 4 Multi-Cloud Hub Grid */
+/* Pastel Mint Budget Remaining Ring + Gemini 4 Smart AI Assistant Duo Grid */
 .fintech-duo-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 10px;
+  gap: 11px;
 }
 .mint-budget-card,
 .cloud-ai-card {
   display: flex;
   align-items: center;
   gap: 11px;
-  padding: 13px 14px;
-  border-radius: 20px;
+  padding: 14px 15px;
+  border-radius: 25px;
   background: var(--surface);
   border: 1px solid var(--line-2);
   box-shadow: var(--shadow-card);
@@ -2784,10 +2972,18 @@ table.nt-table {
   min-width: 0;
   cursor: pointer;
 }
+.mint-budget-card {
+  background: var(--pastel-mint);
+  border-color: var(--pastel-mint-bd);
+}
+.cloud-ai-card {
+  background: var(--pastel-sky);
+  border-color: var(--pastel-sky-bd);
+}
 .mint-budget-card:hover,
 .cloud-ai-card:hover {
-  border-color: var(--accent);
   transform: translateY(-1px);
+  box-shadow: var(--shadow-float);
 }
 .mint-budget-card:active,
 .cloud-ai-card:active {
@@ -2796,12 +2992,16 @@ table.nt-table {
 .cloud-ai-orb {
   width: 44px;
   height: 44px;
-  border-radius: 14px;
+  border-radius: 16px;
   flex-shrink: 0;
   display: grid;
   place-items: center;
-  background: linear-gradient(135deg, rgba(45, 91, 255, 0.14), rgba(20, 184, 166, 0.16));
-  border: 1px solid rgba(45, 91, 255, 0.24);
+  background: rgba(255, 255, 255, 0.72);
+  border: 1px solid rgba(37, 99, 235, 0.14);
+}
+:root[data-theme='slate'] .cloud-ai-orb {
+  background: rgba(56, 189, 248, 0.12);
+  border-color: rgba(56, 189, 248, 0.22);
 }
 
 @media print {

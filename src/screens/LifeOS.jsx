@@ -432,9 +432,15 @@ export default function LifeOS({ go }) {
         </section>
       )}
 
-      {/* Unified Hero Card: Respects Main App Hero Skin + Cobe Globe + Affirmation + Original Momentum Strip */}
+      {/* Unified Hero Card: Respects Main App Hero Skin (Pastel Default in Daylight) + Cobe Globe + Affirmation + Momentum Strip */}
       <ManifestHeroCard
-        heroStyle={settings?.heroStyle || 'navy'}
+        heroStyle={
+          ['navy', 'azure', 'crypto', 'classic'].includes(settings?.heroStyle)
+            ? settings.heroStyle
+            : settings?.theme === 'slate'
+              ? 'crypto'
+              : 'classic'
+        }
         isDarkTheme={settings?.theme === 'slate'}
         confidenceScore={manifest.confidenceScore}
         affirmations={manifest.affirmations}

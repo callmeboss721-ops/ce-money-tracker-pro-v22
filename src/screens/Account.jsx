@@ -200,6 +200,7 @@ export default function Account({ go, openProfileStudio, openSoundStudio, openRu
     {
       id: 'secret_vault',
       menu26: 'menu-vault',
+      tint: 'bento-tint-peach',
       title: 'ตู้เซฟ & Seed Phrase',
       sub: 'เก็บ 12/24 คำ · โปรเจกต์ลับ',
       hint: vaultCount > 0 ? `${vaultCount} รายการ` : 'AES-256',
@@ -208,14 +209,16 @@ export default function Account({ go, openProfileStudio, openSoundStudio, openRu
     {
       id: 'cloud_ai_hub',
       menu26: 'menu-ai',
+      tint: 'bento-tint-sky',
       title: 'Gemini 4 & Multi-Cloud',
       sub: 'AI CFO · Firebase · Base44',
-      hint: 'v18 Hub',
+      hint: 'AI Hub',
       onClick: openCloudHub,
     },
     {
       id: 'runway_30d',
       menu26: 'menu-runway',
+      tint: 'bento-tint-mint',
       title: 'พยากรณ์ 30 วัน',
       sub: 'เตือนบิล & เงินคงเหลือ',
       hint: 'Runway',
@@ -224,6 +227,7 @@ export default function Account({ go, openProfileStudio, openSoundStudio, openRu
     {
       id: 'exec_brief',
       menu26: 'menu-brief',
+      tint: 'bento-tint-sand',
       title: 'การ์ดสรุป 1 หน้า',
       sub: 'เซฟรูป PNG · พิมพ์ PDF',
       hint: 'Executive',
@@ -315,16 +319,16 @@ export default function Account({ go, openProfileStudio, openSoundStudio, openRu
         onInstall={installPwa}
       />
 
-      {/* 2. 2026 Featured 2x2 Bento Menu Grid */}
+      {/* 2. v28 Featured 2x2 Pastel Bento Menu Grid */}
       <section className="inset-section">
         <div className="inset-header">
           <span className="label-xs" style={{ fontWeight: 600 }}>ฟีเจอร์หลัก</span>
         </div>
         <div className="bento-menu-grid">
           {featuredBento.map((b) => (
-            <button key={b.id} id={`menu-${b.id}`} type="button" className="bento-menu-card" onClick={b.onClick}>
+            <button key={b.id} id={`menu-${b.id}`} type="button" className={`bento-menu-card ${b.tint || ''}`} onClick={b.onClick}>
               <div className="bento-menu-top">
-                <Menu26Icon name={b.menu26} size={44} />
+                <Menu26Icon name={b.menu26} size={46} />
                 {b.hint && <span className="menu-hint-pill">{b.hint}</span>}
               </div>
               <div>

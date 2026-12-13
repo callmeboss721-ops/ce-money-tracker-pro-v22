@@ -351,29 +351,33 @@ function CommandMenuSheet({ onClose, go, openQuickAdd, openBatchSlips, openProfi
   return (
     <Sheet title="ศูนย์เมนูและคำสั่งด่วน" onClose={onClose}>
       <div className="stack" style={{ gap: 16 }}>
-        {/* 1. 4-Tile Glass-Jewel Quick Action Launchpad */}
+        {/* 1. 4-Tile Multi-Category Pastel Quick Action Launchpad */}
         <div className="launchpad-grid">
-          <button type="button" className="launchpad-tile" onClick={() => openQuickAdd('income')}>
-            <Menu26Icon name="act-income" size={44} />
+          <button type="button" className="launchpad-tile lp-mint" onClick={() => openQuickAdd('income')}>
+            <Menu26Icon name="act-income" size={46} />
             <span className="lp-title">รายรับ</span>
+            <span className="lp-sub">เงินเข้า</span>
           </button>
-          <button type="button" className="launchpad-tile" onClick={() => openQuickAdd('expense')}>
-            <Menu26Icon name="act-expense" size={44} />
+          <button type="button" className="launchpad-tile lp-rose" onClick={() => openQuickAdd('expense')}>
+            <Menu26Icon name="act-expense" size={46} />
             <span className="lp-title">รายจ่าย</span>
+            <span className="lp-sub">บันทึกจ่าย</span>
           </button>
-          <button type="button" className="launchpad-tile" onClick={() => openQuickAdd('transfer')}>
-            <Menu26Icon name="act-transfer" size={44} />
+          <button type="button" className="launchpad-tile lp-sky" onClick={() => openQuickAdd('transfer')}>
+            <Menu26Icon name="act-transfer" size={46} />
             <span className="lp-title">โอนเงิน</span>
+            <span className="lp-sub">ย้ายบัญชี</span>
           </button>
-          <button type="button" className="launchpad-tile" onClick={openBatchSlips}>
-            <Menu26Icon name="act-scan" size={44} />
+          <button type="button" className="launchpad-tile lp-peach" onClick={openBatchSlips}>
+            <Menu26Icon name="act-scan" size={46} />
             <span className="lp-title">หลายสลิป</span>
+            <span className="lp-sub">AI สแกน</span>
           </button>
         </div>
 
         {/* Highlighted Vault Banner inside Quick Menu */}
         <button type="button" className="vault-entry-card" onClick={openVault}>
-          <Menu26Icon name="menu-vault" size={42} />
+          <Menu26Icon name="menu-vault" size={44} />
           <div className="col grow" style={{ gap: 1, minWidth: 0 }}>
             <span style={{ fontWeight: 700, fontSize: 14.5 }}>ตู้เซฟลับ & โปรเจกต์สำคัญ</span>
             <span className="label-xs truncate">เก็บ Seed Phrase 12/24 คำ · API Key · ของสำคัญกันลืม</span>
@@ -381,11 +385,11 @@ function CommandMenuSheet({ onClose, go, openQuickAdd, openBatchSlips, openProfi
           <span className="menu-hint-pill">{vaultCount > 0 ? `${vaultCount} รายการ` : 'AES-256'}</span>
         </button>
 
-        {/* 2. 2x2 Featured Bento Feature Cards */}
+        {/* 2. 2x2 Featured Pastel Bento Feature Cards */}
         <div className="bento-menu-grid">
-          <button type="button" className="bento-menu-card" onClick={openRunway}>
+          <button type="button" className="bento-menu-card bento-tint-mint" onClick={openRunway}>
             <div className="bento-menu-top">
-              <Menu26Icon name="menu-runway" size={42} />
+              <Menu26Icon name="menu-runway" size={44} />
               <span className="menu-hint-pill">30 วัน</span>
             </div>
             <div>
@@ -394,9 +398,9 @@ function CommandMenuSheet({ onClose, go, openQuickAdd, openBatchSlips, openProfi
             </div>
           </button>
 
-          <button type="button" className="bento-menu-card" onClick={openExecutiveBrief}>
+          <button type="button" className="bento-menu-card bento-tint-sand" onClick={openExecutiveBrief}>
             <div className="bento-menu-top">
-              <Menu26Icon name="menu-brief" size={42} />
+              <Menu26Icon name="menu-brief" size={44} />
               <span className="menu-hint-pill">PNG / PDF</span>
             </div>
             <div>
@@ -405,9 +409,9 @@ function CommandMenuSheet({ onClose, go, openQuickAdd, openBatchSlips, openProfi
             </div>
           </button>
 
-          <button type="button" className="bento-menu-card" onClick={() => go('wallets')}>
+          <button type="button" className="bento-menu-card bento-tint-sky" onClick={() => go('wallets')}>
             <div className="bento-menu-top">
-              <Menu26Icon name="menu-wallets" size={42} />
+              <Menu26Icon name="menu-wallets" size={44} />
               <span className="menu-hint-pill">{activeWallets.length} บัญชี</span>
             </div>
             <div>
@@ -416,9 +420,9 @@ function CommandMenuSheet({ onClose, go, openQuickAdd, openBatchSlips, openProfi
             </div>
           </button>
 
-          <button type="button" className="bento-menu-card" onClick={() => go('life')}>
+          <button type="button" className="bento-menu-card bento-tint-peach" onClick={() => go('life')}>
             <div className="bento-menu-top">
-              <Menu26Icon name="menu-life" size={42} />
+              <Menu26Icon name="menu-life" size={44} />
               <span className="menu-hint-pill">{pendingTasks} งานค้าง</span>
             </div>
             <div>
