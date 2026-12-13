@@ -1,26 +1,33 @@
 import React from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { Check, Crown, Flame, Lock, RefreshCw, Sparkles } from 'lucide-react';
+import { Check, Crown, Flame, Link2, Lock, RefreshCw } from 'lucide-react';
 import ManifestGlobe from './ManifestGlobe';
 import type { ManifestHeroCardProps } from './types';
 
 /**
- * Step 1: ManifestHeroCard
- * - Cinematic Rembrandt Top-Left Spotlight + 1px Champagne Bullion Rim Light
- * - Embedded interactive Navy-Gold Cobe Globe
- * - Animated Daily Affirmation + Live Confidence Score Circular Gauge + Lock Daily Intent Shockwave
+ * Unified Life & Manifest Hero Card (v27)
+ * - Respects the main app's Hero Skin (`hero-navy` | `hero-azure` | `hero-crypto` | `classic`)
+ * - Combines interactive Cobe 3D Globe + Daily Affirmation + Confidence Score Ring
+ *   WITH the original 3-Column LifeOS Momentum Strip (`งานค้าง/ด่วน` · `กิจวัตรวันนี้` · `บิลรอจ่าย`)
  */
 export const ManifestHeroCard: React.FC<ManifestHeroCardProps> = ({
+  heroStyle = 'navy',
+  isDarkTheme = false,
   confidenceScore,
   affirmations,
   affirmationIndex,
   onCycleAffirmation,
   intentLocked,
   onToggleIntent,
-  streakDays = 14,
+  momentum,
 }) => {
+  const isThemedSkin = heroStyle !== 'classic';
+  const skinClass = isThemedSkin
+    ? `bento-hero hero-themed hero-${heroStyle} mf-unified-hero mf-unified-hero--themed`
+    : 'mf-unified-hero mf-unified-hero--classic';
+
   const clampedScore = Math.max(0, Math.min(100, Math.round(confidenceScore)));
-  const radius = 14;
+  const radius = 13;
   const circumference = 2 * Math.PI * radius;
   const dashOffset = circumference - (clampedScore / 100) * circumference;
 
@@ -30,128 +37,127 @@ export const ManifestHeroCard: React.FC<ManifestHeroCardProps> = ({
   return (
     <motion.section
       id="manifest-hero-card"
-      initial={{ opacity: 0, y: 16 }}
+      initial={{ opacity: 0, y: 12 }}
       animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
-      className="mf-rim-frame"
-      aria-label="ศูนย์รวมเจตจำนงและความมั่นใจประจำวัน"
+      transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
+      className={skinClass}
+      aria-label="ศูนย์รวมความคืบหน้าและเจตจำนงประจำวัน"
     >
-      <div className="mf-hero-surface">
-        {/* Expanding Champagne Shockwave when Daily Intent is Locked */}
-        <AnimatePresence>
-          {intentLocked && (
-            <motion.div
-              key="intent-shockwave"
-              initial={{ scale: 0.25, opacity: 0.85 }}
-              animate={{ scale: 2.8, opacity: 0 }}
-              exit={{ opacity: 0 }}
-              transition={{ duration: 1.1, ease: 'easeOut' }}
-              className="mf-shockwave"
-            />
-          )}
-        </AnimatePresence>
+      <AnimatePresence>
+        {intentLocked && (
+          <motion.div
+            key="intent-shockwave"
+            initial={{ scale: 0.25, opacity: 0.75 }}
+            animate={{ scale: 2.6, opacity: 0 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 1.0, ease: 'easeOut' }}
+            className="mf-shockwave"
+          />
+        )}
+      </AnimatePresence>
 
-        {/* Interactive Cobe Navy-Gold Globe anchored off-axis on right */}
-        <div className="mf-hero-globe-wrap">
-          <ManifestGlobe size={232} isLocked={intentLocked} />
-          <div className="mf-hero-globe-vignette" />
+      {/* Interactive Cobe Globe matching Hero Skin */}
+      <div className="mf-hero-globe-wrap">
+        <ManifestGlobe
+          size={206}
+          isLocked={intentLocked}
+          lightSurface={!isThemedSkin && !isDarkTheme}
+        />
+      </div>
+
+      {/* Top Bar: Manifest Pill + Confidence Ring + Cal/Notion Sync Pill */}
+      <div className="mf-hero-top">
+        <div className="mf-hero-pill">
+          <Crown size={13} color={isThemedSkin ? '#F3E5AB' : 'currentColor'} />
+          <span>วิสัยทัศน์วันนี้</span>
         </div>
 
-        {/* Top Bar: Executive Status Badge + Live Confidence Circular Gauge */}
-        <div className="mf-hero-top">
-          <div className="mf-status-tag">
-            <Crown size={13} color="#D4AF37" />
-            <span>Sovereign Manifest</span>
-            {streakDays > 0 && (
-              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 3, color: '#F3E5AB', marginLeft: 2 }}>
-                <Flame size={12} color="#D4AF37" />
-                {streakDays}d
-              </span>
-            )}
-          </div>
-
-          <div className="mf-confidence-pill" title="คะแนนความมั่นใจและวินัยผู้บริหารวันนี้">
-            <svg width="34" height="34" viewBox="0 0 36 36" style={{ transform: 'rotate(-90deg)', flexShrink: 0 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexShrink: 0 }}>
+          <div className="mf-confidence-pill" title="ดัชนีความมั่นใจและวินัยวันนี้">
+            <svg width="28" height="28" viewBox="0 0 32 32" style={{ transform: 'rotate(-90deg)', flexShrink: 0 }}>
               <circle
-                cx="18"
-                cy="18"
+                cx="16"
+                cy="16"
                 r={radius}
                 fill="none"
-                stroke="rgba(142, 155, 174, 0.2)"
-                strokeWidth="3.2"
+                stroke={isThemedSkin ? 'rgba(255,255,255,0.2)' : 'rgba(15,23,42,0.12)'}
+                strokeWidth="3"
               />
               <motion.circle
-                cx="18"
-                cy="18"
+                cx="16"
+                cy="16"
                 r={radius}
                 fill="none"
-                stroke="#F3E5AB"
-                strokeWidth="3.2"
+                stroke={isThemedSkin ? '#F3E5AB' : 'var(--accent)'}
+                strokeWidth="3"
                 strokeLinecap="round"
                 strokeDasharray={circumference}
                 initial={{ strokeDashoffset: circumference }}
                 animate={{ strokeDashoffset: dashOffset }}
-                transition={{ type: 'spring', stiffness: 90, damping: 20 }}
+                transition={{ type: 'spring', stiffness: 95, damping: 20 }}
               />
             </svg>
-            <div className="mf-confidence-meta">
-              <span className="mf-confidence-lbl">Confidence</span>
-              <motion.span
-                key={clampedScore}
-                initial={{ opacity: 0.6, y: -3 }}
-                animate={{ opacity: 1, y: 0 }}
-                className="mf-confidence-val"
-              >
+            <div style={{ display: 'flex', flexDirection: 'column', lineHeight: 1.05 }}>
+              <span style={{ fontSize: 8.5, opacity: 0.78, fontWeight: 600 }}>CONFIDENCE</span>
+              <span style={{ fontFamily: 'var(--f-mono)', fontSize: 12, fontWeight: 800 }}>
                 {clampedScore}%
-              </motion.span>
+              </span>
             </div>
           </div>
+
+          {momentum.onOpenSync && (
+            <button
+              type="button"
+              onClick={momentum.onOpenSync}
+              className="mf-hero-subbtn"
+              style={{ minHeight: 32, padding: '0 9px', borderRadius: 999, fontSize: 11, whiteSpace: 'nowrap' }}
+              title="ตั้งค่าซิงก์ปฏิทิน Notion และ Telegram"
+            >
+              <Link2 size={12} />
+              <span>Cal · Notion</span>
+            </button>
+          )}
+        </div>
+      </div>
+
+      {/* Center: Daily Affirmation + Quick Intent Controls */}
+      <div className="mf-hero-body">
+        <span style={{ fontSize: 11, opacity: 0.82, fontWeight: 600 }}>
+          คำประกาศประจำวัน · {String(safeIdx + 1).padStart(2, '0')}/{String(affirmations.length).padStart(2, '0')}
+        </span>
+
+        <div style={{ minHeight: 50, display: 'flex', alignItems: 'center' }}>
+          <AnimatePresence mode="wait">
+            <motion.p
+              key={safeIdx}
+              initial={{ opacity: 0, y: 6 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -6 }}
+              transition={{ duration: 0.24 }}
+              className="mf-affirmation-quote"
+            >
+              “{activeQuote}”
+            </motion.p>
+          </AnimatePresence>
         </div>
 
-        {/* Center Body: Daily Affirmation with Framer Motion Transition */}
-        <div className="mf-hero-body">
-          <span className="mf-affirmation-kicker">
-            <Sparkles size={13} />
-            <span>
-              คำประกาศประจำวัน · {String(safeIdx + 1).padStart(2, '0')}/{String(affirmations.length).padStart(2, '0')}
-            </span>
-          </span>
-
-          <div style={{ minHeight: 74, display: 'flex', alignItems: 'center' }}>
-            <AnimatePresence mode="wait">
-              <motion.blockquote
-                key={safeIdx}
-                initial={{ opacity: 0, y: 10, filter: 'blur(4px)' }}
-                animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
-                exit={{ opacity: 0, y: -10, filter: 'blur(4px)' }}
-                transition={{ duration: 0.32, ease: [0.22, 1, 0.36, 1] }}
-                className="mf-affirmation-quote"
-              >
-                “{activeQuote}”
-              </motion.blockquote>
-            </AnimatePresence>
-          </div>
-        </div>
-
-        {/* Bottom Controls: Lock Daily Intent CTA + Cycle Affirmation */}
-        <div className="mf-hero-footer">
+        <div className="mf-hero-actions" style={{ marginTop: 4 }}>
           <motion.button
             id="btn-manifest-lock-intent"
             type="button"
-            whileHover={{ scale: 1.02 }}
             whileTap={{ scale: 0.96 }}
             onClick={onToggleIntent}
-            className={`mf-intent-btn ${intentLocked ? 'mf-intent-btn--locked' : ''}`}
+            className={`mf-hero-cta ${intentLocked ? 'mf-hero-cta--locked' : ''}`}
           >
             {intentLocked ? (
               <>
-                <Check size={15} strokeWidth={2.6} />
-                <span>ล็อกเจตจำนงวันนี้แล้ว (+5%)</span>
+                <Check size={14} strokeWidth={2.5} />
+                <span>ตั้งเจตจำนงแล้ว (+5%)</span>
               </>
             ) : (
               <>
-                <Lock size={14} strokeWidth={2.4} />
-                <span>ล็อกเจตจำนงวันนี้</span>
+                <Lock size={13} strokeWidth={2.3} />
+                <span>ตั้งเจตจำนงวันนี้</span>
               </>
             )}
           </motion.button>
@@ -159,15 +165,54 @@ export const ManifestHeroCard: React.FC<ManifestHeroCardProps> = ({
           <motion.button
             id="btn-manifest-next-affirmation"
             type="button"
-            whileHover={{ scale: 1.03 }}
-            whileTap={{ scale: 0.94 }}
+            whileTap={{ scale: 0.95 }}
             onClick={onCycleAffirmation}
-            className="mf-ghost-btn"
-            aria-label="เปลี่ยนคำประกาศประจำวัน"
+            className="mf-hero-subbtn"
           >
-            <RefreshCw size={13} />
+            <RefreshCw size={12} />
             <span>บทถัดไป</span>
           </motion.button>
+        </div>
+      </div>
+
+      {/* Bottom: Original 3-Column LifeOS Momentum Strip Integrated Seamlessly */}
+      <div className="mf-hero-momentum-strip">
+        <div className="col" style={{ gap: 1 }}>
+          <span className="mf-momentum-lbl">งานค้าง / ด่วน</span>
+          <span className="mf-momentum-val">
+            {momentum.todoCount} งาน{momentum.urgentCount > 0 ? ` · ด่วน ${momentum.urgentCount}` : ''}
+          </span>
+        </div>
+        <div className="col" style={{ gap: 1 }}>
+          <span className="mf-momentum-lbl">กิจวัตรวันนี้</span>
+          <span
+            className="mf-momentum-val"
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: 4,
+              color: isThemedSkin ? '#A7F3D0' : 'var(--ok)',
+            }}
+          >
+            <span>
+              {momentum.habitsDoneToday}/{momentum.habitsTotal}
+            </span>
+            {momentum.bestStreak > 0 && (
+              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 2 }}>
+                <Flame size={13} />
+                {momentum.bestStreak}
+              </span>
+            )}
+          </span>
+        </div>
+        <div className="col" style={{ gap: 1 }}>
+          <span className="mf-momentum-lbl">บิลรอจ่ายในงาน</span>
+          <span
+            className="mf-momentum-val"
+            style={{ color: isThemedSkin ? '#FDE68A' : 'var(--accent)' }}
+          >
+            {momentum.pendingBillsFormatted}
+          </span>
         </div>
       </div>
     </motion.section>

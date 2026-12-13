@@ -15,7 +15,11 @@ import {
   NumericStepper,
   useUi,
 } from '../components/ui';
-import { ManifestLifeView } from '../components/manifest';
+import {
+  ManifestHeroCard,
+  ManifestLifeView,
+  useManifestController,
+} from '../components/manifest';
 
 const AREAS = [
   { id: 'all', label: 'ทั้งหมด' },
@@ -139,7 +143,7 @@ export default function LifeOS({ go }) {
   } = useStore();
   const { toast } = useUi();
 
-  const [subTab, setSubTab] = useState('manifest');
+  const [subTab, setSubTab] = useState('tasks');
   const [areaFilter, setAreaFilter] = useState('all');
   const [quickTitle, setQuickTitle] = useState('');
   const [taskModal, setTaskModal] = useState(null);
@@ -278,13 +282,37 @@ export default function LifeOS({ go }) {
   const ringC = 2 * Math.PI * ringR;
   const ringOffset = ringC - (momentumPct / 100) * ringC;
 
+  const manifestMomentum = useMemo(
+    () => ({
+      todoCount: summary.todoCount,
+      doneTodayCount: summary.doneTodayCount,
+      urgentCount: summary.urgentCount,
+      habitsDoneToday: summary.habitsDoneToday,
+      habitsTotal: summary.habitsTotal,
+      bestStreak: summary.bestStreak,
+      goalsCount: activeLifeGoals.length,
+      pendingBillsFormatted: hide ? HIDDEN : fmtTHB(summary.pendingBillsThb),
+      onOpenSync: () => setSyncSheet(true),
+    }),
+    [summary, activeLifeGoals.length, hide],
+  );
+
+  const manifest = useManifestController({
+    persistedState: settings?.manifestState,
+    onPersistState: (nextManifest) => {
+      sfx.tap();
+      updateSettings({ manifestState: nextManifest }).catch(() => {});
+    },
+    realSummary: manifestMomentum,
+  });
+
   return (
     <main className="screen stack" style={{ gap: 16 }}>
-      {/* Clean Uncluttered Header */}
+      {/* Original Clean Header Restored */}
       <header className="between" style={{ gap: 8 }}>
         <div className="col" style={{ gap: 1, minWidth: 0 }}>
-          <h1 className="h1 truncate">ชีวิต</h1>
-          <span className="label-xs truncate">Manifest · วินัย · เป้าหมาย</span>
+          <h1 className="h1 truncate">จัดการชีวิต</h1>
+          <span className="label-xs truncate">งาน · กิจวัตร · เป้าหมาย · วิสัยทัศน์</span>
         </div>
         <div className="row" style={{ gap: 6, flexShrink: 0 }}>
           <button
@@ -404,21 +432,21 @@ export default function LifeOS({ go }) {
         </section>
       )}
 
-      {/* Segmented Sub-views: Manifest (Primary) | งาน | กิจวัตร | เป้าหมาย */}
+      {/* Unified Hero Card: Respects Main App Hero Skin + Cobe Globe + Affirmation + Original Momentum Strip */}
+      <ManifestHeroCard
+        heroStyle={settings?.heroStyle || 'navy'}
+        isDarkTheme={settings?.theme === 'slate'}
+        confidenceScore={manifest.confidenceScore}
+        affirmations={manifest.affirmations}
+        affirmationIndex={manifest.affirmationIndex}
+        onCycleAffirmation={manifest.handleCycleAffirmation}
+        intentLocked={manifest.intentLocked}
+        onToggleIntent={manifest.handleToggleIntent}
+        momentum={manifestMomentum}
+      />
+
+      {/* Native Segmented Sub-views: สิ่งที่ต้องทำ | วิสัยทัศน์ | กิจวัตร | เป้าหมาย */}
       <div className="period-seg" role="tablist" aria-label="หมวดจัดการชีวิต">
-        <button
-          id="life-tab-manifest"
-          type="button"
-          role="tab"
-          aria-selected={subTab === 'manifest'}
-          className={subTab === 'manifest' ? 'on' : ''}
-          onClick={() => {
-            sfx.tap();
-            setSubTab('manifest');
-          }}
-        >
-          Manifest
-        </button>
         <button
           id="life-tab-tasks"
           type="button"
@@ -430,7 +458,20 @@ export default function LifeOS({ go }) {
             setSubTab('tasks');
           }}
         >
-          งาน ({summary.todoCount})
+          สิ่งที่ต้องทำ ({summary.todoCount})
+        </button>
+        <button
+          id="life-tab-manifest"
+          type="button"
+          role="tab"
+          aria-selected={subTab === 'manifest'}
+          className={subTab === 'manifest' ? 'on' : ''}
+          onClick={() => {
+            sfx.tap();
+            setSubTab('manifest');
+          }}
+        >
+          วิสัยทัศน์
         </button>
         <button
           id="life-tab-habits"
@@ -460,121 +501,49 @@ export default function LifeOS({ go }) {
         </button>
       </div>
 
-      {/* ======================= PRIMARY TAB: MANIFEST-FIRST EXPERIENCE ======================= */}
-      {subTab === 'manifest' && (
-        <ManifestLifeView
-          persistedState={settings?.manifestState}
-          onPersistState={(nextManifest) => {
-            sfx.tap();
-            updateSettings({ manifestState: nextManifest }).catch(() => {});
-          }}
-          realSummary={{
-            todoCount: summary.todoCount,
-            doneTodayCount: summary.doneTodayCount,
-            habitsDoneToday: summary.habitsDoneToday,
-            habitsTotal: summary.habitsTotal,
-            bestStreak: summary.bestStreak,
-            goalsCount: activeLifeGoals.length,
-          }}
-          onSwitchSubTab={(target) => {
-            sfx.tap();
-            setSubTab(target);
-          }}
-        />
-      )}
+      {/* ======================= TAB 2: VISION, MOOD & DAILY DISCIPLINE DECK ======================= */}
+      {subTab === 'manifest' && <ManifestLifeView controller={manifest} />}
 
-      {/* Lively Daily Momentum Hero Card on Tasks / Habits / Goals Sub-views */}
-      {subTab !== 'manifest' && (
-        <section className="card hero-focal stack" style={{ gap: 14, padding: '18px' }}>
-          <div className="between" style={{ gap: 14 }}>
-            <div className="row" style={{ gap: 14, minWidth: 0 }}>
-              <div style={{ position: 'relative', width: 64, height: 64, flexShrink: 0 }}>
-                <svg viewBox="0 0 64 64" width="64" height="64" style={{ transform: 'rotate(-90deg)' }} aria-hidden="true">
-                  <circle cx="32" cy="32" r={ringR} fill="none" stroke="var(--bg-2)" strokeWidth="6" />
-                  <circle
-                    cx="32"
-                    cy="32"
-                    r={ringR}
-                    fill="none"
-                    stroke="var(--income)"
-                    strokeWidth="6"
-                    strokeLinecap="round"
-                    strokeDasharray={ringC}
-                    strokeDashoffset={ringOffset}
-                    style={{ transition: 'stroke-dashoffset 0.5s ease' }}
-                  />
-                </svg>
-                <span
-                  className="num"
-                  style={{
-                    position: 'absolute',
-                    inset: 0,
-                    display: 'grid',
-                    placeItems: 'center',
-                    fontSize: 13.5,
-                    fontWeight: 800,
-                  }}
-                >
-                  {momentumPct}%
-                </span>
-              </div>
-
-              <div className="col" style={{ gap: 2, minWidth: 0 }}>
-                <span className="label-xs">ความคืบหน้าวันนี้</span>
-                <span className="num-lg">{summary.todoCount} งานค้าง</span>
-                <span className="label-xs">สำเร็จแล้ววันนี้ {summary.doneTodayCount} รายการ</span>
-              </div>
-            </div>
-
-            <button
-              type="button"
-              className="slip-pill"
-              onClick={() => setSyncSheet(true)}
-              title="ตั้งค่าซิงก์ปฏิทิน Notion และ Telegram"
-            >
-              <PngIcon name="link" size={13} />
-              <span>Cal · Notion</span>
-            </button>
-          </div>
-
-          <div
-            style={{
-              display: 'grid',
-              gridTemplateColumns: 'repeat(3, 1fr)',
-              gap: 8,
-              paddingTop: 12,
-              borderTop: '1px solid var(--line-2)',
-            }}
-          >
-            <div className="col" style={{ gap: 1 }}>
-              <span className="label-xs">ด่วน / ถึงกำหนด</span>
-              <span className="num-md" style={{ color: summary.urgentCount > 0 ? 'var(--warn)' : 'var(--text)' }}>
-                {summary.urgentCount} รายการ
-              </span>
-            </div>
-            <div className="col" style={{ gap: 1 }}>
-              <span className="label-xs">กิจวัตรวันนี้</span>
-              <span className="num-md row" style={{ color: 'var(--ok)', gap: 5 }}>
-                <span>{summary.habitsDoneToday}/{summary.habitsTotal}</span>
-                {summary.bestStreak > 0 && (
-                  <span className="row" style={{ gap: 2 }}>
-                    <PngIcon name="flame-orange" size={14} />
-                    <span>{summary.bestStreak}</span>
-                  </span>
-                )}
-              </span>
-            </div>
-            <div className="col" style={{ gap: 1 }}>
-              <span className="label-xs">บิลรอจ่ายในงาน</span>
-              <span className="num-md gold">{hide ? HIDDEN : fmtTHB(summary.pendingBillsThb)}</span>
-            </div>
-          </div>
-        </section>
-      )}
-
-      {/* ======================= TAB 1: TO-DO & FINANCE BRIDGE ======================= */}
+      {/* ======================= TAB 1: TO-DO & FINANCE BRIDGE (+ Compact Discipline Strip) ======================= */}
       {subTab === 'tasks' && (
         <div className="stack" style={{ gap: 12 }}>
+          <div className="card between" style={{ padding: '11px 14px', gap: 10 }}>
+            <div className="col" style={{ gap: 2, minWidth: 0 }}>
+              <span className="label-xs" style={{ color: 'var(--accent)', fontWeight: 700 }}>
+                วินัยผู้บริหารวันนี้ ({manifest.completedIds.length}/{manifest.totalDisciplineCount}) · โหมด{manifest.selectedMood.label}
+              </span>
+              <span className="truncate" style={{ fontSize: 13.5, fontWeight: 600 }}>
+                {manifest.nextDisciplineTask
+                  ? manifest.nextDisciplineTask.title
+                  : 'พิชิตวินัยประจำวันครบทุกข้อแล้ว ✓'}
+              </span>
+            </div>
+            <div className="row" style={{ gap: 6, flexShrink: 0 }}>
+              {manifest.nextDisciplineTask && (
+                <button
+                  id="btn-inline-discipline-done"
+                  type="button"
+                  className="btn-gold"
+                  style={{ width: 'auto', minHeight: 32, padding: '0 11px', borderRadius: 9, fontSize: 12 }}
+                  onClick={() => manifest.handleCompleteDiscipline(manifest.nextDisciplineTask)}
+                >
+                  สำเร็จ
+                </button>
+              )}
+              <button
+                id="btn-open-vision-deck"
+                type="button"
+                className="btn-ghost"
+                style={{ width: 'auto', minHeight: 32, padding: '0 10px', borderRadius: 9, fontSize: 12 }}
+                onClick={() => {
+                  sfx.tap();
+                  setSubTab('manifest');
+                }}
+              >
+                สำรับไพ่ ›
+              </button>
+            </div>
+          </div>
           <form onSubmit={handleQuickAdd} className="row" style={{ gap: 8 }}>
             <input
               id="quick-task-input"

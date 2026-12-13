@@ -1,15 +1,6 @@
 import type { LucideIcon } from 'lucide-react';
 
-export type ManifestIconKey =
-  | 'crown'
-  | 'shield'
-  | 'zap'
-  | 'compass'
-  | 'target'
-  | 'trending-up'
-  | 'award'
-  | 'sparkles'
-  | 'flame';
+export type HeroSkinStyle = 'navy' | 'azure' | 'crypto' | 'classic';
 
 export interface FinancialHubMarker {
   id: string;
@@ -72,24 +63,36 @@ export interface ManifestPersistedState {
   deferredDisciplineIds?: string[];
 }
 
+export interface ManifestMomentumSummary {
+  todoCount: number;
+  doneTodayCount: number;
+  urgentCount: number;
+  habitsDoneToday: number;
+  habitsTotal: number;
+  bestStreak: number;
+  goalsCount: number;
+  pendingBillsFormatted: string;
+  onOpenSync?: () => void;
+}
+
 export interface ManifestGlobeProps {
-  /** Square CSS pixel dimension of the globe canvas */
   size?: number;
-  /** Accelerates orbital rotation & arc luminosity when Daily Intent is locked */
   isLocked?: boolean;
-  /** Financial city beacons displayed on the globe */
+  lightSurface?: boolean;
   hubs?: FinancialHubMarker[];
   className?: string;
 }
 
 export interface ManifestHeroCardProps {
+  heroStyle?: HeroSkinStyle;
+  isDarkTheme?: boolean;
   confidenceScore: number;
   affirmations: string[];
   affirmationIndex: number;
   onCycleAffirmation: () => void;
   intentLocked: boolean;
   onToggleIntent: () => void;
-  streakDays?: number;
+  momentum: ManifestMomentumSummary;
 }
 
 export interface VisionShuffleDeckProps {
@@ -118,18 +121,9 @@ export interface LifeAreaProgressProps {
   areas: LifeAreaDimension[];
 }
 
-export interface ManifestRealDataSummary {
-  todoCount: number;
-  doneTodayCount: number;
-  habitsDoneToday: number;
-  habitsTotal: number;
-  bestStreak: number;
-  goalsCount: number;
-}
-
 export interface ManifestLifeViewProps {
   persistedState?: ManifestPersistedState;
   onPersistState?: (next: ManifestPersistedState) => void;
-  realSummary: ManifestRealDataSummary;
+  realSummary: ManifestMomentumSummary;
   onSwitchSubTab?: (tab: 'tasks' | 'habits' | 'goals') => void;
 }

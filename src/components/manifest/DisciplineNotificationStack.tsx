@@ -11,13 +11,6 @@ import {
 } from 'lucide-react';
 import type { DisciplineNotificationStackProps, DisciplineTaskItem } from './types';
 
-/**
- * Step 3: 21st.dev `abushaidislam7` Task Notification Stack -> Daily Discipline Stack
- * - Layered 3D stacked notification cards with spring physics
- * - Expand/Collapse stack fan (`กางทั้งหมด` / `ซ้อนการ์ด`)
- * - `Mark as Done` (celebratory spring completion + Confidence boost)
- * - `Remind Later` (smoothly cycles task to back of stack)
- */
 export const DisciplineNotificationStack: React.FC<DisciplineNotificationStackProps> = ({
   tasks,
   completedIds,
@@ -28,11 +21,9 @@ export const DisciplineNotificationStack: React.FC<DisciplineNotificationStackPr
 }) => {
   const [expanded, setExpanded] = useState<boolean>(false);
 
-  // Order pending tasks so deferred ("Remind Later") items move to the back of the queue
   const pendingQueue = useMemo(() => {
     const remaining = tasks.filter((t) => !completedIds.includes(t.id));
     if (deferredIds.length === 0) return remaining;
-
     const normal = remaining.filter((t) => !deferredIds.includes(t.id));
     const deferred = deferredIds
       .map((id) => remaining.find((t) => t.id === id))
@@ -46,202 +37,183 @@ export const DisciplineNotificationStack: React.FC<DisciplineNotificationStackPr
   return (
     <motion.section
       id="manifest-discipline-stack"
-      initial={{ opacity: 0, y: 16 }}
+      initial={{ opacity: 0, y: 12 }}
       animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.5, delay: 0.18, ease: [0.22, 1, 0.36, 1] }}
-      className="mf-rim-frame mf-rim-frame--subtle"
-      aria-label="ชุดการ์ดวินัยผู้บริหารประจำวัน"
+      transition={{ duration: 0.4, delay: 0.08 }}
+      className="mf-editorial-card"
+      aria-label="การ์ดวินัยประจำวัน"
     >
-      <div className="mf-surface" style={{ padding: '16px' }}>
-        <div className="mf-sec-head" style={{ marginBottom: 14 }}>
-          <div>
-            <div className="mf-eyebrow">Daily Discipline Stack</div>
-            <h2 className="mf-sec-title">
-              วินัยสร้างอำนาจวันนี้ ({doneCount}/{tasks.length})
-            </h2>
-          </div>
-
-          {pendingQueue.length > 1 && (
-            <motion.button
-              id="btn-discipline-toggle-fan"
-              type="button"
-              whileTap={{ scale: 0.94 }}
-              onClick={() => setExpanded((v) => !v)}
-              className="mf-ghost-btn"
-            >
-              {expanded ? <Layers size={13} /> : <Maximize2 size={13} />}
-              <span>{expanded ? 'ซ้อนการ์ด' : `กางทั้งหมด (${pendingQueue.length})`}</span>
-            </motion.button>
-          )}
+      <div className="mf-sec-head" style={{ marginBottom: 12 }}>
+        <div>
+          <div className="mf-eyebrow">Daily Discipline Stack</div>
+          <h2 className="mf-sec-title">
+            วินัยประจำวัน ({doneCount}/{tasks.length})
+          </h2>
         </div>
 
-        {pendingQueue.length === 0 ? (
-          <motion.div
-            initial={{ opacity: 0, scale: 0.95 }}
-            animate={{ opacity: 1, scale: 1 }}
-            transition={{ type: 'spring', stiffness: 280, damping: 24 }}
-            style={{
-              padding: '22px 16px',
-              borderRadius: 18,
-              background:
-                'radial-gradient(120% 100% at 50% 0%, rgba(212, 175, 55, 0.22) 0%, rgba(11, 19, 35, 0.95) 100%)',
-              border: '1px solid rgba(243, 229, 171, 0.36)',
-              textAlign: 'center',
-              display: 'flex',
-              flexDirection: 'column',
-              alignItems: 'center',
-              gap: 10,
-            }}
+        {pendingQueue.length > 1 && (
+          <button
+            id="btn-discipline-toggle-fan"
+            type="button"
+            onClick={() => setExpanded((v) => !v)}
+            className="btn-ghost"
+            style={{ width: 'auto', minHeight: 34, padding: '0 10px', borderRadius: 10, fontSize: 12 }}
           >
-            <div className="mf-vision-icon-orb" style={{ width: 48, height: 48, borderRadius: 16 }}>
-              <Crown size={24} color="#F3E5AB" />
-            </div>
-            <div>
-              <h3 className="mf-notif-title" style={{ fontSize: 16 }}>
-                พิชิตวินัยผู้บริหารครบทุกมิติแล้ว
-              </h3>
-              <p className="mf-notif-sub" style={{ marginTop: 4 }}>
-                มาตรฐานวันนี้สมบูรณ์แบบ — พลังความมั่นใจพุ่งสู่ระดับสูงสุด
-              </p>
-            </div>
-            <motion.button
-              id="btn-discipline-reset"
-              type="button"
-              whileTap={{ scale: 0.95 }}
-              onClick={onResetCycle}
-              className="mf-ghost-btn"
-              style={{ marginTop: 4 }}
-            >
-              <RotateCcw size={13} />
-              <span>เริ่มรอบวินัยใหม่</span>
-            </motion.button>
-          </motion.div>
-        ) : (
-          <div
-            className="mf-stack-viewport"
-            style={{
-              minHeight: expanded ? undefined : 176 + Math.min(pendingQueue.length - 1, 2) * 13,
-              display: expanded ? 'flex' : 'block',
-              flexDirection: 'column',
-              gap: expanded ? 10 : 0,
-            }}
-          >
-            <AnimatePresence initial={false} mode="popLayout">
-              {visibleCards.map((task, idx) => {
-                const isTop = idx === 0;
-                const isInteractive = expanded || isTop;
-                const IconComp = task.icon;
-                const isDeferred = deferredIds.includes(task.id);
-
-                return (
-                  <motion.article
-                    key={task.id}
-                    layout
-                    initial={{ opacity: 0, y: -14, scale: 0.94 }}
-                    animate={
-                      expanded
-                        ? { opacity: 1, y: 0, scale: 1 }
-                        : {
-                            opacity: 1 - idx * 0.24,
-                            y: idx * 13,
-                            scale: 1 - idx * 0.045,
-                          }
-                    }
-                    exit={{
-                      opacity: 0,
-                      x: 90,
-                      scale: 0.9,
-                      transition: { duration: 0.24 },
-                    }}
-                    transition={{ type: 'spring', stiffness: 340, damping: 28 }}
-                    style={
-                      expanded
-                        ? { position: 'relative', zIndex: 20 - idx }
-                        : {
-                            position: isTop ? 'relative' : 'absolute',
-                            top: 0,
-                            left: 0,
-                            right: 0,
-                            zIndex: 30 - idx * 5,
-                            pointerEvents: isInteractive ? 'auto' : 'none',
-                          }
-                    }
-                    className={`mf-notif-card-outer ${isTop ? 'mf-notif-card-outer--top' : ''}`}
-                  >
-                    <div className="mf-notif-card-inner">
-                      <div className="mf-notif-top">
-                        <div style={{ display: 'flex', alignItems: 'flex-start', gap: 11 }}>
-                          <div className="mf-vision-icon-orb" style={{ width: 38, height: 38 }}>
-                            <IconComp size={18} />
-                          </div>
-                          <div>
-                            <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap', marginBottom: 4 }}>
-                              <span className="mf-notif-cat">{task.category}</span>
-                              <span
-                                style={{
-                                  display: 'inline-flex',
-                                  alignItems: 'center',
-                                  gap: 3,
-                                  fontSize: 11,
-                                  color: '#F3E5AB',
-                                  fontWeight: 600,
-                                }}
-                              >
-                                <Flame size={12} color="#D4AF37" />
-                                {task.streakLabel}
-                              </span>
-                            </div>
-                            <h3 className="mf-notif-title">{task.title}</h3>
-                            <p className="mf-notif-sub">{task.subtitle}</p>
-                          </div>
-                        </div>
-
-                        <span className="mf-notif-points">{task.pointsLabel}</span>
-                      </div>
-
-                      {isInteractive && (
-                        <div className="mf-notif-actions">
-                          <span style={{ fontSize: 11.5, color: '#8E9BAE', display: 'inline-flex', alignItems: 'center', gap: 5 }}>
-                            <Clock size={12} color="#D4AF37" />
-                            {isDeferred ? 'เลื่อนมาท้ายคิว · รอลงมือ' : task.dueText}
-                          </span>
-
-                          <div style={{ display: 'flex', alignItems: 'center', gap: 7 }}>
-                            {pendingQueue.length > 1 && (
-                              <motion.button
-                                id={`btn-discipline-later-${task.id}`}
-                                type="button"
-                                whileTap={{ scale: 0.94 }}
-                                onClick={() => onRemindLater(task)}
-                                className="mf-later-btn"
-                              >
-                                <Clock size={13} />
-                                <span>เตือนภายหลัง</span>
-                              </motion.button>
-                            )}
-
-                            <motion.button
-                              id={`btn-discipline-done-${task.id}`}
-                              type="button"
-                              whileHover={{ scale: 1.02 }}
-                              whileTap={{ scale: 0.95 }}
-                              onClick={() => onCompleteTask(task)}
-                              className="mf-done-btn"
-                            >
-                              <Check size={14} strokeWidth={2.6} />
-                              <span>ทำสำเร็จ</span>
-                            </motion.button>
-                          </div>
-                        </div>
-                      )}
-                    </div>
-                  </motion.article>
-                );
-              })}
-            </AnimatePresence>
-          </div>
+            {expanded ? <Layers size={13} /> : <Maximize2 size={13} />}
+            <span>{expanded ? 'ซ้อนการ์ด' : `กางทั้งหมด (${pendingQueue.length})`}</span>
+          </button>
         )}
       </div>
+
+      {pendingQueue.length === 0 ? (
+        <motion.div
+          initial={{ opacity: 0, scale: 0.96 }}
+          animate={{ opacity: 1, scale: 1 }}
+          style={{
+            padding: '18px 14px',
+            borderRadius: 16,
+            background: 'var(--bg-2)',
+            border: '1px solid var(--line)',
+            textAlign: 'center',
+            display: 'flex',
+            flexDirection: 'column',
+            alignItems: 'center',
+            gap: 8,
+          }}
+        >
+          <div className="mf-icon-badge" style={{ width: 44, height: 44, borderRadius: 14 }}>
+            <Crown size={22} />
+          </div>
+          <div>
+            <h3 className="mf-notif-title">เก็บวินัยครบทุกข้อของวันนี้แล้ว</h3>
+            <p className="mf-notif-sub">รักษามาตรฐานต่อเนื่องทุกวันเพื่อผลลัพธ์ระยะยาว</p>
+          </div>
+          <button
+            id="btn-discipline-reset"
+            type="button"
+            onClick={onResetCycle}
+            className="btn-ghost"
+            style={{ width: 'auto', minHeight: 34, padding: '0 12px', borderRadius: 10, fontSize: 12 }}
+          >
+            <RotateCcw size={13} />
+            <span>เริ่มรอบใหม่</span>
+          </button>
+        </motion.div>
+      ) : (
+        <div
+          className="mf-stack-viewport"
+          style={{
+            minHeight: expanded ? undefined : 168 + Math.min(pendingQueue.length - 1, 2) * 11,
+            display: expanded ? 'flex' : 'block',
+            flexDirection: 'column',
+            gap: expanded ? 10 : 0,
+          }}
+        >
+          <AnimatePresence initial={false} mode="popLayout">
+            {visibleCards.map((task, idx) => {
+              const isTop = idx === 0;
+              const isInteractive = expanded || isTop;
+              const IconComp = task.icon;
+              const isDeferred = deferredIds.includes(task.id);
+
+              return (
+                <motion.article
+                  key={task.id}
+                  layout
+                  initial={{ opacity: 0, y: -12, scale: 0.95 }}
+                  animate={
+                    expanded
+                      ? { opacity: 1, y: 0, scale: 1 }
+                      : { opacity: 1 - idx * 0.25, y: idx * 11, scale: 1 - idx * 0.04 }
+                  }
+                  exit={{ opacity: 0, x: 80, scale: 0.92, transition: { duration: 0.22 } }}
+                  transition={{ type: 'spring', stiffness: 340, damping: 28 }}
+                  style={
+                    expanded
+                      ? { position: 'relative', zIndex: 20 - idx }
+                      : {
+                          position: isTop ? 'relative' : 'absolute',
+                          top: 0,
+                          left: 0,
+                          right: 0,
+                          zIndex: 30 - idx * 5,
+                          pointerEvents: isInteractive ? 'auto' : 'none',
+                        }
+                  }
+                  className={`mf-notif-card ${isTop ? 'mf-notif-card--top' : ''}`}
+                >
+                  <div style={{ opacity: isInteractive ? 1 : 0 }}>
+                    <div className="mf-sec-head" style={{ alignItems: 'flex-start' }}>
+                      <div style={{ display: 'flex', alignItems: 'flex-start', gap: 10 }}>
+                        <div className="mf-icon-badge">
+                          <IconComp size={17} />
+                        </div>
+                        <div>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap', marginBottom: 3 }}>
+                            <span className="mf-notif-cat">{task.category}</span>
+                            <span
+                              style={{
+                                display: 'inline-flex',
+                                alignItems: 'center',
+                                gap: 3,
+                                fontSize: 11,
+                                color: 'var(--mf-gold-ink)',
+                                fontWeight: 600,
+                              }}
+                            >
+                              <Flame size={12} />
+                              {task.streakLabel}
+                            </span>
+                          </div>
+                          <h3 className="mf-notif-title">{task.title}</h3>
+                          <p className="mf-notif-sub">{task.subtitle}</p>
+                        </div>
+                      </div>
+
+                      <span className="mf-notif-points">{task.pointsLabel}</span>
+                    </div>
+
+                    {isInteractive && (
+                      <div className="mf-notif-actions" style={{ marginTop: 10 }}>
+                        <span style={{ fontSize: 11.5, color: 'var(--text-3)', display: 'inline-flex', alignItems: 'center', gap: 5 }}>
+                          <Clock size={12} />
+                          {isDeferred ? 'เลื่อนมาท้ายคิว' : task.dueText}
+                        </span>
+
+                        <div className="row" style={{ gap: 6 }}>
+                          {pendingQueue.length > 1 && (
+                            <button
+                              id={`btn-discipline-later-${task.id}`}
+                              type="button"
+                              onClick={() => onRemindLater(task)}
+                              className="btn-ghost"
+                              style={{ width: 'auto', minHeight: 34, padding: '0 11px', borderRadius: 10, fontSize: 12 }}
+                            >
+                              <Clock size={13} />
+                              <span>เตือนภายหลัง</span>
+                            </button>
+                          )}
+
+                          <button
+                            id={`btn-discipline-done-${task.id}`}
+                            type="button"
+                            onClick={() => onCompleteTask(task)}
+                            className="btn-gold"
+                            style={{ width: 'auto', minHeight: 34, padding: '0 13px', borderRadius: 10, fontSize: 12.5 }}
+                          >
+                            <Check size={14} strokeWidth={2.5} />
+                            <span>ทำสำเร็จ</span>
+                          </button>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                </motion.article>
+              );
+            })}
+          </AnimatePresence>
+        </div>
+      )}
     </motion.section>
   );
 };

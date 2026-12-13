@@ -693,13 +693,13 @@ export default function CloudIntegrationsSheet({ onClose }) {
         <div className="card stack" id="cloud-deploy-remix-hub" style={{ gap: 10, padding: 14 }}>
           <div className="between" style={{ alignItems: 'flex-start', gap: 8 }}>
             <div>
-              <div style={{ fontWeight: 700, fontSize: 14 }}>One-Click Deploy · Vercel &amp; Remix</div>
+              <div style={{ fontWeight: 700, fontSize: 14 }}>One-Click Deploy · Vercel &amp; Base44</div>
               <div className="label-xs">
-                โคลนขึ้น Vercel ของคุณในคลิกเดียว เปิดเวอร์ชันเฟรมเวิร์ก Remix หรือเข้าเว็บบน Base44 Hosting
+                โคลนหรือ Remix แอปตัวหลักขึ้น Vercel ในคลิกเดียว เปิดเว็บบน Base44 Hosting หรือคุยกับ CFO Agent
               </div>
             </div>
             <span className="menu-hint-pill" style={{ color: '#10b981', borderColor: 'rgba(16,185,129,0.35)' }}>
-              LIVE MULTI-HOST
+              UNIFIED v27
             </span>
           </div>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 8 }}>
@@ -711,17 +711,7 @@ export default function CloudIntegrationsSheet({ onClose }) {
               className="btn-gold"
               style={{ textDecoration: 'none', minHeight: 40, fontSize: 12.5, padding: '0 10px', textAlign: 'center' }}
             >
-              ▲ Deploy to Vercel
-            </a>
-            <a
-              id="link-open-remix-edition"
-              href="https://ce-money-tracker-remix.vercel.app"
-              target="_blank"
-              rel="noreferrer"
-              className="btn-ghost"
-              style={{ textDecoration: 'none', minHeight: 40, fontSize: 12.5, padding: '0 10px', justifyContent: 'center' }}
-            >
-              ⚡ เปิดเวอร์ชัน Remix
+              ▲ Deploy / Remix
             </a>
             <a
               id="link-open-base44-site"
@@ -729,7 +719,7 @@ export default function CloudIntegrationsSheet({ onClose }) {
               target="_blank"
               rel="noreferrer"
               className="btn-ghost"
-              style={{ textDecoration: 'none', minHeight: 38, fontSize: 12, padding: '0 10px', justifyContent: 'center' }}
+              style={{ textDecoration: 'none', minHeight: 40, fontSize: 12.5, padding: '0 10px', justifyContent: 'center' }}
             >
               🌐 เว็บ Base44 Live
             </a>
@@ -741,7 +731,17 @@ export default function CloudIntegrationsSheet({ onClose }) {
               className="btn-ghost"
               style={{ textDecoration: 'none', minHeight: 38, fontSize: 12, padding: '0 10px', justifyContent: 'center' }}
             >
-              🧬 Remix บน Base44
+              🧬 Base44 Entities
+            </a>
+            <a
+              id="link-open-cfo-agent"
+              href="https://ce-cfo-agent.vercel.app"
+              target="_blank"
+              rel="noreferrer"
+              className="btn-ghost"
+              style={{ textDecoration: 'none', minHeight: 38, fontSize: 12, padding: '0 10px', justifyContent: 'center' }}
+            >
+              🤖 CFO Agent AI
             </a>
           </div>
         </div>

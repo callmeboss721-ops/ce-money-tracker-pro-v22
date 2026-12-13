@@ -14,15 +14,10 @@ function probeWebGLSupport(): boolean {
   }
 }
 
-/**
- * 21st.dev `dillionverma / cobe` Navy-Gold Interactive Globe
- * - Uses genuine `cobe` v2 WebGL globe + sovereign capital arcs when WebGL is available.
- * - Falls back seamlessly to a precision 2D Fibonacci Dot-Matrix + Champagne Arc renderer
- *   in WebGL-restricted WebViews or headless environments.
- */
 export const ManifestGlobe: React.FC<ManifestGlobeProps> = ({
-  size = 236,
+  size = 212,
   isLocked = false,
+  lightSurface = false,
   hubs = SOVEREIGN_FINANCIAL_HUBS,
   className = '',
 }) => {
@@ -30,16 +25,19 @@ export const ManifestGlobe: React.FC<ManifestGlobeProps> = ({
   const fallbackCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const pointerDownRef = useRef(false);
   const lastXRef = useRef(0);
-  const phiRef = useRef(2.82); // Centered toward Bangkok / Asia-Europe corridor
+  const phiRef = useRef(2.82);
   const velocityRef = useRef(0);
   const isLockedRef = useRef(isLocked);
   isLockedRef.current = isLocked;
 
-  const [useWebGL, setUseWebGL] = useState<boolean>(() => probeWebGLSupport());
+  const [useWebGL, setUseWebGL] = useState<boolean>(false);
 
-  // Precompute Fibonacci lattice + 3D arcs for the 2D fallback renderer
+  useEffect(() => {
+    setUseWebGL(probeWebGLSupport());
+  }, []);
+
   const fallbackSphere = useMemo(() => {
-    const numPoints = 640;
+    const numPoints = 600;
     const goldenRatio = (1 + Math.sqrt(5)) / 2;
     const clusters: Array<[number, number, number]> = [
       [15, 102, 22],
@@ -89,7 +87,7 @@ export const ManifestGlobe: React.FC<ManifestGlobeProps> = ({
 
     const primary = beacons[0];
     const arcs = beacons.slice(1, 4).map((target) => {
-      const steps = 22;
+      const steps = 20;
       return Array.from({ length: steps + 1 }, (_, s) => {
         const t = s / steps;
         const lx = primary.x * (1 - t) + target.x * t;
@@ -104,7 +102,6 @@ export const ManifestGlobe: React.FC<ManifestGlobeProps> = ({
     return { points, beacons, arcs };
   }, [hubs]);
 
-  // Primary Cobe v2 WebGL Effect
   useEffect(() => {
     if (!useWebGL) return undefined;
     const canvas = webglCanvasRef.current;
@@ -123,41 +120,41 @@ export const ManifestGlobe: React.FC<ManifestGlobeProps> = ({
         height: size * dpr,
         phi: phiRef.current,
         theta: 0.24,
-        dark: 1,
-        diffuse: 1.38,
-        mapSamples: 14000,
-        mapBrightness: 6.4,
-        mapBaseBrightness: 0.08,
-        // Deep Midnight Navy base + Champagne Bullion markers + Warm Gold rim glow
-        baseColor: [0.08, 0.13, 0.24],
-        markerColor: [0.95, 0.9, 0.67],
-        glowColor: [0.22, 0.18, 0.08],
-        arcColor: [0.83, 0.69, 0.22],
-        arcWidth: 0.55,
-        arcHeight: 0.26,
+        dark: lightSurface ? 0 : 1,
+        diffuse: 1.35,
+        mapSamples: 13000,
+        mapBrightness: lightSurface ? 5.2 : 6.2,
+        mapBaseBrightness: lightSurface ? 0.15 : 0.08,
+        baseColor: lightSurface ? [0.88, 0.92, 0.98] : [0.09, 0.18, 0.36],
+        markerColor: lightSurface ? [0.15, 0.39, 0.92] : [0.95, 0.9, 0.67],
+        glowColor: lightSurface ? [0.82, 0.89, 1.0] : [0.14, 0.28, 0.56],
+        arcColor: lightSurface ? [0.15, 0.39, 0.92] : [0.95, 0.9, 0.67],
+        arcWidth: 0.5,
+        arcHeight: 0.24,
         markerElevation: 0.02,
         markers: hubs.map((h) => ({
           location: [h.lat, h.lng],
-          size: h.primary ? 0.075 : 0.048,
-          color: h.primary ? [1, 0.96, 0.82] : [0.83, 0.69, 0.22],
+          size: h.primary ? 0.07 : 0.045,
+          color: lightSurface
+            ? [0.15, 0.39, 0.92]
+            : h.primary
+              ? [1, 0.96, 0.82]
+              : [0.56, 0.78, 1.0],
         })),
         arcs: hubs.slice(1, 4).map((target) => ({
           from: [primaryHub.lat, primaryHub.lng],
           to: [target.lat, target.lng],
-          color: [0.95, 0.9, 0.67],
+          color: lightSurface ? [0.15, 0.39, 0.92] : [0.95, 0.9, 0.67],
         })),
       });
 
       const tick = () => {
         if (!pointerDownRef.current) {
-          const speed = isLockedRef.current ? 0.0085 : 0.0042;
+          const speed = isLockedRef.current ? 0.0082 : 0.004;
           phiRef.current += speed + velocityRef.current;
           velocityRef.current *= 0.93;
         }
-        globe?.update({
-          phi: phiRef.current,
-          glowColor: isLockedRef.current ? [0.3, 0.24, 0.1] : [0.2, 0.16, 0.07],
-        });
+        globe?.update({ phi: phiRef.current });
         rafId = requestAnimationFrame(tick);
       };
       rafId = requestAnimationFrame(tick);
@@ -169,9 +166,8 @@ export const ManifestGlobe: React.FC<ManifestGlobeProps> = ({
       if (rafId) cancelAnimationFrame(rafId);
       globe?.destroy();
     };
-  }, [useWebGL, size, hubs]);
+  }, [useWebGL, size, hubs, lightSurface]);
 
-  // High-DPI 2D Canvas Sovereign Globe Fallback (when WebGL is disabled/unavailable)
   useEffect(() => {
     if (useWebGL) return undefined;
     const canvas = fallbackCanvasRef.current;
@@ -185,7 +181,6 @@ export const ManifestGlobe: React.FC<ManifestGlobeProps> = ({
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
     let rafId = 0;
-    let t = 0;
     const tilt = 0.24;
     const cosT = Math.cos(tilt);
     const sinT = Math.sin(tilt);
@@ -201,59 +196,35 @@ export const ManifestGlobe: React.FC<ManifestGlobeProps> = ({
     };
 
     const draw = () => {
-      t += 0.025;
       if (!pointerDownRef.current) {
-        const speed = isLockedRef.current ? 0.0085 : 0.0042;
-        phiRef.current += speed + velocityRef.current;
+        phiRef.current += (isLockedRef.current ? 0.0082 : 0.004) + velocityRef.current;
         velocityRef.current *= 0.93;
       }
-
       ctx.clearRect(0, 0, size, size);
       const cx = size / 2;
       const cy = size / 2;
       const radius = size * 0.39;
 
-      const halo = ctx.createRadialGradient(cx - radius * 0.25, cy - radius * 0.25, radius * 0.2, cx, cy, radius * 1.24);
-      halo.addColorStop(0, 'rgba(21, 34, 62, 0.72)');
-      halo.addColorStop(0.68, 'rgba(8, 13, 26, 0.88)');
-      halo.addColorStop(0.92, 'rgba(212, 175, 55, 0.16)');
-      halo.addColorStop(1, 'rgba(212, 175, 55, 0)');
-      ctx.beginPath();
-      ctx.arc(cx, cy, radius * 1.22, 0, Math.PI * 2);
-      ctx.fillStyle = halo;
-      ctx.fill();
-
-      const core = ctx.createRadialGradient(cx - radius * 0.38, cy - radius * 0.38, radius * 0.05, cx, cy, radius);
-      core.addColorStop(0, 'rgba(30, 46, 82, 0.78)');
-      core.addColorStop(0.55, 'rgba(10, 17, 32, 0.94)');
-      core.addColorStop(1, 'rgba(4, 7, 13, 0.99)');
       ctx.beginPath();
       ctx.arc(cx, cy, radius, 0, Math.PI * 2);
-      ctx.fillStyle = core;
+      ctx.fillStyle = lightSurface ? 'rgba(37, 99, 235, 0.08)' : 'rgba(12, 26, 54, 0.65)';
       ctx.fill();
 
       const phi = phiRef.current;
       for (const pt of fallbackSphere.points) {
         const p = project(pt.x, pt.y, pt.z, phi, radius, cx, cy);
-        if (p.depth > -0.2) {
-          const vis = Math.max(0, (p.depth + 0.2) / 1.2);
-          if (pt.isLand) {
-            const twinkle = 0.82 + 0.18 * Math.sin(t * 1.6 + pt.seed);
-            const alpha = vis * 0.92 * twinkle;
-            ctx.fillStyle = p.depth > 0.55 ? `rgba(243, 229, 171, ${alpha})` : `rgba(212, 175, 55, ${alpha * 0.85})`;
-            ctx.beginPath();
-            ctx.arc(p.sx, p.sy, p.depth > 0.4 ? 1.45 : 1.1, 0, Math.PI * 2);
-            ctx.fill();
-          } else if (p.depth > 0) {
-            ctx.fillStyle = `rgba(142, 155, 174, ${vis * 0.17})`;
-            ctx.beginPath();
-            ctx.arc(p.sx, p.sy, 0.75, 0, Math.PI * 2);
-            ctx.fill();
-          }
+        if (p.depth > -0.15 && pt.isLand) {
+          const vis = Math.max(0, (p.depth + 0.15) / 1.15);
+          ctx.fillStyle = lightSurface
+            ? `rgba(37, 99, 235, ${vis * 0.75})`
+            : `rgba(243, 229, 171, ${vis * 0.88})`;
+          ctx.beginPath();
+          ctx.arc(p.sx, p.sy, p.depth > 0.4 ? 1.35 : 1.0, 0, Math.PI * 2);
+          ctx.fill();
         }
       }
 
-      fallbackSphere.arcs.forEach((segs, idx) => {
+      fallbackSphere.arcs.forEach((segs) => {
         ctx.beginPath();
         let started = false;
         for (const s of segs) {
@@ -269,85 +240,41 @@ export const ManifestGlobe: React.FC<ManifestGlobeProps> = ({
             started = false;
           }
         }
-        ctx.strokeStyle = isLockedRef.current ? 'rgba(243, 229, 171, 0.52)' : 'rgba(212, 175, 55, 0.30)';
+        ctx.strokeStyle = lightSurface ? 'rgba(37, 99, 235, 0.32)' : 'rgba(243, 229, 171, 0.42)';
         ctx.lineWidth = 1.1;
         ctx.stroke();
-
-        const pkt = segs[Math.floor((t * 8 + idx * 7) % segs.length)];
-        if (pkt) {
-          const pp = project(pkt.x, pkt.y, pkt.z, phi, radius, cx, cy);
-          if (pp.depth > 0.05) {
-            ctx.beginPath();
-            ctx.arc(pp.sx, pp.sy, 1.9, 0, Math.PI * 2);
-            ctx.fillStyle = '#F3E5AB';
-            ctx.fill();
-          }
-        }
       });
-
-      fallbackSphere.beacons.forEach((b, idx) => {
-        const p = project(b.x, b.y, b.z, phi, radius, cx, cy);
-        if (p.depth > 0.05) {
-          const pulse = (Math.sin(t * 2.4 + idx * 1.4) + 1) * 0.5;
-          ctx.beginPath();
-          ctx.arc(p.sx, p.sy, b.primary ? 4 + pulse * 6.5 : 2.5 + pulse * 4, 0, Math.PI * 2);
-          ctx.strokeStyle = b.primary
-            ? `rgba(243, 229, 171, ${(1 - pulse) * 0.75})`
-            : `rgba(212, 175, 55, ${(1 - pulse) * 0.55})`;
-          ctx.lineWidth = 1.1;
-          ctx.stroke();
-
-          ctx.beginPath();
-          ctx.arc(p.sx, p.sy, b.primary ? 2.6 : 1.9, 0, Math.PI * 2);
-          ctx.fillStyle = b.primary ? '#FFF6D6' : '#F3E5AB';
-          ctx.fill();
-        }
-      });
-
-      const rim = ctx.createLinearGradient(cx - radius, cy - radius, cx + radius, cy + radius);
-      rim.addColorStop(0, 'rgba(243, 229, 171, 0.62)');
-      rim.addColorStop(0.45, 'rgba(212, 175, 55, 0.20)');
-      rim.addColorStop(1, 'rgba(212, 175, 55, 0.36)');
-      ctx.beginPath();
-      ctx.arc(cx, cy, radius, 0, Math.PI * 2);
-      ctx.strokeStyle = rim;
-      ctx.lineWidth = 1.15;
-      ctx.stroke();
 
       rafId = requestAnimationFrame(draw);
     };
 
     draw();
     return () => cancelAnimationFrame(rafId);
-  }, [useWebGL, size, fallbackSphere]);
-
-  const onPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
-    pointerDownRef.current = true;
-    lastXRef.current = e.clientX;
-  };
-
-  const onPointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (!pointerDownRef.current) return;
-    const dx = e.clientX - lastXRef.current;
-    lastXRef.current = e.clientX;
-    phiRef.current += dx * 0.011;
-    velocityRef.current = dx * 0.0035;
-  };
-
-  const onPointerUp = () => {
-    pointerDownRef.current = false;
-  };
+  }, [useWebGL, size, fallbackSphere, lightSurface]);
 
   return (
     <div
       className={`mf-globe-touch ${className}`.trim()}
       style={{ width: size, height: size }}
-      onPointerDown={onPointerDown}
-      onPointerMove={onPointerMove}
-      onPointerUp={onPointerUp}
-      onPointerLeave={onPointerUp}
-      title="ลากเพื่อหมุนลูกโลกวิสัยทัศน์ (Bangkok · Zurich · NYC · Tokyo)"
-      aria-label="ลูกโลกวิสัยทัศน์การเงินระดับโลก"
+      onPointerDown={(e) => {
+        pointerDownRef.current = true;
+        lastXRef.current = e.clientX;
+      }}
+      onPointerMove={(e) => {
+        if (!pointerDownRef.current) return;
+        const dx = e.clientX - lastXRef.current;
+        lastXRef.current = e.clientX;
+        phiRef.current += dx * 0.011;
+        velocityRef.current = dx * 0.0035;
+      }}
+      onPointerUp={() => {
+        pointerDownRef.current = false;
+      }}
+      onPointerLeave={() => {
+        pointerDownRef.current = false;
+      }}
+      title="ลากเพื่อหมุนลูกโลกวิสัยทัศน์"
+      aria-label="ลูกโลกวิสัยทัศน์การเงิน"
     >
       {useWebGL ? (
         <canvas

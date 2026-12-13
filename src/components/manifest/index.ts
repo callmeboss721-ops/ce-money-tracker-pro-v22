@@ -6,4 +6,4 @@ export { VisionShuffleDeck } from './VisionShuffleDeck';
 export { MoodPicker } from './MoodPicker';
 export { DisciplineNotificationStack } from './DisciplineNotificationStack';
 export { LifeAreaProgress } from './LifeAreaProgress';
-export { ManifestLifeView } from './ManifestLifeView';
+export { ManifestLifeView, useManifestController } from './ManifestLifeView';

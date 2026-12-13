@@ -1,78 +1,40 @@
 /* ============================================================================
- * CE MONEY TRACKER PRO — SOVEREIGN MANIFEST DESIGN SYSTEM (v24)
- * Aesthetic: The Wolf of Wall Street · Private Bank Penthouse Dark Luxury
- * Lighting: Rembrandt Top-Left Directional Spotlight + 1px Champagne Rim Light
- * Palette:
- *   Obsidian Void:    #05070B
- *   Midnight Navy:    #0B1220 -> #101A2E
- *   Metallic Bullion: #D4AF37
- *   Champagne Silk:   #F3E5AB
- *   Slate Cashmere:   #8E9BAE
+ * CE MONEY TRACKER PRO — UNIFIED EDITORIAL + MANIFEST DESIGN SYSTEM (v27)
+ * Blends executive Manifest power seamlessly into CE Money Tracker Pro's
+ * signature Dual-Mode aesthetic (Daylight Alabaster/Sapphire & Slate Dark),
+ * keeping ONLY the top Hero in signature Deep Navy / Azure / Crypto / Glass
+ * while all cards below harmonize 100% with `var(--surface)` & `var(--accent)`.
  * ========================================================================== */
 
 .mf-stage {
-  --mf-void: #05070b;
-  --mf-navy-deep: #090f1c;
-  --mf-navy-mid: #0e1729;
-  --mf-navy-elev: #132038;
-  --mf-bullion: #d4af37;
-  --mf-champagne: #f3e5ab;
-  --mf-champagne-bright: #fff7d6;
-  --mf-cashmere: #8e9bae;
-  --mf-slate-dim: #5d6b82;
-  --mf-emerald: #34d399;
-  --mf-rim: linear-gradient(
-    135deg,
-    rgba(243, 229, 171, 0.42) 0%,
-    rgba(212, 175, 55, 0.15) 34%,
-    rgba(15, 23, 42, 0.55) 72%,
-    rgba(212, 175, 55, 0.24) 100%
-  );
-  --mf-rim-subtle: linear-gradient(
-    135deg,
-    rgba(243, 229, 171, 0.24) 0%,
-    rgba(212, 175, 55, 0.09) 38%,
-    rgba(15, 23, 42, 0.6) 100%
-  );
-
+  --mf-gold-ink: #b45309;
+  --mf-gold-pill-bg: rgba(217, 119, 6, 0.1);
+  --mf-gold-pill-bd: rgba(217, 119, 6, 0.24);
+  --mf-gold-bar: linear-gradient(90deg, var(--accent) 0%, #3b82f6 65%, #d97706 100%);
   display: flex;
   flex-direction: column;
-  gap: 16px;
-  color: #f8fafc;
+  gap: 14px;
+  color: var(--text);
 }
 
-/* 1px Directional Champagne Rim-Light Frame */
-.mf-rim-frame {
+:root[data-theme='slate'] .mf-stage {
+  --mf-gold-ink: #f3e5ab;
+  --mf-gold-pill-bg: rgba(212, 175, 55, 0.14);
+  --mf-gold-pill-bd: rgba(243, 229, 171, 0.28);
+  --mf-gold-bar: linear-gradient(90deg, #2563eb 0%, #38bdf8 58%, #f3e5ab 100%);
+}
+
+/* Native Editorial Card Container (matches .card in index.css) */
+.mf-editorial-card {
   position: relative;
-  border-radius: 24px;
-  padding: 1px;
-  background: var(--mf-rim);
-  box-shadow:
-    0 22px 48px -16px rgba(3, 6, 14, 0.78),
-    0 4px 16px -4px rgba(212, 175, 55, 0.08);
+  border-radius: var(--r-lg, 22px);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow-card);
+  padding: 16px;
   overflow: hidden;
 }
 
-.mf-rim-frame--subtle {
-  background: var(--mf-rim-subtle);
-  box-shadow: 0 16px 36px -14px rgba(3, 6, 14, 0.68);
-}
-
-.mf-surface {
-  position: relative;
-  border-radius: 23px;
-  background-color: var(--mf-navy-deep);
-  background-image: radial-gradient(
-    125% 95% at 8% 0%,
-    rgba(212, 175, 55, 0.16) 0%,
-    rgba(16, 26, 46, 0.74) 46%,
-    rgba(6, 10, 18, 0.98) 100%
-  );
-  padding: 18px;
-  overflow: hidden;
-}
-
-/* Section Headers inside Manifest View */
 .mf-sec-head {
   display: flex;
   align-items: center;
@@ -81,12 +43,12 @@
 }
 
 .mf-eyebrow {
-  font-family: 'Bricolage Grotesque', 'IBM Plex Sans Thai', sans-serif;
+  font-family: var(--f-display);
   font-size: 10.5px;
   font-weight: 700;
-  letter-spacing: 0.14em;
+  letter-spacing: 0.09em;
   text-transform: uppercase;
-  color: var(--mf-bullion);
+  color: var(--accent);
 }
 
 .mf-sec-title {
@@ -94,54 +56,49 @@
   font-size: 15.5px;
   font-weight: 700;
   letter-spacing: -0.01em;
-  color: #f8fafc;
+  color: var(--text);
 }
 
 .mf-sec-sub {
   font-size: 12px;
-  color: var(--mf-cashmere);
+  color: var(--text-2);
 }
 
 /* ============================================================================
- * 1. MANIFEST HERO CARD + GLOBE
+ * 1. UNIFIED HERO CARD (Matches Overview .bento-hero skins + Cobe Globe + Momentum)
  * ========================================================================== */
 
-.mf-hero-surface {
+.mf-unified-hero {
   position: relative;
-  border-radius: 23px;
-  background-color: #080e1b;
-  background-image:
-    radial-gradient(120% 95% at 6% 0%, rgba(212, 175, 55, 0.20) 0%, rgba(16, 26, 46, 0.72) 45%, rgba(5, 8, 15, 0.99) 100%);
-  padding: 20px 18px 18px;
+  border-radius: var(--r-lg, 22px);
+  padding: 18px;
   overflow: hidden;
-  min-height: 256px;
   display: flex;
   flex-direction: column;
-  justify-content: space-between;
-  gap: 16px;
+  gap: 14px;
+}
+
+.mf-unified-hero--themed {
+  color: #ffffff;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+}
+
+.mf-unified-hero--classic {
+  background: var(--hero-bg);
+  color: var(--text);
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow-card);
 }
 
 .mf-hero-globe-wrap {
   position: absolute;
-  right: -46px;
-  top: 50%;
-  transform: translateY(-50%);
-  z-index: 2;
-  opacity: 0.96;
+  right: -44px;
+  top: 4px;
+  z-index: 1;
+  opacity: 0.85;
   pointer-events: auto;
-}
-
-.mf-hero-globe-vignette {
-  pointer-events: none;
-  position: absolute;
-  inset: 0 auto 0 -6px;
-  width: 112px;
-  background: linear-gradient(
-    90deg,
-    #080e1b 4%,
-    rgba(8, 14, 27, 0.76) 48%,
-    rgba(8, 14, 27, 0) 100%
-  );
+  -webkit-mask-image: radial-gradient(circle at 58% 50%, #000 48%, rgba(0, 0, 0, 0.45) 68%, transparent 82%);
+  mask-image: radial-gradient(circle at 58% 50%, #000 48%, rgba(0, 0, 0, 0.45) 68%, transparent 82%);
 }
 
 .mf-globe-touch {
@@ -157,252 +114,274 @@
 
 .mf-hero-top {
   position: relative;
-  z-index: 4;
+  z-index: 3;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
+  gap: 6px;
 }
 
-.mf-status-tag {
+.mf-hero-pill {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  padding: 5px 11px;
+  gap: 5px;
+  padding: 5px 10px;
   border-radius: 999px;
-  background: rgba(16, 26, 46, 0.88);
-  border: 1px solid rgba(212, 175, 55, 0.34);
-  color: var(--mf-champagne);
-  font-size: 10.5px;
+  font-size: 11px;
   font-weight: 700;
-  letter-spacing: 0.11em;
-  text-transform: uppercase;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.mf-unified-hero--themed .mf-hero-pill {
+  background: rgba(255, 255, 255, 0.13);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  color: #f8fafc;
   backdrop-filter: blur(10px);
+}
+
+.mf-unified-hero--classic .mf-hero-pill {
+  background: var(--accent-soft);
+  border: 1px solid var(--line);
+  color: var(--accent);
 }
 
 .mf-confidence-pill {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  padding: 4px 11px 4px 6px;
+  gap: 7px;
+  padding: 3px 10px 3px 5px;
   border-radius: 999px;
-  background: rgba(8, 13, 25, 0.86);
-  border: 1px solid rgba(243, 229, 171, 0.25);
-  backdrop-filter: blur(12px);
 }
 
-.mf-confidence-meta {
-  display: flex;
-  flex-direction: column;
-  line-height: 1.1;
+.mf-unified-hero--themed .mf-confidence-pill {
+  background: rgba(6, 14, 30, 0.52);
+  border: 1px solid rgba(243, 229, 171, 0.32);
+  backdrop-filter: blur(10px);
 }
 
-.mf-confidence-lbl {
-  font-size: 9.5px;
-  font-weight: 600;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--mf-cashmere);
-}
-
-.mf-confidence-val {
-  font-family: 'JetBrains Mono', monospace;
-  font-size: 13px;
-  font-weight: 800;
-  color: var(--mf-champagne-bright);
-  font-variant-numeric: tabular-nums;
+.mf-unified-hero--classic .mf-confidence-pill {
+  background: var(--bg-2);
+  border: 1px solid var(--line);
 }
 
 .mf-hero-body {
   position: relative;
-  z-index: 4;
-  max-width: 72%;
+  z-index: 3;
+  max-width: 74%;
   display: flex;
   flex-direction: column;
-  gap: 8px;
-}
-
-@media (max-width: 390px) {
-  .mf-hero-body {
-    max-width: 76%;
-  }
-  .mf-hero-globe-wrap {
-    right: -58px;
-  }
-}
-
-.mf-affirmation-kicker {
-  font-size: 11px;
-  font-weight: 600;
-  color: var(--mf-bullion);
-  letter-spacing: 0.04em;
-  display: inline-flex;
-  align-items: center;
   gap: 6px;
 }
 
 .mf-affirmation-quote {
   margin: 0;
-  font-size: 17.5px;
+  font-size: 16px;
   font-weight: 700;
   line-height: 1.44;
   letter-spacing: -0.01em;
-  color: #ffffff;
-  text-shadow: 0 2px 18px rgba(0, 0, 0, 0.65);
 }
 
-.mf-hero-footer {
+.mf-unified-hero--themed .mf-affirmation-quote {
+  color: #ffffff;
+  text-shadow: 0 2px 14px rgba(0, 0, 0, 0.35);
+}
+
+.mf-unified-hero--classic .mf-affirmation-quote {
+  color: var(--text);
+}
+
+.mf-hero-actions {
   position: relative;
-  z-index: 4;
+  z-index: 3;
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 10px;
+  gap: 8px;
   flex-wrap: wrap;
 }
 
-.mf-intent-btn {
+.mf-hero-cta {
   width: auto;
   display: inline-flex;
   align-items: center;
-  justify-content: center;
-  gap: 8px;
-  min-height: 40px;
-  padding: 0 16px;
-  border-radius: 13px;
-  border: 1px solid rgba(243, 229, 171, 0.55);
-  background: linear-gradient(135deg, #f3e5ab 0%, #d4af37 52%, #b68d23 100%);
-  color: #070b13;
-  font-weight: 800;
-  font-size: 13px;
-  letter-spacing: 0.01em;
-  cursor: pointer;
-  box-shadow: 0 10px 24px -6px rgba(212, 175, 55, 0.45);
-}
-
-.mf-intent-btn--locked {
-  background: linear-gradient(135deg, rgba(20, 34, 58, 0.95) 0%, rgba(11, 19, 34, 0.98) 100%);
-  color: var(--mf-champagne);
-  border-color: rgba(212, 175, 55, 0.5);
-  box-shadow: 0 8px 22px -6px rgba(212, 175, 55, 0.22);
-}
-
-.mf-ghost-btn {
-  width: auto;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
   gap: 6px;
   min-height: 36px;
-  padding: 0 12px;
+  padding: 0 14px;
   border-radius: 11px;
-  border: 1px solid rgba(142, 155, 174, 0.24);
-  background: rgba(15, 24, 42, 0.72);
-  color: #e2e8f0;
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.mf-unified-hero--themed .mf-hero-cta {
+  background: #ffffff;
+  color: #0a1a36;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.2);
+}
+
+.mf-unified-hero--themed .mf-hero-cta--locked {
+  background: rgba(16, 185, 129, 0.22);
+  color: #a7f3d0;
+  border: 1px solid rgba(167, 243, 208, 0.4);
+  box-shadow: none;
+}
+
+.mf-unified-hero--classic .mf-hero-cta {
+  background: var(--accent);
+  color: #ffffff;
+}
+
+.mf-unified-hero--classic .mf-hero-cta--locked {
+  background: var(--income-soft);
+  color: var(--income);
+  border: 1px solid rgba(5, 150, 105, 0.25);
+}
+
+.mf-hero-subbtn {
+  width: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 36px;
+  padding: 0 11px;
+  border-radius: 11px;
   font-size: 12px;
   font-weight: 600;
   cursor: pointer;
-  backdrop-filter: blur(8px);
 }
 
-.mf-ghost-btn:hover {
-  border-color: rgba(212, 175, 55, 0.45);
-  color: var(--mf-champagne);
+.mf-unified-hero--themed .mf-hero-subbtn {
+  background: rgba(255, 255, 255, 0.12);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  color: #f1f5f9;
+}
+
+.mf-unified-hero--classic .mf-hero-subbtn {
+  background: var(--bg-2);
+  border: 1px solid var(--line);
+  color: var(--text-2);
+}
+
+/* Integrated Original 3-Column LifeOS Momentum Strip inside Hero */
+.mf-hero-momentum-strip {
+  position: relative;
+  z-index: 3;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  padding-top: 12px;
+}
+
+.mf-unified-hero--themed .mf-hero-momentum-strip {
+  border-top: 1px solid rgba(255, 255, 255, 0.15);
+}
+
+.mf-unified-hero--classic .mf-hero-momentum-strip {
+  border-top: 1px solid var(--line-2);
+}
+
+.mf-momentum-lbl {
+  font-size: 11px;
+  opacity: 0.78;
+}
+
+.mf-momentum-val {
+  font-family: var(--f-num);
+  font-size: 14px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
 }
 
 .mf-shockwave {
   pointer-events: none;
   position: absolute;
-  left: 52px;
-  bottom: 24px;
-  width: 110px;
-  height: 110px;
+  left: 48px;
+  top: 110px;
+  width: 100px;
+  height: 100px;
   border-radius: 50%;
-  border: 1.5px solid var(--mf-champagne);
-  z-index: 3;
+  border: 1.5px solid rgba(243, 229, 171, 0.85);
+  z-index: 2;
 }
 
 /* ============================================================================
- * 2. VISION CARD SHUFFLE DECK (21st.dev abushaidislam7 adaptation)
+ * 2. VISION CARD SHUFFLE DECK (Dual-Mode Editorial Cards)
  * ========================================================================== */
 
 .mf-deck-stage {
   position: relative;
-  height: 224px;
+  height: 204px;
   margin-top: 4px;
   margin-bottom: 10px;
   perspective: 1100px;
   user-select: none;
 }
 
-.mf-vision-card-outer {
+.mf-vision-card {
   position: absolute;
   inset: 0;
-  border-radius: 22px;
-  padding: 1px;
-  background: var(--mf-rim);
-  box-shadow: 0 20px 42px -14px rgba(2, 5, 12, 0.85);
-  cursor: grab;
-  touch-action: pan-y;
-}
-
-.mf-vision-card-outer:active {
-  cursor: grabbing;
-}
-
-.mf-vision-card-inner {
-  position: relative;
-  width: 100%;
-  height: 100%;
-  border-radius: 21px;
-  background-color: #090f1c;
-  padding: 18px;
+  border-radius: 18px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow-card);
+  padding: 16px;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
+  cursor: grab;
+  touch-action: pan-y;
   overflow: hidden;
 }
 
-.mf-vision-icon-orb {
-  width: 40px;
-  height: 40px;
-  border-radius: 13px;
+.mf-vision-card--accent {
+  background-image:
+    radial-gradient(120% 95% at 0% 0%, var(--accent-soft) 0%, transparent 60%),
+    radial-gradient(90% 90% at 100% 100%, var(--mf-gold-pill-bg) 0%, transparent 55%);
+}
+
+.mf-vision-card:active {
+  cursor: grabbing;
+}
+
+.mf-icon-badge {
+  width: 38px;
+  height: 38px;
+  border-radius: 12px;
   display: grid;
   place-items: center;
-  background: linear-gradient(135deg, rgba(212, 175, 55, 0.22), rgba(15, 23, 42, 0.85));
-  border: 1px solid rgba(243, 229, 171, 0.34);
-  color: var(--mf-champagne);
+  background: var(--accent-soft);
+  color: var(--accent);
   flex-shrink: 0;
 }
 
-.mf-vision-badge {
+.mf-gold-tag {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
-  padding: 4px 10px;
+  gap: 4px;
+  padding: 3px 9px;
   border-radius: 999px;
-  background: rgba(212, 175, 55, 0.13);
-  border: 1px solid rgba(212, 175, 55, 0.32);
-  color: var(--mf-champagne);
+  background: var(--mf-gold-pill-bg);
+  border: 1px solid var(--mf-gold-pill-bd);
+  color: var(--mf-gold-ink);
   font-size: 11px;
-  font-weight: 600;
+  font-weight: 700;
   white-space: nowrap;
   flex-shrink: 0;
 }
 
 .mf-vision-title {
-  margin: 2px 0 4px;
-  font-size: 18px;
-  font-weight: 800;
-  color: #ffffff;
-  letter-spacing: -0.01em;
+  margin: 1px 0 0;
+  font-size: 16.5px;
+  font-weight: 700;
+  color: var(--text);
 }
 
 .mf-vision-quote {
   margin: 0;
   font-size: 13.5px;
-  line-height: 1.48;
-  color: #cbd5e1;
+  line-height: 1.5;
+  color: var(--text-2);
 }
 
 .mf-vision-foot {
@@ -410,28 +389,28 @@
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  padding-top: 10px;
-  border-top: 1px solid rgba(243, 229, 171, 0.12);
+  padding-top: 9px;
+  border-top: 1px solid var(--line-2);
 }
 
 .mf-vision-metric {
-  font-family: 'JetBrains Mono', monospace;
+  font-family: var(--f-mono);
   font-size: 11.5px;
   font-weight: 700;
-  color: var(--mf-champagne);
+  color: var(--accent);
 }
 
 .mf-vision-hint {
   font-size: 11px;
-  color: var(--mf-cashmere);
+  color: var(--text-3);
 }
 
 .mf-autoplay-bar {
   position: absolute;
   left: 0;
   bottom: 0;
-  height: 2.5px;
-  background: linear-gradient(90deg, var(--mf-bullion), var(--mf-champagne));
+  height: 3px;
+  background: var(--mf-gold-bar);
 }
 
 .mf-deck-dots {
@@ -447,18 +426,18 @@
   padding: 0;
   border-radius: 999px;
   border: none;
-  background: rgba(142, 155, 174, 0.32);
+  background: var(--line);
   cursor: pointer;
-  transition: width 0.25s ease, background-color 0.25s ease;
+  transition: width 0.22s ease, background-color 0.22s ease;
 }
 
 .mf-deck-dot--active {
-  width: 22px;
-  background: linear-gradient(90deg, var(--mf-bullion), var(--mf-champagne));
+  width: 20px;
+  background: var(--accent);
 }
 
 /* ============================================================================
- * 3. EXECUTIVE MOOD PICKER
+ * 3. EXECUTIVE MOOD PICKER (Native Dual-Mode Segmented Pills)
  * ========================================================================== */
 
 .mf-mood-track {
@@ -476,31 +455,31 @@
 .mf-mood-btn {
   position: relative;
   width: 100%;
-  min-height: 58px;
-  padding: 8px 6px;
-  border-radius: 15px;
-  border: 1px solid rgba(142, 155, 174, 0.18);
-  background: rgba(11, 18, 32, 0.72);
-  color: #cbd5e1;
+  min-height: 54px;
+  padding: 7px 5px;
+  border-radius: 14px;
+  border: 1px solid var(--line);
+  background: var(--bg-2);
+  color: var(--text-2);
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 4px;
+  gap: 3px;
   cursor: pointer;
   overflow: hidden;
 }
 
 .mf-mood-btn--active {
-  color: #070b14;
-  border-color: rgba(243, 229, 171, 0.65);
+  color: #ffffff;
+  border-color: var(--accent);
 }
 
 .mf-mood-pill-bg {
   position: absolute;
   inset: 0;
-  border-radius: 14px;
-  background: linear-gradient(135deg, #f3e5ab 0%, #d4af37 65%, #b88e22 100%);
+  border-radius: 13px;
+  background: linear-gradient(135deg, var(--accent-2) 0%, var(--accent) 65%, var(--accent-3) 100%);
   z-index: 0;
 }
 
@@ -510,7 +489,7 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 3px;
+  gap: 2px;
 }
 
 .mf-mood-lbl {
@@ -520,99 +499,81 @@
 }
 
 .mf-mood-boost {
-  font-family: 'JetBrains Mono', monospace;
+  font-family: var(--f-mono);
   font-size: 10px;
   font-weight: 700;
-  opacity: 0.84;
+  opacity: 0.88;
 }
 
 .mf-mood-insight {
   margin-top: 10px;
-  padding: 11px 13px;
-  border-radius: 14px;
-  background: rgba(16, 26, 46, 0.72);
-  border: 1px solid rgba(212, 175, 55, 0.22);
+  padding: 10px 12px;
+  border-radius: 13px;
+  background: var(--bg-2);
+  border: 1px solid var(--line);
   font-size: 12.5px;
   line-height: 1.48;
-  color: #e2e8f0;
+  color: var(--text-2);
   display: flex;
   align-items: flex-start;
-  gap: 9px;
+  gap: 8px;
 }
 
 /* ============================================================================
- * 4. DAILY DISCIPLINE NOTIFICATION STACK (21st.dev abushaidislam7 adaptation)
+ * 4. DAILY DISCIPLINE NOTIFICATION STACK (Native Dual-Mode Cards)
  * ========================================================================== */
 
 .mf-stack-viewport {
   position: relative;
-  min-height: 186px;
+  min-height: 174px;
 }
 
-.mf-notif-card-outer {
-  border-radius: 20px;
-  padding: 1px;
-  background: var(--mf-rim-subtle);
-  box-shadow: 0 18px 36px -14px rgba(2, 5, 12, 0.85);
-}
-
-.mf-notif-card-outer--top {
-  background: var(--mf-rim);
-}
-
-.mf-notif-card-inner {
-  border-radius: 19px;
-  background-color: #0b1323;
-  background-image: radial-gradient(
-    120% 100% at 8% 0%,
-    rgba(212, 175, 55, 0.14) 0%,
-    rgba(11, 19, 35, 0.96) 55%,
-    rgba(7, 11, 20, 0.99) 100%
-  );
-  padding: 15px 16px;
+.mf-notif-card {
+  border-radius: 18px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow-card);
+  padding: 14px 15px;
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 11px;
 }
 
-.mf-notif-top {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 10px;
+.mf-notif-card--top {
+  background-image: radial-gradient(120% 90% at 0% 0%, var(--accent-soft) 0%, transparent 55%);
 }
 
 .mf-notif-cat {
-  font-family: 'JetBrains Mono', monospace;
+  font-family: var(--f-mono);
   font-size: 10px;
   font-weight: 700;
-  letter-spacing: 0.1em;
-  padding: 3px 8px;
+  letter-spacing: 0.08em;
+  padding: 2px 8px;
   border-radius: 999px;
-  background: rgba(212, 175, 55, 0.14);
-  border: 1px solid rgba(212, 175, 55, 0.3);
-  color: var(--mf-champagne);
+  background: var(--accent-soft);
+  color: var(--accent);
 }
 
 .mf-notif-points {
-  font-family: 'JetBrains Mono', monospace;
+  font-family: var(--f-mono);
   font-size: 11px;
   font-weight: 700;
-  color: var(--mf-emerald);
+  color: var(--income);
+  white-space: nowrap;
 }
 
 .mf-notif-title {
   margin: 0;
-  font-size: 15px;
+  font-size: 14.5px;
   font-weight: 700;
-  color: #f8fafc;
+  color: var(--text);
   line-height: 1.35;
 }
 
 .mf-notif-sub {
   margin: 2px 0 0;
   font-size: 12.5px;
-  color: var(--mf-cashmere);
+  color: var(--text-2);
   line-height: 1.44;
 }
 
@@ -621,74 +582,41 @@
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  padding-top: 10px;
-  border-top: 1px solid rgba(142, 155, 174, 0.14);
+  padding-top: 9px;
+  border-top: 1px solid var(--line-2);
   flex-wrap: wrap;
 }
 
-.mf-done-btn {
-  width: auto;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  min-height: 36px;
-  padding: 0 14px;
-  border-radius: 11px;
-  border: 1px solid rgba(243, 229, 171, 0.5);
-  background: linear-gradient(135deg, #f3e5ab 0%, #d4af37 60%, #b68d23 100%);
-  color: #060a12;
-  font-size: 12.5px;
-  font-weight: 800;
-  cursor: pointer;
-}
-
-.mf-later-btn {
-  width: auto;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  min-height: 36px;
-  padding: 0 12px;
-  border-radius: 11px;
-  border: 1px solid rgba(142, 155, 174, 0.24);
-  background: rgba(16, 26, 46, 0.75);
-  color: #cbd5e1;
-  font-size: 12px;
-  font-weight: 600;
-  cursor: pointer;
-}
-
 /* ============================================================================
- * 5. LIFE AREA PROGRESS (3 Core Dimensions)
+ * 5. LIFE AREA PROGRESS (3 Core Dimensions in Dual-Mode Cards)
  * ========================================================================== */
 
 .mf-area-list {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 10px;
 }
 
 .mf-area-row {
-  padding: 13px 14px;
-  border-radius: 16px;
-  background: rgba(12, 20, 36, 0.78);
-  border: 1px solid rgba(212, 175, 55, 0.16);
+  padding: 12px 14px;
+  border-radius: 15px;
+  background: var(--bg-2);
+  border: 1px solid var(--line-2);
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 7px;
 }
 
 .mf-area-bar-track {
   width: 100%;
   height: 7px;
   border-radius: 999px;
-  background: rgba(142, 155, 174, 0.16);
+  background: var(--line);
   overflow: hidden;
 }
 
 .mf-area-bar-fill {
   height: 100%;
   border-radius: 999px;
-  background: linear-gradient(90deg, #b88e22 0%, #d4af37 55%, #f3e5ab 100%);
-  box-shadow: 0 0 12px rgba(212, 175, 55, 0.45);
+  background: var(--mf-gold-bar);
 }

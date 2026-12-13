@@ -1,6 +1,5 @@
 import React, { useCallback, useMemo, useState } from 'react';
-import { motion } from 'framer-motion';
-import { ChevronRight, Crown, Flame, TrendingUp } from 'lucide-react';
+import { Crown, Flame, TrendingUp } from 'lucide-react';
 import './manifest.css';
 import {
   DEFAULT_AFFIRMATIONS,
@@ -8,7 +7,6 @@ import {
   DEFAULT_MOOD_OPTIONS,
   DEFAULT_VISION_CARDS,
 } from './manifestData';
-import ManifestHeroCard from './ManifestHeroCard';
 import VisionShuffleDeck from './VisionShuffleDeck';
 import MoodPicker from './MoodPicker';
 import DisciplineNotificationStack from './DisciplineNotificationStack';
@@ -16,7 +14,7 @@ import LifeAreaProgress from './LifeAreaProgress';
 import type {
   DisciplineTaskItem,
   LifeAreaDimension,
-  ManifestLifeViewProps,
+  ManifestMomentumSummary,
   ManifestPersistedState,
   MoodOption,
 } from './types';
@@ -26,17 +24,17 @@ function localTodayKey(): string {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 }
 
-/**
- * Step 4 & 5: Complete Manifest-First Life View
- * Orchestrates ManifestHeroCard (+ Globe), VisionShuffleDeck, MoodPicker,
- * DisciplineNotificationStack, and 3-Dimension LifeAreaProgress with full Framer Motion choreography.
- */
-export const ManifestLifeView: React.FC<ManifestLifeViewProps> = ({
+export interface UseManifestControllerArgs {
+  persistedState?: ManifestPersistedState;
+  onPersistState?: (next: ManifestPersistedState) => void;
+  realSummary: ManifestMomentumSummary;
+}
+
+export function useManifestController({
   persistedState,
   onPersistState,
   realSummary,
-  onSwitchSubTab,
-}) => {
+}: UseManifestControllerArgs) {
   const todayKey = useMemo(() => localTodayKey(), []);
 
   const [moodId, setMoodId] = useState<string>(() => persistedState?.moodId || 'confident');
@@ -78,7 +76,6 @@ export const ManifestLifeView: React.FC<ManifestLifeViewProps> = ({
     [moodId],
   );
 
-  // Dynamic Executive Confidence Score (0-100)
   const confidenceScore = useMemo(() => {
     const base = 76;
     const moodBoost = selectedMood?.boost ?? 4;
@@ -90,7 +87,6 @@ export const ManifestLifeView: React.FC<ManifestLifeViewProps> = ({
     return Math.min(100, base + moodBoost + intentBoost + disciplineBoost + realMomentumBoost);
   }, [selectedMood, intentLocked, completedIds, realSummary]);
 
-  // 3 Primary Executive Life Dimensions
   const lifeAreas: LifeAreaDimension[] = useMemo(() => {
     const presenceDone =
       (completedIds.includes('disc-presence') ? 7 : 0) +
@@ -112,7 +108,7 @@ export const ManifestLifeView: React.FC<ManifestLifeViewProps> = ({
         title: 'ภาพลักษณ์ & อำนาจนำ',
         subtitle: 'บุคลิกภาพ น้ำเสียง และความน่าเชื่อถือระดับผู้บริหาร',
         score: Math.min(100, 81 + presenceDone),
-        statusLabel: presenceDone >= 10 ? 'Dominant' : 'Elevated',
+        statusLabel: presenceDone >= 10 ? 'โดดเด่น' : 'พร้อมลุย',
         metricDetail: `วินัยภาพลักษณ์สำเร็จ ${
           (completedIds.includes('disc-presence') ? 1 : 0) +
           (completedIds.includes('disc-authority') ? 1 : 0)
@@ -125,7 +121,7 @@ export const ManifestLifeView: React.FC<ManifestLifeViewProps> = ({
         title: 'ความมั่งคั่ง & กระแสทุน',
         subtitle: 'การควบคุมพอร์ต สภาพคล่อง และการตัดสินใจทางการเงิน',
         score: Math.min(100, 83 + capitalDone),
-        statusLabel: 'Compounding',
+        statusLabel: 'เติบโตต่อเนื่อง',
         metricDetail: `งานสำเร็จวันนี้ ${realSummary.doneTodayCount} · เป้าหมายสะสม ${realSummary.goalsCount} เป้า`,
         icon: TrendingUp,
       },
@@ -135,8 +131,8 @@ export const ManifestLifeView: React.FC<ManifestLifeViewProps> = ({
         title: 'พลังงาน & วินัยระดับสูง',
         subtitle: 'ความฟิตของร่างกาย สมาธิโฟกัส และความสม่ำเสมอรายวัน',
         score: Math.min(100, 79 + vitalityDone),
-        statusLabel: realSummary.bestStreak >= 7 ? `Streak ${realSummary.bestStreak}d` : 'Active',
-        metricDetail: `กิจวัตรวันนี้ ${realSummary.habitsDoneToday}/${realSummary.habitsTotal} · สถิติต่อเนื่องสูงสุด ${Math.max(14, realSummary.bestStreak)} วัน`,
+        statusLabel: realSummary.bestStreak >= 7 ? `ต่อเนื่อง ${realSummary.bestStreak} วัน` : 'สม่ำเสมอ',
+        metricDetail: `กิจวัตรวันนี้ ${realSummary.habitsDoneToday}/${realSummary.habitsTotal} · สถิติสูงสุด ${Math.max(14, realSummary.bestStreak)} วัน`,
         icon: Flame,
       },
     ];
@@ -191,86 +187,57 @@ export const ManifestLifeView: React.FC<ManifestLifeViewProps> = ({
     });
   };
 
+  const nextDisciplineTask = useMemo(
+    () => DEFAULT_DISCIPLINE_TASKS.find((t) => !completedIds.includes(t.id)) || null,
+    [completedIds],
+  );
+
+  return {
+    moodId,
+    selectedMood,
+    affirmations: DEFAULT_AFFIRMATIONS,
+    affirmationIndex,
+    intentLocked,
+    completedIds,
+    deferredIds,
+    confidenceScore,
+    lifeAreas,
+    nextDisciplineTask,
+    totalDisciplineCount: DEFAULT_DISCIPLINE_TASKS.length,
+    handleToggleIntent,
+    handleCycleAffirmation,
+    handleSelectMood,
+    handleCompleteDiscipline,
+    handleRemindLater,
+    handleResetDiscipline,
+  };
+}
+
+export interface ManifestDeckAndStackProps {
+  controller: ReturnType<typeof useManifestController>;
+}
+
+export const ManifestLifeView: React.FC<ManifestDeckAndStackProps> = ({ controller }) => {
   return (
     <div className="mf-stage" id="manifest-life-stage">
-      {/* 1. ManifestHeroCard + Interactive Cobe Globe */}
-      <ManifestHeroCard
-        confidenceScore={confidenceScore}
-        affirmations={DEFAULT_AFFIRMATIONS}
-        affirmationIndex={affirmationIndex}
-        onCycleAffirmation={handleCycleAffirmation}
-        intentLocked={intentLocked}
-        onToggleIntent={handleToggleIntent}
-        streakDays={Math.max(14, realSummary.bestStreak)}
-      />
-
-      {/* 2. Vision / Affirmation Card Shuffle Deck */}
       <VisionShuffleDeck cards={DEFAULT_VISION_CARDS} />
 
-      {/* 3. Executive MoodPicker */}
       <MoodPicker
         options={DEFAULT_MOOD_OPTIONS}
-        selectedMoodId={moodId}
-        onSelectMood={handleSelectMood}
+        selectedMoodId={controller.moodId}
+        onSelectMood={controller.handleSelectMood}
       />
 
-      {/* 4. Daily Discipline Notification Stack */}
       <DisciplineNotificationStack
         tasks={DEFAULT_DISCIPLINE_TASKS}
-        completedIds={completedIds}
-        deferredIds={deferredIds}
-        onCompleteTask={handleCompleteDiscipline}
-        onRemindLater={handleRemindLater}
-        onResetCycle={handleResetDiscipline}
+        completedIds={controller.completedIds}
+        deferredIds={controller.deferredIds}
+        onCompleteTask={controller.handleCompleteDiscipline}
+        onRemindLater={controller.handleRemindLater}
+        onResetCycle={controller.handleResetDiscipline}
       />
 
-      {/* 5. Life Area Progress (3 Core Dimensions) */}
-      <LifeAreaProgress areas={lifeAreas} />
-
-      {/* Quick Bridge to Detailed Tasks / Habits / Goals */}
-      {onSwitchSubTab && (
-        <motion.div
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          transition={{ delay: 0.35 }}
-          style={{
-            display: 'grid',
-            gridTemplateColumns: 'repeat(3, minmax(0, 1fr))',
-            gap: 8,
-          }}
-        >
-          <button
-            id="btn-bridge-tasks"
-            type="button"
-            onClick={() => onSwitchSubTab('tasks')}
-            className="mf-ghost-btn"
-            style={{ width: '100%', justifyContent: 'space-between', padding: '0 11px' }}
-          >
-            <span>งาน ({realSummary.todoCount})</span>
-            <ChevronRight size={13} />
-          </button>
-          <button
-            id="btn-bridge-habits"
-            type="button"
-            onClick={() => onSwitchSubTab('habits')}
-            className="mf-ghost-btn"
-            style={{ width: '100%', justifyContent: 'space-between', padding: '0 11px' }}
-          >
-            <span>กิจวัตร ({realSummary.habitsTotal})</span>
-            <ChevronRight size={13} />
-          </button>
-          <button
-            id="btn-bridge-goals"
-            type="button"
-            onClick={() => onSwitchSubTab('goals')}
-            className="mf-ghost-btn"
-            style={{ width: '100%', justifyContent: 'space-between', padding: '0 11px' }}
-          >
-            <span>เป้าหมาย ({realSummary.goalsCount})</span>
-            <ChevronRight size={13} />
-          </button>
-        </motion.div>
-      )}
+      <LifeAreaProgress areas={controller.lifeAreas} />
     </div>
   );
 };

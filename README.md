@@ -2,11 +2,9 @@
 
 แอปบันทึกรายรับ-รายจ่าย โอนระหว่างวอลเล็ท รองรับทั้ง **บาท (THB)**, **USDT** และพอร์ตคริปโตหลายเหรียญ แนบสลิป Multimodal (**Gemini 4 Hydrogen**) ซิงก์คลาวด์หลายผู้ให้บริการ (**Vercel Neon Postgres · Base44 · Firebase**) พร้อมแท็บ **ชีวิต (Sovereign Manifest-First Experience)**
 
-## One-Click Deploy to Vercel & Remix Editions
-- [![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Fcallmeboss721-ops%2Fce-money-tracker-pro-v22&env=SESSION_SECRET,AUTH_SECRET,GEMINI_API_KEY,BASE44_APP_ID,BASE44_USER_TOKEN&project-name=ce-money-tracker-pro-remix&repository-name=ce-money-tracker-pro-remix) **One-Click Clone & Deploy Full-Stack App**
-- [![Deploy Remix Edition](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Fcallmeboss721-ops%2Fce-money-tracker-remix&env=GEMINI_API_KEY,BASE44_APP_ID,BASE44_USER_TOKEN&project-name=ce-money-tracker-remix&repository-name=ce-money-tracker-remix) **Deploy Remix Framework Edition (`@remix-run/react` + `@vercel/remix`)**
-- **Live Vercel Production**: https://ce-money-tracker-pro.vercel.app
-- **Live Remix Framework Edition**: https://ce-money-tracker-remix.vercel.app
+## One-Click Deploy / Remix on Vercel & Multi-Cloud Live URLs
+- [![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Fcallmeboss721-ops%2Fce-money-tracker-pro-v22&env=SESSION_SECRET,AUTH_SECRET,GEMINI_API_KEY,BASE44_APP_ID,BASE44_USER_TOKEN&project-name=ce-money-tracker-pro-remix&repository-name=ce-money-tracker-pro-remix) **One-Click Clone / Remix Unified Full-Stack App**
+- **Live Vercel Production (Unified Main App)**: https://ce-money-tracker-pro.vercel.app
 - **Live Base44 Hosted App**: https://ce-money-tracker-pro-4ea46406.base44.app · [Base44 Builder & Entities](https://app.base44.com/apps/6b1e45c28522029e4ea46406)
 - **Live Personal CFO AI Agent**: https://ce-cfo-agent.vercel.app
 
