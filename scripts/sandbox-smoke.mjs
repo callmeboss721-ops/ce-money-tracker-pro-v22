@@ -36,14 +36,14 @@ async function runCheck(name, fn) {
   }
 }
 
-await runCheck('dist_bundle_and_sw_v24', async () => {
+await runCheck('dist_bundle_and_sw_v25', async () => {
   const distHtml = path.join(ROOT, 'dist/index.html');
   const distSw = path.join(ROOT, 'dist/sw.js');
   const assetsDir = path.join(ROOT, 'dist/assets');
   assert.ok(fs.existsSync(distHtml), 'Missing dist/index.html — run npm run build first');
   assert.ok(fs.existsSync(distSw), 'Missing dist/sw.js');
   const swText = fs.readFileSync(distSw, 'utf8');
-  assert.match(swText, /ce-money-tracker-v24/, 'Expected CACHE_NAME ce-money-tracker-v24 in dist/sw.js');
+  assert.match(swText, /ce-money-tracker-v25/, 'Expected CACHE_NAME ce-money-tracker-v25 in dist/sw.js');
   const assetFiles = fs.readdirSync(assetsDir);
   const jsFiles = assetFiles.filter((f) => f.endsWith('.js'));
   const cssFiles = assetFiles.filter((f) => f.endsWith('.css'));
@@ -70,7 +70,7 @@ await runCheck('base44_cli_config_and_3_entity_schemas', async () => {
     assert.equal(schema.type, 'object', `${file} must have top-level type: "object"`);
     assert.ok(schema.properties && typeof schema.properties === 'object', `${file} must have top-level properties`);
     assert.equal(schema.schema, undefined, `${file} must NOT nest schema property`);
-    assert.equal(schema.rls?.read?.created_by, '{{user.email}}', `${file} must enforce owner-only RLS`);
+    assert.equal(schema.rls?.read?.created_by_id, '{{user.id}}', `${file} must enforce owner-only RLS`);
   }
   return { entities: expectedEntities.map((e) => e[1]) };
 });

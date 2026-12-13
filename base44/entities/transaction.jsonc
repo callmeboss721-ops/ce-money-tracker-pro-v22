@@ -59,8 +59,8 @@
   "required": ["tx_id", "tx_type", "amount", "currency", "tx_date"],
   "rls": {
     "create": true,
-    "read": { "created_by": "{{user.email}}" },
-    "update": { "created_by": "{{user.email}}" },
-    "delete": { "created_by": "{{user.email}}" }
+    "read": { "created_by_id": "{{user.id}}" },
+    "update": { "created_by_id": "{{user.id}}" },
+    "delete": { "created_by_id": "{{user.id}}" }
   }
 }

@@ -292,7 +292,7 @@ export default function CloudIntegrationsSheet({ onClose }) {
       const pushed = await pushSummaryToBase44(runtimeCfg, summaryPayload);
       const persistedCfg = {
         enabled: true,
-        appId: runtimeCfg.appId || pushed.appId || '',
+        appId: runtimeCfg.appId || '',
         token: runtimeCfg.token,
         authEmail: runtimeCfg.authEmail,
         entityName: runtimeCfg.entityName,
@@ -550,8 +550,18 @@ export default function CloudIntegrationsSheet({ onClose }) {
                   ซิงก์ครบ 3 Entities (Wallet · Transaction · FinancialSnapshot) ด้วย upsert + RLS เฉพาะเจ้าของ เชื่อมตรงกับ Vercel Production
                 </div>
               </div>
-              <span className="menu-hint-pill">3 ENTITIES</span>
+              <span
+                className="menu-hint-pill"
+                style={serverHealth?.base44Configured ? { color: '#10b981', borderColor: 'rgba(16,185,129,0.35)' } : undefined}
+              >
+                {serverHealth?.base44Configured ? 'VERCEL B44 READY' : '3 ENTITIES'}
+              </span>
             </div>
+            {serverHealth?.base44Configured && !b44AppId.trim() && (
+              <div className="label-xs" style={{ color: '#10b981', fontWeight: 600 }}>
+                ✓ เชื่อมต่อ BASE44_APP_ID &amp; Owner RLS บน Vercel Server แล้ว — กดซิงก์ 3 Entities หรือตรวจสอบได้ทันทีโดยไม่ต้องกรอกซ้ำ
+              </div>
+            )}
             <input
               id="b44-app-id"
               placeholder="Base44 App ID (เว้นว่างได้หากตั้ง BASE44_APP_ID บน Vercel แล้ว)"

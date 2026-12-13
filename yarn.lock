@@ -1656,10 +1656,10 @@ axios@^1.20.0:
     form-data "^4.0.6"
     https-proxy-agent "^5.0.1"
 
-base44@^0.3.11:
-  version "0.3.11"
-  resolved "https://registry.yarnpkg.com/base44/-/base44-0.3.11.tgz#60af70db5865064788e7ba431ed1ce3a635e3d4a"
-  integrity sha512-wQiI9vYiMDWABJ2L8F5xl1XvggEjPJVM2v854SSHdF9/zCN3cJjP9vuKT9ClkM2bJeDNh1pZZCX1FXOvLMXfIw==
+base44@0.3.12:
+  version "0.3.12"
+  resolved "https://registry.yarnpkg.com/base44/-/base44-0.3.12.tgz#6b41eea233372bf77686bf0e182b78704fadfb50"
+  integrity sha512-Ch5H9nkYSQ1hhyk6ddS5ArUI/q1dvCiVmyzerX9MbNsVmNogNgeLYlnQumJGdswGdCUeIVfjZxI5CzirBHMTDA==
   dependencies:
     "@deno/loader" "https://npm.jsr.io/~/11/@jsr/deno__loader/0.5.0.tgz"
     esbuild "0.28.0"

@@ -424,6 +424,34 @@ async function handleApi(req, res, url) {
     return sendJson(res, 200, { ok: true, captured, items });
   }
 
+  // GET /api/cloud/base44-sync — Server-side Base44 3-Entity count check using Vercel BASE44_APP_ID & BASE44_USER_TOKEN
+  if (pathname === '/api/cloud/base44-sync' && req.method === 'GET') {
+    const boot = getUserBootstrap(user.id);
+    const savedB44 = boot.settings?.cloudIntegrations?.base44 || {};
+    const appId = String(url.searchParams.get('appId') || savedB44.appId || process.env.BASE44_APP_ID || process.env.VITE_BASE44_APP_ID || '').trim();
+    const token = String(savedB44.token || process.env.BASE44_USER_TOKEN || '').trim() || undefined;
+    const entityName = String(url.searchParams.get('entityName') || savedB44.entityName || 'FinancialSnapshot').trim() || 'FinancialSnapshot';
+    if (!appId) {
+      return sendJson(res, 400, { error: 'กรุณาใส่ Base44 App ID หรือตั้งค่า BASE44_APP_ID บน Vercel' });
+    }
+    try {
+      const { createClient } = await import('@base44/sdk');
+      const base44 = createClient({
+        appId,
+        ...(token ? { token } : {}),
+        options: { onError: () => {} },
+      });
+      const [count, walletCount, txCount] = await Promise.all([
+        base44.entities[entityName].count().catch(() => 0),
+        base44.entities.Wallet.count().catch(() => 0),
+        base44.entities.Transaction.count().catch(() => 0),
+      ]);
+      return sendJson(res, 200, { ok: true, appId, entityName, count, walletCount, txCount });
+    } catch (err) {
+      return sendJson(res, 502, { error: err?.message || 'ตรวจสอบ Base44 ไม่สำเร็จ' });
+    }
+  }
+
   // POST /api/cloud/base44-sync — Server-side Base44 3-Entity sync bridge using Vercel BASE44_APP_ID
   if (pathname === '/api/cloud/base44-sync' && req.method === 'POST') {
     const body = await readJson(req);

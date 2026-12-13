@@ -173,9 +173,10 @@ export async function pushSummaryToBase44(base44Cfg, summaryPayload) {
   const explicitAppId = String(
     base44Cfg?.appId || (typeof import.meta !== 'undefined' && import.meta.env?.VITE_BASE44_APP_ID) || '',
   ).trim();
+  const hasClientAuth = Boolean(String(base44Cfg?.token || '').trim() || String(base44Cfg?.authEmail || '').trim());
 
-  // If no client-side appId is entered, try Vercel server-side BASE44_APP_ID bridge
-  if (!explicitAppId && typeof window !== 'undefined' && !window.__CE_STANDALONE__) {
+  // Use Vercel server-side BASE44_APP_ID + BASE44_USER_TOKEN bridge unless client explicitly supplies custom auth
+  if (!hasClientAuth && typeof window !== 'undefined' && !window.__CE_STANDALONE__) {
     const initData = window.Telegram?.WebApp?.initData || '';
     const headers = { 'Content-Type': 'application/json' };
     if (initData) headers['X-Telegram-Init-Data'] = initData;
@@ -183,7 +184,7 @@ export async function pushSummaryToBase44(base44Cfg, summaryPayload) {
       method: 'POST',
       credentials: 'include',
       headers,
-      body: JSON.stringify({ summaryPayload }),
+      body: JSON.stringify({ appId: explicitAppId || undefined, summaryPayload }),
     });
     const data = await res.json();
     if (!res.ok) throw new Error(data?.error || 'ยังไม่ได้ตั้งค่า Base44 App ID');
@@ -260,6 +261,25 @@ export async function pushSummaryToBase44(base44Cfg, summaryPayload) {
 }
 
 export async function listBase44Snapshots(base44Cfg) {
+  const explicitAppId = String(base44Cfg?.appId || '').trim();
+  const hasClientAuth = Boolean(String(base44Cfg?.token || '').trim() || String(base44Cfg?.authEmail || '').trim());
+  const entityName = String(base44Cfg?.entityName || 'FinancialSnapshot').trim() || 'FinancialSnapshot';
+
+  if (!hasClientAuth && typeof window !== 'undefined' && !window.__CE_STANDALONE__) {
+    const initData = window.Telegram?.WebApp?.initData || '';
+    const headers = {};
+    if (initData) headers['X-Telegram-Init-Data'] = initData;
+    const qs = new URLSearchParams({ entityName, ...(explicitAppId ? { appId: explicitAppId } : {}) });
+    const res = await fetch(`./api/cloud/base44-sync?${qs.toString()}`, {
+      method: 'GET',
+      credentials: 'include',
+      headers,
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data?.error || 'ตรวจสอบข้อมูล Base44 ไม่สำเร็จ');
+    return { count: data.count ?? 0, walletCount: data.walletCount ?? 0, txCount: data.txCount ?? 0 };
+  }
+
   const { getBase44Client } = await import('../api/base44Client');
   const { base44 } = await getBase44Client({
     appId: base44Cfg?.appId,
@@ -268,7 +288,6 @@ export async function listBase44Snapshots(base44Cfg) {
     password: base44Cfg?.authPassword,
   });
 
-  const entityName = String(base44Cfg?.entityName || 'FinancialSnapshot').trim() || 'FinancialSnapshot';
   const [snapCount, walletCount, txCount] = await Promise.all([
     base44.entities[entityName].count().catch(() => 0),
     base44.entities.Wallet.count().catch(() => 0),
