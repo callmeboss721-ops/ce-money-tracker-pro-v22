@@ -36,14 +36,14 @@ async function runCheck(name, fn) {
   }
 }
 
-await runCheck('dist_bundle_and_sw_v23', async () => {
+await runCheck('dist_bundle_and_sw_v24', async () => {
   const distHtml = path.join(ROOT, 'dist/index.html');
   const distSw = path.join(ROOT, 'dist/sw.js');
   const assetsDir = path.join(ROOT, 'dist/assets');
   assert.ok(fs.existsSync(distHtml), 'Missing dist/index.html — run npm run build first');
   assert.ok(fs.existsSync(distSw), 'Missing dist/sw.js');
   const swText = fs.readFileSync(distSw, 'utf8');
-  assert.match(swText, /ce-money-tracker-v23/, 'Expected CACHE_NAME ce-money-tracker-v23 in dist/sw.js');
+  assert.match(swText, /ce-money-tracker-v24/, 'Expected CACHE_NAME ce-money-tracker-v24 in dist/sw.js');
   const assetFiles = fs.readdirSync(assetsDir);
   const jsFiles = assetFiles.filter((f) => f.endsWith('.js'));
   const cssFiles = assetFiles.filter((f) => f.endsWith('.css'));
@@ -186,17 +186,27 @@ await runCheck('isolated_sqlite_api_server_e2e', async () => {
     assert.ok(Array.isArray(boot.wallets), 'Expected wallets array in bootstrap');
     assert.ok(Array.isArray(boot.categories), 'Expected categories array in bootstrap');
 
-    // Verify sanitizedVaultBox + v18 heroStyle persistence round-trip in isolated temp SQLite
+    // Verify sanitizedVaultBox + v18 heroStyle + v24 manifestState persistence round-trip in isolated temp SQLite
     const { vaultBox } = await setupNewVault('EphemeralTest#99', 'test-hint');
+    const manifestState = {
+      moodId: 'powerful',
+      affirmationIndex: 2,
+      intentLockedDate: '2026-12-13',
+      completedDisciplineDate: '2026-12-13',
+      completedDisciplineIds: ['disc-presence'],
+      deferredDisciplineIds: ['disc-authority'],
+    };
     const putRes = await fetch(`${baseUrl}/api/settings`, {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json', ...authHeaders },
-      body: JSON.stringify({ ...boot.settings, vaultBox, heroStyle: 'azure' }),
+      body: JSON.stringify({ ...boot.settings, vaultBox, heroStyle: 'azure', manifestState }),
     });
     assert.equal(putRes.status, 200, 'Expected PUT /api/settings HTTP 200');
     const putData = await putRes.json();
     assert.equal(putData.settings?.vaultBox?.passwordHint, 'test-hint');
     assert.equal(putData.settings?.heroStyle, 'azure');
+    assert.equal(putData.settings?.manifestState?.moodId, 'powerful');
+    assert.deepEqual(putData.settings?.manifestState?.completedDisciplineIds, ['disc-presence']);
 
     // Verify v18 POST /api/ai/cfo-insight diagnostic endpoint
     const cfoRes = await fetch(`${baseUrl}/api/ai/cfo-insight`, {

@@ -1,0 +1,694 @@
+/* ============================================================================
+ * CE MONEY TRACKER PRO — SOVEREIGN MANIFEST DESIGN SYSTEM (v24)
+ * Aesthetic: The Wolf of Wall Street · Private Bank Penthouse Dark Luxury
+ * Lighting: Rembrandt Top-Left Directional Spotlight + 1px Champagne Rim Light
+ * Palette:
+ *   Obsidian Void:    #05070B
+ *   Midnight Navy:    #0B1220 -> #101A2E
+ *   Metallic Bullion: #D4AF37
+ *   Champagne Silk:   #F3E5AB
+ *   Slate Cashmere:   #8E9BAE
+ * ========================================================================== */
+
+.mf-stage {
+  --mf-void: #05070b;
+  --mf-navy-deep: #090f1c;
+  --mf-navy-mid: #0e1729;
+  --mf-navy-elev: #132038;
+  --mf-bullion: #d4af37;
+  --mf-champagne: #f3e5ab;
+  --mf-champagne-bright: #fff7d6;
+  --mf-cashmere: #8e9bae;
+  --mf-slate-dim: #5d6b82;
+  --mf-emerald: #34d399;
+  --mf-rim: linear-gradient(
+    135deg,
+    rgba(243, 229, 171, 0.42) 0%,
+    rgba(212, 175, 55, 0.15) 34%,
+    rgba(15, 23, 42, 0.55) 72%,
+    rgba(212, 175, 55, 0.24) 100%
+  );
+  --mf-rim-subtle: linear-gradient(
+    135deg,
+    rgba(243, 229, 171, 0.24) 0%,
+    rgba(212, 175, 55, 0.09) 38%,
+    rgba(15, 23, 42, 0.6) 100%
+  );
+
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  color: #f8fafc;
+}
+
+/* 1px Directional Champagne Rim-Light Frame */
+.mf-rim-frame {
+  position: relative;
+  border-radius: 24px;
+  padding: 1px;
+  background: var(--mf-rim);
+  box-shadow:
+    0 22px 48px -16px rgba(3, 6, 14, 0.78),
+    0 4px 16px -4px rgba(212, 175, 55, 0.08);
+  overflow: hidden;
+}
+
+.mf-rim-frame--subtle {
+  background: var(--mf-rim-subtle);
+  box-shadow: 0 16px 36px -14px rgba(3, 6, 14, 0.68);
+}
+
+.mf-surface {
+  position: relative;
+  border-radius: 23px;
+  background-color: var(--mf-navy-deep);
+  background-image: radial-gradient(
+    125% 95% at 8% 0%,
+    rgba(212, 175, 55, 0.16) 0%,
+    rgba(16, 26, 46, 0.74) 46%,
+    rgba(6, 10, 18, 0.98) 100%
+  );
+  padding: 18px;
+  overflow: hidden;
+}
+
+/* Section Headers inside Manifest View */
+.mf-sec-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.mf-eyebrow {
+  font-family: 'Bricolage Grotesque', 'IBM Plex Sans Thai', sans-serif;
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--mf-bullion);
+}
+
+.mf-sec-title {
+  margin: 0;
+  font-size: 15.5px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  color: #f8fafc;
+}
+
+.mf-sec-sub {
+  font-size: 12px;
+  color: var(--mf-cashmere);
+}
+
+/* ============================================================================
+ * 1. MANIFEST HERO CARD + GLOBE
+ * ========================================================================== */
+
+.mf-hero-surface {
+  position: relative;
+  border-radius: 23px;
+  background-color: #080e1b;
+  background-image:
+    radial-gradient(120% 95% at 6% 0%, rgba(212, 175, 55, 0.20) 0%, rgba(16, 26, 46, 0.72) 45%, rgba(5, 8, 15, 0.99) 100%);
+  padding: 20px 18px 18px;
+  overflow: hidden;
+  min-height: 256px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.mf-hero-globe-wrap {
+  position: absolute;
+  right: -46px;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 2;
+  opacity: 0.96;
+  pointer-events: auto;
+}
+
+.mf-hero-globe-vignette {
+  pointer-events: none;
+  position: absolute;
+  inset: 0 auto 0 -6px;
+  width: 112px;
+  background: linear-gradient(
+    90deg,
+    #080e1b 4%,
+    rgba(8, 14, 27, 0.76) 48%,
+    rgba(8, 14, 27, 0) 100%
+  );
+}
+
+.mf-globe-touch {
+  position: relative;
+  user-select: none;
+  touch-action: pan-y;
+  cursor: grab;
+}
+
+.mf-globe-touch:active {
+  cursor: grabbing;
+}
+
+.mf-hero-top {
+  position: relative;
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.mf-status-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 11px;
+  border-radius: 999px;
+  background: rgba(16, 26, 46, 0.88);
+  border: 1px solid rgba(212, 175, 55, 0.34);
+  color: var(--mf-champagne);
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.11em;
+  text-transform: uppercase;
+  backdrop-filter: blur(10px);
+}
+
+.mf-confidence-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 11px 4px 6px;
+  border-radius: 999px;
+  background: rgba(8, 13, 25, 0.86);
+  border: 1px solid rgba(243, 229, 171, 0.25);
+  backdrop-filter: blur(12px);
+}
+
+.mf-confidence-meta {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.1;
+}
+
+.mf-confidence-lbl {
+  font-size: 9.5px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--mf-cashmere);
+}
+
+.mf-confidence-val {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--mf-champagne-bright);
+  font-variant-numeric: tabular-nums;
+}
+
+.mf-hero-body {
+  position: relative;
+  z-index: 4;
+  max-width: 72%;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+@media (max-width: 390px) {
+  .mf-hero-body {
+    max-width: 76%;
+  }
+  .mf-hero-globe-wrap {
+    right: -58px;
+  }
+}
+
+.mf-affirmation-kicker {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--mf-bullion);
+  letter-spacing: 0.04em;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.mf-affirmation-quote {
+  margin: 0;
+  font-size: 17.5px;
+  font-weight: 700;
+  line-height: 1.44;
+  letter-spacing: -0.01em;
+  color: #ffffff;
+  text-shadow: 0 2px 18px rgba(0, 0, 0, 0.65);
+}
+
+.mf-hero-footer {
+  position: relative;
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.mf-intent-btn {
+  width: auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 0 16px;
+  border-radius: 13px;
+  border: 1px solid rgba(243, 229, 171, 0.55);
+  background: linear-gradient(135deg, #f3e5ab 0%, #d4af37 52%, #b68d23 100%);
+  color: #070b13;
+  font-weight: 800;
+  font-size: 13px;
+  letter-spacing: 0.01em;
+  cursor: pointer;
+  box-shadow: 0 10px 24px -6px rgba(212, 175, 55, 0.45);
+}
+
+.mf-intent-btn--locked {
+  background: linear-gradient(135deg, rgba(20, 34, 58, 0.95) 0%, rgba(11, 19, 34, 0.98) 100%);
+  color: var(--mf-champagne);
+  border-color: rgba(212, 175, 55, 0.5);
+  box-shadow: 0 8px 22px -6px rgba(212, 175, 55, 0.22);
+}
+
+.mf-ghost-btn {
+  width: auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 0 12px;
+  border-radius: 11px;
+  border: 1px solid rgba(142, 155, 174, 0.24);
+  background: rgba(15, 24, 42, 0.72);
+  color: #e2e8f0;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  backdrop-filter: blur(8px);
+}
+
+.mf-ghost-btn:hover {
+  border-color: rgba(212, 175, 55, 0.45);
+  color: var(--mf-champagne);
+}
+
+.mf-shockwave {
+  pointer-events: none;
+  position: absolute;
+  left: 52px;
+  bottom: 24px;
+  width: 110px;
+  height: 110px;
+  border-radius: 50%;
+  border: 1.5px solid var(--mf-champagne);
+  z-index: 3;
+}
+
+/* ============================================================================
+ * 2. VISION CARD SHUFFLE DECK (21st.dev abushaidislam7 adaptation)
+ * ========================================================================== */
+
+.mf-deck-stage {
+  position: relative;
+  height: 224px;
+  margin-top: 4px;
+  margin-bottom: 10px;
+  perspective: 1100px;
+  user-select: none;
+}
+
+.mf-vision-card-outer {
+  position: absolute;
+  inset: 0;
+  border-radius: 22px;
+  padding: 1px;
+  background: var(--mf-rim);
+  box-shadow: 0 20px 42px -14px rgba(2, 5, 12, 0.85);
+  cursor: grab;
+  touch-action: pan-y;
+}
+
+.mf-vision-card-outer:active {
+  cursor: grabbing;
+}
+
+.mf-vision-card-inner {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  border-radius: 21px;
+  background-color: #090f1c;
+  padding: 18px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  overflow: hidden;
+}
+
+.mf-vision-icon-orb {
+  width: 40px;
+  height: 40px;
+  border-radius: 13px;
+  display: grid;
+  place-items: center;
+  background: linear-gradient(135deg, rgba(212, 175, 55, 0.22), rgba(15, 23, 42, 0.85));
+  border: 1px solid rgba(243, 229, 171, 0.34);
+  color: var(--mf-champagne);
+  flex-shrink: 0;
+}
+
+.mf-vision-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(212, 175, 55, 0.13);
+  border: 1px solid rgba(212, 175, 55, 0.32);
+  color: var(--mf-champagne);
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.mf-vision-title {
+  margin: 2px 0 4px;
+  font-size: 18px;
+  font-weight: 800;
+  color: #ffffff;
+  letter-spacing: -0.01em;
+}
+
+.mf-vision-quote {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.48;
+  color: #cbd5e1;
+}
+
+.mf-vision-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-top: 10px;
+  border-top: 1px solid rgba(243, 229, 171, 0.12);
+}
+
+.mf-vision-metric {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--mf-champagne);
+}
+
+.mf-vision-hint {
+  font-size: 11px;
+  color: var(--mf-cashmere);
+}
+
+.mf-autoplay-bar {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  height: 2.5px;
+  background: linear-gradient(90deg, var(--mf-bullion), var(--mf-champagne));
+}
+
+.mf-deck-dots {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+
+.mf-deck-dot {
+  width: 7px;
+  height: 7px;
+  padding: 0;
+  border-radius: 999px;
+  border: none;
+  background: rgba(142, 155, 174, 0.32);
+  cursor: pointer;
+  transition: width 0.25s ease, background-color 0.25s ease;
+}
+
+.mf-deck-dot--active {
+  width: 22px;
+  background: linear-gradient(90deg, var(--mf-bullion), var(--mf-champagne));
+}
+
+/* ============================================================================
+ * 3. EXECUTIVE MOOD PICKER
+ * ========================================================================== */
+
+.mf-mood-track {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 6px;
+}
+
+@media (max-width: 380px) {
+  .mf-mood-track {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+.mf-mood-btn {
+  position: relative;
+  width: 100%;
+  min-height: 58px;
+  padding: 8px 6px;
+  border-radius: 15px;
+  border: 1px solid rgba(142, 155, 174, 0.18);
+  background: rgba(11, 18, 32, 0.72);
+  color: #cbd5e1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  cursor: pointer;
+  overflow: hidden;
+}
+
+.mf-mood-btn--active {
+  color: #070b14;
+  border-color: rgba(243, 229, 171, 0.65);
+}
+
+.mf-mood-pill-bg {
+  position: absolute;
+  inset: 0;
+  border-radius: 14px;
+  background: linear-gradient(135deg, #f3e5ab 0%, #d4af37 65%, #b88e22 100%);
+  z-index: 0;
+}
+
+.mf-mood-content {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+}
+
+.mf-mood-lbl {
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.1;
+}
+
+.mf-mood-boost {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10px;
+  font-weight: 700;
+  opacity: 0.84;
+}
+
+.mf-mood-insight {
+  margin-top: 10px;
+  padding: 11px 13px;
+  border-radius: 14px;
+  background: rgba(16, 26, 46, 0.72);
+  border: 1px solid rgba(212, 175, 55, 0.22);
+  font-size: 12.5px;
+  line-height: 1.48;
+  color: #e2e8f0;
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+}
+
+/* ============================================================================
+ * 4. DAILY DISCIPLINE NOTIFICATION STACK (21st.dev abushaidislam7 adaptation)
+ * ========================================================================== */
+
+.mf-stack-viewport {
+  position: relative;
+  min-height: 186px;
+}
+
+.mf-notif-card-outer {
+  border-radius: 20px;
+  padding: 1px;
+  background: var(--mf-rim-subtle);
+  box-shadow: 0 18px 36px -14px rgba(2, 5, 12, 0.85);
+}
+
+.mf-notif-card-outer--top {
+  background: var(--mf-rim);
+}
+
+.mf-notif-card-inner {
+  border-radius: 19px;
+  background-color: #0b1323;
+  background-image: radial-gradient(
+    120% 100% at 8% 0%,
+    rgba(212, 175, 55, 0.14) 0%,
+    rgba(11, 19, 35, 0.96) 55%,
+    rgba(7, 11, 20, 0.99) 100%
+  );
+  padding: 15px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.mf-notif-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.mf-notif-cat {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: rgba(212, 175, 55, 0.14);
+  border: 1px solid rgba(212, 175, 55, 0.3);
+  color: var(--mf-champagne);
+}
+
+.mf-notif-points {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--mf-emerald);
+}
+
+.mf-notif-title {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 700;
+  color: #f8fafc;
+  line-height: 1.35;
+}
+
+.mf-notif-sub {
+  margin: 2px 0 0;
+  font-size: 12.5px;
+  color: var(--mf-cashmere);
+  line-height: 1.44;
+}
+
+.mf-notif-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-top: 10px;
+  border-top: 1px solid rgba(142, 155, 174, 0.14);
+  flex-wrap: wrap;
+}
+
+.mf-done-btn {
+  width: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 0 14px;
+  border-radius: 11px;
+  border: 1px solid rgba(243, 229, 171, 0.5);
+  background: linear-gradient(135deg, #f3e5ab 0%, #d4af37 60%, #b68d23 100%);
+  color: #060a12;
+  font-size: 12.5px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.mf-later-btn {
+  width: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 0 12px;
+  border-radius: 11px;
+  border: 1px solid rgba(142, 155, 174, 0.24);
+  background: rgba(16, 26, 46, 0.75);
+  color: #cbd5e1;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+/* ============================================================================
+ * 5. LIFE AREA PROGRESS (3 Core Dimensions)
+ * ========================================================================== */
+
+.mf-area-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.mf-area-row {
+  padding: 13px 14px;
+  border-radius: 16px;
+  background: rgba(12, 20, 36, 0.78);
+  border: 1px solid rgba(212, 175, 55, 0.16);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.mf-area-bar-track {
+  width: 100%;
+  height: 7px;
+  border-radius: 999px;
+  background: rgba(142, 155, 174, 0.16);
+  overflow: hidden;
+}
+
+.mf-area-bar-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #b88e22 0%, #d4af37 55%, #f3e5ab 100%);
+  box-shadow: 0 0 12px rgba(212, 175, 55, 0.45);
+}

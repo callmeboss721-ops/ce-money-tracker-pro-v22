@@ -1751,6 +1751,27 @@ async function handleApi(req, res, url) {
       };
     }
 
+    let sanitizedManifestState = undefined;
+    if (body.manifestState && typeof body.manifestState === 'object') {
+      const ms = body.manifestState;
+      sanitizedManifestState = {
+        moodId: typeof ms.moodId === 'string' ? ms.moodId.slice(0, 32) : 'confident',
+        affirmationIndex:
+          typeof ms.affirmationIndex === 'number' && Number.isFinite(ms.affirmationIndex)
+            ? Math.max(0, Math.min(50, Math.trunc(ms.affirmationIndex)))
+            : 0,
+        intentLockedDate: typeof ms.intentLockedDate === 'string' ? ms.intentLockedDate.slice(0, 16) : '',
+        completedDisciplineDate:
+          typeof ms.completedDisciplineDate === 'string' ? ms.completedDisciplineDate.slice(0, 16) : '',
+        completedDisciplineIds: Array.isArray(ms.completedDisciplineIds)
+          ? ms.completedDisciplineIds.filter((x) => typeof x === 'string').map((x) => x.slice(0, 48)).slice(0, 20)
+          : [],
+        deferredDisciplineIds: Array.isArray(ms.deferredDisciplineIds)
+          ? ms.deferredDisciplineIds.filter((x) => typeof x === 'string').map((x) => x.slice(0, 48)).slice(0, 20)
+          : [],
+      };
+    }
+
     const next = {
       ...cur,
       ...(typeof body.hideBalance === 'boolean' ? { hideBalance: body.hideBalance } : {}),
@@ -1769,6 +1790,7 @@ async function handleApi(req, res, url) {
       ...(sanitizedPresets ? { quickPresets: sanitizedPresets } : {}),
       ...(sanitizedVaultBox ? { vaultBox: sanitizedVaultBox } : {}),
       ...(sanitizedCloudIntegrations ? { cloudIntegrations: sanitizedCloudIntegrations } : {}),
+      ...(sanitizedManifestState ? { manifestState: sanitizedManifestState } : {}),
     };
     const nextUsdt = next.fxRates?.USDT > 0 ? Number(next.fxRates.USDT) : Number(row?.usdt_rate || 34.5);
     db.prepare('UPDATE users SET settings_json = ?, usdt_rate = ?, updated_at = ? WHERE id = ?').run(
