@@ -226,6 +226,7 @@ async function handleApi(req, res, url) {
       ok: true,
       serverless: Boolean(process.env.VERCEL),
       cloudStorage: isCloudConfigured(),
+      geminiConfigured: Boolean(process.env.GEMINI_API_KEY),
       base44Configured: Boolean(process.env.BASE44_APP_ID || process.env.VITE_BASE44_APP_ID),
       botConfigured: Boolean(process.env.BOT_TOKEN),
       botUsername: botStatus.botUsername || null,

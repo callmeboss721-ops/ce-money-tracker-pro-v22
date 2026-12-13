@@ -36,14 +36,14 @@ async function runCheck(name, fn) {
   }
 }
 
-await runCheck('dist_bundle_and_sw_v22', async () => {
+await runCheck('dist_bundle_and_sw_v23', async () => {
   const distHtml = path.join(ROOT, 'dist/index.html');
   const distSw = path.join(ROOT, 'dist/sw.js');
   const assetsDir = path.join(ROOT, 'dist/assets');
   assert.ok(fs.existsSync(distHtml), 'Missing dist/index.html — run npm run build first');
   assert.ok(fs.existsSync(distSw), 'Missing dist/sw.js');
   const swText = fs.readFileSync(distSw, 'utf8');
-  assert.match(swText, /ce-money-tracker-v22/, 'Expected CACHE_NAME ce-money-tracker-v22 in dist/sw.js');
+  assert.match(swText, /ce-money-tracker-v23/, 'Expected CACHE_NAME ce-money-tracker-v23 in dist/sw.js');
   const assetFiles = fs.readdirSync(assetsDir);
   const jsFiles = assetFiles.filter((f) => f.endsWith('.js'));
   const cssFiles = assetFiles.filter((f) => f.endsWith('.css'));
@@ -166,6 +166,12 @@ await runCheck('isolated_sqlite_api_server_e2e', async () => {
       await new Promise((r) => setTimeout(r, 200));
     }
     assert.ok(ready, 'Server failed to start within 8s');
+
+    const healthRes = await fetch(`${baseUrl}/api/health`);
+    assert.equal(healthRes.status, 200, 'Expected GET /api/health HTTP 200');
+    const healthJson = await healthRes.json();
+    assert.equal(healthJson.ok, true);
+    assert.equal(typeof healthJson.geminiConfigured, 'boolean', 'Expected boolean geminiConfigured in /api/health');
 
     const bootRes = await fetch(`${baseUrl}/api/bootstrap`, {
       headers: { 'X-Dev-Preview': '1' },

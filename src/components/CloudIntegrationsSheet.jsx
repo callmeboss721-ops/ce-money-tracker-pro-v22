@@ -52,6 +52,21 @@ export default function CloudIntegrationsSheet({ onClose }) {
 
   const [dailySnaps, setDailySnaps] = useState([]);
   const [snapBusy, setSnapBusy] = useState(false);
+  const [serverHealth, setServerHealth] = useState(null);
+
+  useEffect(() => {
+    if (typeof window !== 'undefined' && window.__CE_STANDALONE__) return;
+    let alive = true;
+    fetch('./api/health', { credentials: 'include' })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (alive && d) setServerHealth(d);
+      })
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, []);
 
   useEffect(() => {
     if (tab !== 'neon') return;
@@ -350,13 +365,24 @@ export default function CloudIntegrationsSheet({ onClose }) {
                     <div className="label-xs">สแกนสลิป Multimodal + ที่ปรึกษา CFO แบบจำบริบทต่อเนื่อง</div>
                   </div>
                 </div>
-                <span className="menu-hint-pill">{geminiKey.trim() ? 'AI KEY READY' : 'LOCAL + AI'}</span>
+                <span className="menu-hint-pill" style={serverHealth?.geminiConfigured || geminiKey.trim() ? { color: '#10b981', borderColor: 'rgba(16,185,129,0.35)' } : undefined}>
+                  {geminiKey.trim() ? 'AI KEY READY' : serverHealth?.geminiConfigured ? 'VERCEL AI READY' : 'LOCAL + AI'}
+                </span>
               </div>
+              {serverHealth?.geminiConfigured && !geminiKey.trim() && (
+                <div className="label-xs" style={{ color: '#10b981', fontWeight: 600 }}>
+                  ✓ เชื่อมต่อ GEMINI_API_KEY บน Vercel Server แล้ว — ใช้งานสแกนสลิปและแชท CFO AI ได้ทันทีโดยไม่ต้องวางคีย์ซ้ำ
+                </div>
+              )}
               <div className="row" style={{ gap: 8 }}>
                 <input
                   id="input-gemini-api-key"
                   type="password"
-                  placeholder="วาง Gemini API Key (AIza...)"
+                  placeholder={
+                    serverHealth?.geminiConfigured
+                      ? 'ใช้คีย์บน Vercel Server อยู่แล้ว (วางคีย์ส่วนตัวเฉพาะเมื่อต้องการใช้ทับ)'
+                      : 'วาง Gemini API Key (AIza... หรือ AQ....)'
+                  }
                   value={geminiKey}
                   onChange={(e) => setGeminiKey(e.target.value)}
                   style={{ flex: 1, minWidth: 0 }}

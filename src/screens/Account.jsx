@@ -573,7 +573,7 @@ export default function Account({ go, openProfileStudio, openSoundStudio, openRu
                 id="gemini-api-key-input"
                 type="password"
                 autoComplete="off"
-                placeholder="AIzaSy... (เว้นว่างไว้เพื่อใช้โหมดสแกนในเครื่อง)"
+                placeholder="AIza... หรือ AQ.... (เว้นว่างได้หากตั้ง GEMINI_API_KEY บน Vercel แล้ว)"
                 value={geminiKeyDraft}
                 onChange={(e) => setGeminiKeyDraft(e.target.value)}
               />
