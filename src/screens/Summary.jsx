@@ -1,10 +1,10 @@
 import { useMemo, useState } from 'react';
 import { useStore } from '../lib/store';
 import { inMonth, monthTotals, txTHB, walletBalance, walletBalanceTHB, scopeBalance } from '../lib/calc';
-import { fmtTHB, fmtCurrency, HIDDEN, maskLast4, monthLabel, monthKey, round2, TH_MONTHS_SHORT } from '../lib/format';
+import { fmtTHB, fmtCurrency, HIDDEN, maskLast4, monthLabel, monthKey, round2, daysInMonth, TH_MONTHS_SHORT } from '../lib/format';
 import { GROUPS } from '../lib/logos';
 import { CHANNELS, inferChannelFromWallet } from '../lib/channels';
-import { CategoryIcon, WalletLogo, HeroCaustics, ExecutiveWalletCard, EmptyVisual, useUi, Icon, PngIcon } from '../components/ui';
+import { CategoryIcon, WalletLogo, ExecutiveWalletCard, EmptyVisual, useUi, Icon, PngIcon, Menu26Icon } from '../components/ui';
 import { WalletForm } from '../components/forms';
 import InteractiveDonut from '../components/InteractiveDonut';
 import Budgets from './Budgets';
@@ -49,7 +49,7 @@ function MonthlyBarChart({ series }) {
   );
 }
 
-export default function Summary({ defaultView = 'wallets' }) {
+export default function Summary({ defaultView = 'wallets', openQuickAdd }) {
   const { activeTx, activeWallets, transactions, categories, wallets, settings, fxMap: storeFxMap, syncCryptoRates, exportCsv } = useStore();
   const { toast } = useUi();
   const [view, setView] = useState(defaultView);
@@ -61,6 +61,13 @@ export default function Summary({ defaultView = 'wallets' }) {
   const [exporting, setExporting] = useState(false);
   const hide = settings.hideBalance;
   const yf = settings.yearFormat;
+  const isDark = settings.theme === 'slate';
+  const activeHeroStyle = ['navy', 'azure', 'crypto', 'classic'].includes(settings.heroStyle)
+    ? settings.heroStyle
+    : isDark
+      ? 'crypto'
+      : 'classic';
+  const isThemedHero = activeHeroStyle !== 'classic';
 
   const shiftMonth = (delta) => {
     const d = new Date(sel.y, sel.m + delta, 1);
@@ -70,7 +77,35 @@ export default function Summary({ defaultView = 'wallets' }) {
   const fxMap = storeFxMap;
   const monthTx = useMemo(() => activeTx.filter((t) => inMonth(t, sel.y, sel.m)), [activeTx, sel]);
   const totals = useMemo(() => monthTotals(activeTx, sel.y, sel.m, fxMap), [activeTx, sel, fxMap]);
+  const prevTotals = useMemo(() => {
+    const pd = new Date(sel.y, sel.m - 1, 1);
+    return monthTotals(activeTx, pd.getFullYear(), pd.getMonth(), fxMap);
+  }, [activeTx, sel, fxMap]);
   const net = round2(totals.income - totals.expense);
+
+  const monthInsights = useMemo(() => {
+    const isCurrentMonth = sel.y === now.getFullYear() && sel.m === now.getMonth();
+    const elapsedDays = isCurrentMonth ? Math.max(1, now.getDate()) : daysInMonth(sel.y, sel.m);
+    const dailyAvgSpend = round2(totals.expense / elapsedDays);
+    const savingsRate =
+      totals.income > 0
+        ? Math.round(((totals.income - totals.expense) / totals.income) * 100)
+        : totals.expense === 0
+          ? 100
+          : 0;
+    const momExpenseDeltaPct =
+      prevTotals.expense > 0
+        ? Math.round(((totals.expense - prevTotals.expense) / prevTotals.expense) * 100)
+        : null;
+    const scoreRaw =
+      totals.income > 0
+        ? 55 + Math.max(-35, Math.min(40, Math.round(savingsRate * 0.75))) + (momExpenseDeltaPct != null && momExpenseDeltaPct <= 0 ? 5 : 0)
+        : totals.expense === 0
+          ? 85
+          : 60;
+    const healthScore = Math.max(20, Math.min(100, scoreRaw));
+    return { dailyAvgSpend, savingsRate, momExpenseDeltaPct, healthScore };
+  }, [sel.y, sel.m, totals, prevTotals]);
 
   const series = useMemo(
     () =>
@@ -178,16 +213,39 @@ export default function Summary({ defaultView = 'wallets' }) {
     { sym: 'USDC', provider: 'USDC' },
   ];
 
+  const healthRingR = 25;
+  const healthRingCirc = 2 * Math.PI * healthRingR;
+  const healthRingOffset = healthRingCirc - (monthInsights.healthScore / 100) * healthRingCirc;
+
   return (
     <main className="screen stack" style={{ gap: 16 }}>
-      <header className="between">
+      <header className="between" style={{ gap: 8 }}>
         <h1 className="h1">
           {view === 'wallets' ? 'บัญชีและพอร์ตทรัพย์สิน' : view === 'summary' ? 'สรุปรายเดือน' : 'งบประมาณ'}
         </h1>
         {view === 'wallets' && (
-          <button className="btn-ghost" onClick={() => setWForm({})}>
-            <PngIcon name="plus" size={16} /> เพิ่มบัญชี
-          </button>
+          <div className="row" style={{ gap: 6 }}>
+            {openQuickAdd && (
+              <button
+                type="button"
+                className="btn-ghost"
+                style={{ minHeight: 36, padding: '0 11px 0 7px', fontSize: 12.5, borderRadius: 999 }}
+                onClick={() => openQuickAdd('transfer')}
+              >
+                <Menu26Icon name="act-transfer" size={22} />
+                <span>โอนย้าย</span>
+              </button>
+            )}
+            <button
+              type="button"
+              className="btn-ghost"
+              style={{ minHeight: 36, padding: '0 12px 0 7px', fontSize: 12.5, borderRadius: 999 }}
+              onClick={() => setWForm({})}
+            >
+              <Menu26Icon name="menu-wallets" size={22} />
+              <span>เพิ่มบัญชี</span>
+            </button>
+          </div>
         )}
       </header>
 
@@ -200,10 +258,17 @@ export default function Summary({ defaultView = 'wallets' }) {
       {view === 'wallets' ? (
         <div className="stack" style={{ gap: 16 }}>
           <div className="nt-bento">
-            <section className="bento-tile bento-hero hero-focal" style={{ gap: 12 }}>
+            <section
+              className={`bento-tile bento-hero hero-focal ${isThemedHero ? `hero-themed hero-${activeHeroStyle}` : ''}`}
+              style={{ gap: 12 }}
+            >
               <div className="col" style={{ gap: 6 }}>
-                <span className="label">มูลค่าพอร์ตทรัพย์สินสุทธิรวม (บาท)</span>
-                <div className="num-xl" style={{ marginTop: -2 }}>{hide ? HIDDEN : fmtTHB(grandTotal)}</div>
+                <span className="label" style={isThemedHero ? { color: 'rgba(255,255,255,0.82)' } : undefined}>
+                  มูลค่าพอร์ตทรัพย์สินสุทธิรวม (บาท)
+                </span>
+                <div className="num-xl" style={{ marginTop: -2, ...(isThemedHero ? { color: '#ffffff' } : {}) }}>
+                  {hide ? HIDDEN : fmtTHB(grandTotal)}
+                </div>
               </div>
 
               {/* Asset Allocation Bar */}
@@ -219,7 +284,11 @@ export default function Summary({ defaultView = 'wallets' }) {
                 </div>
                 <div className="row" style={{ gap: 10, flexWrap: 'wrap' }}>
                   {allocation.map((a) => (
-                    <span key={a.group} className="row label-xs" style={{ gap: 5 }}>
+                    <span
+                      key={a.group}
+                      className="row label-xs"
+                      style={{ gap: 5, ...(isThemedHero ? { color: 'rgba(255,255,255,0.88)' } : {}) }}
+                    >
                       <span style={{ width: 8, height: 8, borderRadius: 99, background: a.color, flexShrink: 0 }} />
                       {a.label} <strong className="num">{a.pct}%</strong>
                     </span>
@@ -240,7 +309,7 @@ export default function Summary({ defaultView = 'wallets' }) {
                   type="button"
                   className="btn-ghost"
                   disabled={syncingPrices}
-                  style={{ minHeight: 34, padding: '0 11px', fontSize: 12.5, flexShrink: 0 }}
+                  style={{ minHeight: 34, padding: '0 11px', fontSize: 12.5, flexShrink: 0, borderRadius: 999 }}
                   onClick={handleSyncPrices}
                 >
                   <PngIcon name="refresh" size={13} className={syncingPrices ? 'spin' : ''} />
@@ -331,10 +400,67 @@ export default function Summary({ defaultView = 'wallets' }) {
             <button className="icon-btn plain" onClick={() => shiftMonth(-1)} aria-label="เดือนก่อนหน้า">
               <PngIcon name="chevron-left" size={19} />
             </button>
-            <span style={{ fontWeight: 600, fontSize: 15.5 }}>{monthLabel(sel.y, sel.m, yf)}</span>
+            <span style={{ fontWeight: 700, fontSize: 15.5 }}>{monthLabel(sel.y, sel.m, yf)}</span>
             <button className="icon-btn plain" onClick={() => shiftMonth(1)} aria-label="เดือนถัดไป">
               <PngIcon name="chevron-right" size={19} />
             </button>
+          </section>
+
+          {/* Financial Health Score & Month-over-Month Insights Card */}
+          <section
+            className="card between"
+            style={{
+              gap: 12,
+              background: net >= 0 ? 'var(--pastel-mint)' : 'var(--pastel-rose)',
+              borderColor: net >= 0 ? 'var(--pastel-mint-bd)' : 'var(--pastel-rose-bd)',
+            }}
+          >
+            <div className="col grow" style={{ gap: 4, minWidth: 0 }}>
+              <span className="label-xs" style={{ fontWeight: 700, letterSpacing: '0.05em', color: net >= 0 ? 'var(--ok)' : 'var(--expense)' }}>
+                FINANCIAL HEALTH SCORE
+              </span>
+              <div style={{ fontWeight: 800, fontSize: 15.5 }}>
+                อัตราออมสุทธิ {monthInsights.savingsRate}% · เฉลี่ยจ่าย {hide ? '••••' : fmtTHB(monthInsights.dailyAvgSpend)}/วัน
+              </div>
+              <div className="label-xs">
+                {monthInsights.momExpenseDeltaPct != null
+                  ? `เทียบเดือนก่อน: รายจ่าย ${monthInsights.momExpenseDeltaPct > 0 ? `▲ +${monthInsights.momExpenseDeltaPct}%` : `▼ ${monthInsights.momExpenseDeltaPct}%`}`
+                  : 'วิเคราะห์จากกระแสเงินสดจริงในเดือนที่เลือก'}
+                {catRows[0]?.cat?.name ? ` · หมวดหลัก: ${catRows[0].cat.name}` : ''}
+              </div>
+            </div>
+
+            <div style={{ position: 'relative', width: 64, height: 64, flexShrink: 0 }}>
+              <svg width="64" height="64" viewBox="0 0 64 64" style={{ transform: 'rotate(-90deg)' }}>
+                <circle cx="32" cy="32" r={healthRingR} fill="none" stroke="var(--line)" strokeWidth="6" />
+                <circle
+                  cx="32"
+                  cy="32"
+                  r={healthRingR}
+                  fill="none"
+                  stroke={net >= 0 ? 'var(--ok)' : 'var(--expense)'}
+                  strokeWidth="6"
+                  strokeLinecap="round"
+                  strokeDasharray={healthRingCirc}
+                  strokeDashoffset={healthRingOffset}
+                />
+              </svg>
+              <div
+                className="num"
+                style={{
+                  position: 'absolute',
+                  inset: 0,
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  fontSize: 13,
+                  fontWeight: 800,
+                  color: net >= 0 ? 'var(--ok)' : 'var(--expense)',
+                }}
+              >
+                {monthInsights.healthScore}
+              </div>
+            </div>
           </section>
 
           <section className="card stack" style={{ gap: 10 }}>

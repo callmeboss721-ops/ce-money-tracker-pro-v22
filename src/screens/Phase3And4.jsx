@@ -96,11 +96,33 @@ export function PinLockScreen() {
 
 /* ======================= 2. Recurring Transactions Page (รายการประจำ) ======================= */
 const FREQ_LABELS = { daily: 'รายวัน', weekly: 'รายสัปดาห์', monthly: 'รายเดือน', yearly: 'รายปี' };
+const FREQ_MONTH_MULT = { daily: 30, weekly: 4.33, monthly: 1, yearly: 1 / 12 };
+
+const QUICK_RECURRING_PRESETS = [
+  { label: '🎬 Netflix 419', type: 'expense', amount: 419, categoryId: 'exp-fun', note: 'Netflix Premium' },
+  { label: '🤖 ChatGPT 700', type: 'expense', amount: 700, categoryId: 'exp-tools', note: 'ChatGPT Plus AI' },
+  { label: '⚡ เน็ต/ค่าไฟ 1,500', type: 'expense', amount: 1500, categoryId: 'exp-utility', note: 'ค่าอินเทอร์เน็ต & สาธารณูปโภค' },
+  { label: '💼 รายรับประจำ 50,000', type: 'income', amount: 50000, categoryId: 'inc-salary', note: 'เงินเดือน / ค่าที่ปรึกษาประจำ' },
+];
 
 export function RecurringPage({ onClose }) {
-  const { activeRecurring, categories, wallets, saveRecurring, runRecurringNow } = useStore();
+  const { activeRecurring, categories, wallets, activeWallets, settings, fxMap, saveRecurring, runRecurringNow } = useStore();
   const { toast } = useUi();
   const [form, setForm] = useState(null);
+  const hide = settings.hideBalance;
+
+  const monthlySummary = useMemo(() => {
+    let monthlyExp = 0;
+    let monthlyInc = 0;
+    for (const r of activeRecurring) {
+      if (!r.active) continue;
+      const mult = FREQ_MONTH_MULT[r.frequency] ?? 1;
+      const thb = (Number(r.amount) || 0) * (r.currency && r.currency !== 'THB' ? fxMap[r.currency] || r.fxRate || 1 : 1) * mult;
+      if (r.type === 'income') monthlyInc += thb;
+      else monthlyExp += thb;
+    }
+    return { monthlyExp: round2(monthlyExp), monthlyInc: round2(monthlyInc) };
+  }, [activeRecurring, fxMap]);
 
   const handleRunNow = async (r) => {
     await runRecurringNow(r.id);
@@ -108,9 +130,22 @@ export function RecurringPage({ onClose }) {
     toast('บันทึกรายการประจำเข้าบัญชีแล้ว');
   };
 
+  const openPreset = (p) => {
+    setForm({
+      type: p.type,
+      amount: p.amount,
+      currency: 'THB',
+      categoryId: p.categoryId,
+      walletId: activeWallets[0]?.id || '',
+      frequency: 'monthly',
+      nextRunDate: new Date().toISOString().slice(0, 10),
+      note: p.note,
+    });
+  };
+
   return (
     <Sheet
-      title="รายการประจำ"
+      title="รายการประจำอัตโนมัติ"
       onClose={onClose}
       full
       right={
@@ -120,14 +155,34 @@ export function RecurringPage({ onClose }) {
       }
     >
       <div className="stack">
-        <p className="label" style={{ margin: 0 }}>
-          ระบบจะสร้างรายการให้อัตโนมัติเมื่อถึงกำหนดนัดหมาย หรือกดปุ่มเล่นเพื่อบันทึกทันที
-        </p>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 8 }}>
+          <div className="col" style={{ padding: '11px 13px', borderRadius: 18, background: 'var(--pastel-rose)', border: '1px solid var(--pastel-rose-bd)', gap: 2 }}>
+            <span className="label-xs">ภาระรายจ่ายประจำ / เดือน</span>
+            <b className="num expense" style={{ fontSize: 15 }}>{hide ? '••••' : fmtTHB(monthlySummary.monthlyExp)}</b>
+          </div>
+          <div className="col" style={{ padding: '11px 13px', borderRadius: 18, background: 'var(--pastel-mint)', border: '1px solid var(--pastel-mint-bd)', gap: 2 }}>
+            <span className="label-xs">รายรับประจำ / เดือน</span>
+            <b className="num income" style={{ fontSize: 15 }}>{hide ? '••••' : fmtTHB(monthlySummary.monthlyInc)}</b>
+          </div>
+        </div>
+
+        <div className="row" style={{ gap: 6, flexWrap: 'wrap' }}>
+          {QUICK_RECURRING_PRESETS.map((p) => (
+            <button
+              key={p.label}
+              type="button"
+              className="f-chip"
+              onClick={() => openPreset(p)}
+            >
+              <span>+ {p.label}</span>
+            </button>
+          ))}
+        </div>
 
         {activeRecurring.length === 0 ? (
           <div className="empty">
             <PngBadge name="menu-recurring" size={50} className="empty-float-badge" />
-            ยังไม่มีรายการประจำ (เช่น ค่าเช่า ค่าเซิร์ฟเวอร์ เงินเดือน)
+            ยังไม่มีรายการประจำ (แตะปุ่มลัดด้านบนหรือกดเพิ่มรายการใหม่)
             <button className="btn-gold" style={{ maxWidth: 240 }} onClick={() => setForm({})}>
               <PngIcon name="plus-dark" size={18} /> เพิ่มรายการประจำ
             </button>

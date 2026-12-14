@@ -437,8 +437,8 @@ function CommandMenuSheet({ onClose, go, openQuickAdd, openBatchSlips, openProfi
           {openCloudHub && (
             <button type="button" className="inset-row" onClick={openCloudHub}>
               <Menu26Icon name="menu-ai" size={36} />
-              <span className="grow" style={{ fontWeight: 600 }}>ศูนย์ AI & Multi-Cloud (Gemini 4 · Firebase · Base44)</span>
-              <span className="menu-hint-pill">v18</span>
+              <span className="grow" style={{ fontWeight: 600 }}>ศูนย์ AI & Multi-Cloud (Gemini · Firebase · Base44)</span>
+              <span className="menu-hint-pill">v31</span>
             </button>
           )}
           <button type="button" className="inset-row" onClick={openProfileStudio}>
