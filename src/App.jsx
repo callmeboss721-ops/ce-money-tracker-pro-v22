@@ -346,7 +346,7 @@ function CommandMenuSheet({ onClose, go, openQuickAdd, openBatchSlips, openProfi
   const { activeWallets, activeBudgets, activeLifeTasks, settings, updateSettings } = useStore();
   const pendingTasks = activeLifeTasks.filter((t) => t.status !== 'done').length;
   const vaultCount = Array.isArray(settings?.vaultBox?.items) ? settings.vaultBox.items.length : 0;
-  const isDark = settings.theme === 'slate';
+  const isDark = settings.theme !== 'daylight';
   const soundOn = settings?.soundPrefs?.enabled !== false;
 
   return (
@@ -439,7 +439,7 @@ function CommandMenuSheet({ onClose, go, openQuickAdd, openBatchSlips, openProfi
             <button type="button" className="inset-row" onClick={openCloudHub}>
               <Menu26Icon name="menu-ai" size={36} />
               <span className="grow" style={{ fontWeight: 600 }}>ศูนย์ AI & Multi-Cloud (Gemini · Firebase · Base44)</span>
-              <span className="menu-hint-pill">v32</span>
+              <span className="menu-hint-pill">v33</span>
             </button>
           )}
           <button type="button" className="inset-row" onClick={openProfileStudio}>
@@ -489,7 +489,7 @@ function CommandMenuSheet({ onClose, go, openQuickAdd, openBatchSlips, openProfi
           >
             <Menu26Icon name="menu-display" size={36} />
             <span className="grow" style={{ fontWeight: 500 }}>โหมดสีการแสดงผล</span>
-            <span className="menu-hint-pill">{isDark ? 'Slate Dark' : 'Soft Daylight'}</span>
+            <span className="menu-hint-pill">{isDark ? 'Sovereign Night' : 'Banknote Paper'}</span>
           </button>
         </div>
       </div>

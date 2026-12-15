@@ -62,7 +62,7 @@ export default function Summary({ defaultView = 'wallets', openQuickAdd }) {
   const [exporting, setExporting] = useState(false);
   const hide = settings.hideBalance;
   const yf = settings.yearFormat;
-  const isDark = settings.theme === 'slate';
+  const isDark = settings.theme !== 'daylight';
   const activeHeroStyle = ['navy', 'azure', 'crypto', 'classic'].includes(settings.heroStyle)
     ? settings.heroStyle
     : isDark

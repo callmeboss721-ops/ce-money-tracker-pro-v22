@@ -418,7 +418,7 @@ export function ensureUserSeeded(user) {
       user.lastName,
       user.username,
       user.photoUrl,
-      JSON.stringify({ hideBalance: false, yearFormat: 'BE', theme: 'titanium' }),
+      JSON.stringify({ hideBalance: false, yearFormat: 'BE', theme: 'slate' }),
       JSON.stringify({ budgetAlerts: true, recurringAlerts: true, dailySummary: false, dailyHour: 20 }),
       now,
       now,

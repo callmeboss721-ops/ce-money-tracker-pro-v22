@@ -279,7 +279,7 @@ export default function Account({ go, openProfileStudio, openSoundStudio, openRu
           id: 'display',
           menu26: 'menu-display',
           label: 'การแสดงผลและโทนสี',
-          hint: `${settings.theme === 'slate' ? 'Slate Dark' : 'Daylight'} · ${settings.yearFormat === 'BE' ? 'พ.ศ.' : 'ค.ศ.'}`,
+          hint: `${settings.theme !== 'daylight' ? 'Sovereign Night' : 'Banknote Paper'} · ${settings.yearFormat === 'BE' ? 'พ.ศ.' : 'ค.ศ.'}`,
           onClick: () => setSub('display'),
         },
       ],
@@ -463,7 +463,7 @@ export default function Account({ go, openProfileStudio, openSoundStudio, openRu
       </section>
 
       <p className="disclaimer">{DISCLAIMER}</p>
-      <p className="label-xs en" style={{ textAlign: 'center', margin: 0 }}>CE Money Tracker Pro · v32 Complete Edition</p>
+      <p className="label-xs en" style={{ textAlign: 'center', margin: 0 }}>CE Money Tracker Pro · v33 Sovereign Passbook Edition</p>
 
       {/* Add / Edit FX Rate Sheet */}
       {sub === 'fx' && (
@@ -500,13 +500,13 @@ export default function Account({ go, openProfileStudio, openSoundStudio, openRu
         <Sheet title="การแสดงผลและโทนสี" onClose={() => setSub(null)}>
           <div className="stack">
             <div className="card">
-              <span className="label">โทนสีของแอป (Dual-Mode Editorial)</span>
+              <span className="label">โทนสีของแอป (Sovereign Passbook Dual-Mode)</span>
               <div className="seg" style={{ marginTop: 10 }}>
-                <button className={settings.theme !== 'slate' ? 'on' : ''} onClick={() => updateSettings({ theme: 'daylight' })}>
-                  Soft Daylight (สว่าง)
+                <button className={settings.theme === 'daylight' ? 'on' : ''} onClick={() => updateSettings({ theme: 'daylight' })}>
+                  Banknote Paper (สว่าง)
                 </button>
-                <button className={settings.theme === 'slate' ? 'on' : ''} onClick={() => updateSettings({ theme: 'slate' })}>
-                  Slate Dark (มืดสบายตา)
+                <button className={settings.theme !== 'daylight' ? 'on' : ''} onClick={() => updateSettings({ theme: 'slate' })}>
+                  Sovereign Night (มืด)
                 </button>
               </div>
             </div>

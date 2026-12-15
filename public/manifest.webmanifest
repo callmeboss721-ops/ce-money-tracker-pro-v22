@@ -6,8 +6,8 @@
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#120E1C",
-  "theme_color": "#120E1C",
+  "background_color": "#061020",
+  "theme_color": "#061020",
   "icons": [
     {
       "src": "./icons/mark-192.png",

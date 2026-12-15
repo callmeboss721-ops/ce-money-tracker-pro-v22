@@ -15,7 +15,7 @@ export const useStore = () => useContext(StoreCtx);
 const DEFAULT_SETTINGS = {
   hideBalance: false,
   yearFormat: 'BE',
-  theme: 'daylight',
+  theme: "slate",
   ownerAliases: '',
   monthlySpendTarget: 0,
   profile: null,
@@ -57,9 +57,9 @@ export function StoreProvider({ children }) {
   const isStandaloneRef = useRef(false);
 
   useEffect(() => {
-    const mode = settings.theme === 'slate' ? 'slate' : 'daylight';
+    const mode = settings.theme === "daylight" ? "daylight" : "slate";
     document.documentElement.dataset.theme = mode;
-    const bg = mode === 'slate' ? '#0F131A' : '#F4F6F9';
+    const bg = mode === 'slate' ? '#061020' : '#EAF0F6';
     const meta = document.querySelector('meta[name="theme-color"]');
     if (meta) meta.setAttribute('content', bg);
     window.Telegram?.WebApp?.setHeaderColor?.(bg);

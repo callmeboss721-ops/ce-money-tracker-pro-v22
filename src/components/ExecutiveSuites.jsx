@@ -422,16 +422,16 @@ export function ExecutiveBriefSheet({ onClose }) {
       canvas.width = W;
       canvas.height = H;
       const ctx = canvas.getContext('2d');
-      const isDark = settings.theme === 'slate';
+      const isDark = settings.theme !== 'daylight';
 
       // Background
       const bgGrad = ctx.createLinearGradient(0, 0, W, H);
       if (isDark) {
-        bgGrad.addColorStop(0, '#0F131A');
-        bgGrad.addColorStop(1, '#171E2C');
+        bgGrad.addColorStop(0, '#061020');
+        bgGrad.addColorStop(1, '#0A1628');
       } else {
-        bgGrad.addColorStop(0, '#F4F7FB');
-        bgGrad.addColorStop(1, '#E8EFF8');
+        bgGrad.addColorStop(0, '#EAF0F6');
+        bgGrad.addColorStop(1, '#E3EBF3');
       }
       ctx.fillStyle = bgGrad;
       ctx.fillRect(0, 0, W, H);
@@ -444,11 +444,11 @@ export function ExecutiveBriefSheet({ onClose }) {
         if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = 2; ctx.stroke(); }
       };
 
-      const cardBg = isDark ? '#19202E' : '#FFFFFF';
-      const subBg = isDark ? '#222B3D' : '#F4F6FA';
-      const ink = isDark ? '#F8FAFC' : '#0F172A';
-      const muted = isDark ? '#94A3B8' : '#64748B';
-      const lineCol = isDark ? 'rgba(255,255,255,0.09)' : 'rgba(15,23,42,0.08)';
+      const cardBg = isDark ? '#0D1C31' : '#FFFFFF';
+      const subBg = isDark ? '#102038' : '#F2F6FA';
+      const ink = isDark ? '#F4F7FA' : '#0A1628';
+      const muted = isDark ? '#97ACC6' : '#43566F';
+      const lineCol = isDark ? '#1B3150' : '#CFDBE8';
 
       roundRect(56, 56, W - 112, H - 112, 44, cardBg, lineCol);
 

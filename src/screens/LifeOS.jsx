@@ -437,11 +437,11 @@ export default function LifeOS({ go }) {
         heroStyle={
           ['navy', 'azure', 'crypto', 'classic'].includes(settings?.heroStyle)
             ? settings.heroStyle
-            : settings?.theme === 'slate'
+            : settings?.theme !== 'daylight'
               ? 'crypto'
               : 'classic'
         }
-        isDarkTheme={settings?.theme === 'slate'}
+        isDarkTheme={settings?.theme !== 'daylight'}
         confidenceScore={manifest.confidenceScore}
         affirmations={manifest.affirmations}
         affirmationIndex={manifest.affirmationIndex}
