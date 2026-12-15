@@ -25,7 +25,7 @@ import { QuickCommandBar } from '../components/ExecutiveSuites';
 import { VaultQuickBanner } from '../components/VaultStudio';
 import { compute30DayRunway } from '../lib/runwayCalc';
 import NetWorthTrend from '../components/NetWorthTrend';
-import SovereignPassbookHero from '../components/SovereignPassbookHero';
+import CeEmpireTactileHero from '../components/CeEmpireTactileHero';
 import { TxRow } from './Transactions';
 import { computeHabitStreak } from './LifeOS';
 
@@ -227,8 +227,8 @@ export default function Overview({
         </div>
       </header>
 
-      {/* Consolidated Sovereign Passbook Spine (Safe-to-Spend + 3-Col Tabular Strip + 30-Day Liquidity Runway Scrubber + Monthly Ceiling + Unified Action Strip) */}
-      <SovereignPassbookHero
+      {/* CE EMPIRE Tactile Command Deck (Treasury + Dual-Arc Target + 3D Rotary Safe-to-Spend & 30d Runway Dial + 4 Hardware Switches) */}
+      <CeEmpireTactileHero
         totalNetWorthTHB={totalWalletTHB}
         monthTotals={thisMonthTotals}
         budgetStats={pulse}

@@ -165,14 +165,16 @@ export function SpaceDiorama({ name, size = 108, className = '', style, alt = ''
   );
 }
 
-/** CE EMPIRE Nocturne Diorama Empty State — tactile 3D architectural dioramas with glyph fallback. */
+/** CE EMPIRE Nocturne Diorama Empty State — tactile 3D architectural dioramas with 28px directional breathing room. */
 export function EmptyVisual({ kind = 'ledger', title, subtitle, compact = false, children }) {
   const spaceName =
     kind === 'budget'
       ? 'space-milestone-compass'
       : kind === 'shield'
         ? 'space-vault-monolith'
-        : 'space-command-desk';
+        : kind === 'life'
+          ? 'space-command-desk'
+          : 'space-treasury-citadel';
   const glyphName =
     kind === 'budget'
       ? 'target'
@@ -183,7 +185,7 @@ export function EmptyVisual({ kind = 'ledger', title, subtitle, compact = false,
   return (
     <div className={`empty-3d ${compact ? 'compact' : ''}`}>
       {spaceSrc ? (
-        <SpaceDiorama name={spaceName} size={compact ? 74 : 98} />
+        <SpaceDiorama name={spaceName} size={compact ? 68 : 110} className="ce-space-diorama" />
       ) : (
         <span
           style={{
@@ -198,12 +200,14 @@ export function EmptyVisual({ kind = 'ledger', title, subtitle, compact = false,
           <PngIcon name={glyphName} size={compact ? 20 : 23} />
         </span>
       )}
-      {title && <span style={{ fontWeight: 600, fontSize: 15, color: 'var(--text)' }}>{title}</span>}
-      {subtitle && <span className="label-xs" style={{ maxWidth: 280, lineHeight: 1.5 }}>{subtitle}</span>}
+      {title && <span style={{ fontWeight: 700, fontSize: 15.5, color: 'var(--text)' }}>{title}</span>}
+      {subtitle && <span className="label-xs" style={{ maxWidth: 300, lineHeight: 1.5 }}>{subtitle}</span>}
       {children}
     </div>
   );
 }
+
+export const EmptyState3D = EmptyVisual;
 
 const PROVIDER_ACCENTS = {
   KBANK: '#00A950',

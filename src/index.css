@@ -152,12 +152,9 @@
 }
 
 /* Floating Obsidian Pill Navigation Dock with 1px Champagne Rim Light */
-:root[data-theme="slate"] .nav,
 :root[data-theme="slate"] .nt-tabbar {
-  left: 12px !important;
-  right: 12px !important;
-  transform: none !important;
-  width: auto !important;
+  left: 14px !important;
+  right: 14px !important;
   bottom: calc(10px + var(--safe-b)) !important;
   max-width: 500px;
   margin: 0 auto;
@@ -180,6 +177,460 @@
   box-shadow: inset 2px 0 0 #d4af37;
 }
 
+
+/* ==========================================================================
+   CeEmpireTactileHero Component Styles (Rotary Dial + Smart Switches + Orbs)
+   ========================================================================== */
+
+.ce-empire-card {
+  background: var(--hero-bg);
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow-card);
+}
+
+.ce-unit-pill {
+  display: inline-flex;
+  padding: 2px;
+  border-radius: 999px;
+  background: var(--bg-1);
+  border: 1px solid var(--line);
+}
+
+.ce-unit-btn {
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--text-2);
+}
+
+.ce-unit-btn.on {
+  background: rgba(212, 175, 55, 0.22);
+  color: var(--w);
+}
+
+.ce-mini-ghost {
+  height: 28px;
+  padding: 0 10px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--bg-2);
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--text-2);
+}
+
+.ce-orb-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+.ce-orb-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-2);
+}
+
+.ce-target-well {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+  padding: 13px 14px;
+  border-radius: 16px;
+  background: rgba(6, 16, 32, 0.55);
+  border: 1px solid var(--line);
+}
+
+:root[data-theme="daylight"] .ce-target-well {
+  background: var(--bg-2);
+}
+
+.ce-arc-svg {
+  width: 204px;
+  height: 108px;
+  display: block;
+}
+
+.ce-target-caption {
+  margin-top: -22px;
+  display: flex;
+  align-items: baseline;
+  gap: 4px;
+}
+
+.ce-rotary-stage {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin: 10px 0 14px;
+}
+
+.ce-rotary-box {
+  position: relative;
+  width: 216px;
+  height: 216px;
+  display: grid;
+  place-items: center;
+}
+
+.ce-rotary-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.ce-rotary-knob {
+  position: relative;
+  z-index: 2;
+  width: 138px;
+  height: 138px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 30% 24%, #1c3152 0%, #0b1629 60%, #050a14 100%);
+  border: 2px solid var(--g);
+  box-shadow: 0 16px 32px rgba(0, 0, 0, 0.8), inset 0 2px 3px rgba(240, 215, 123, 0.4);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  padding: 10px;
+  color: #f4f7fa;
+}
+
+.ce-knob-eyebrow {
+  font-family: var(--f-mono);
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--c);
+}
+
+.ce-knob-num {
+  font-size: 22px;
+  font-weight: 700;
+  color: var(--w);
+  line-height: 1.15;
+}
+
+.ce-knob-sub {
+  font-size: 11px;
+  color: #9ab0cc;
+}
+
+.ce-slider-wrap {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 8px;
+}
+
+.ce-dial-slider {
+  flex: 1;
+  min-height: 24px !important;
+  height: 24px;
+  padding: 0 !important;
+  border: 0 !important;
+  background: transparent !important;
+  accent-color: var(--g);
+}
+
+.ce-switch-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 9px;
+}
+
+.ce-sw-tile {
+  padding: 11px 12px;
+  border-radius: 14px;
+  background: rgba(6, 16, 32, 0.62);
+  border: 1px solid var(--line);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  text-align: left;
+}
+
+:root[data-theme="daylight"] .ce-sw-tile {
+  background: var(--bg-2);
+}
+
+.ce-sw-tile.on {
+  border-color: rgba(212, 175, 55, 0.44);
+}
+
+.ce-sw-title {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.ce-sw-pill {
+  width: 36px;
+  height: 20px;
+  border-radius: 999px;
+  background: var(--bg-1);
+  border: 1px solid var(--text-3);
+  position: relative;
+  flex-shrink: 0;
+}
+
+.ce-sw-tile.on .ce-sw-pill {
+  background: linear-gradient(90deg, var(--g), var(--w));
+  border-color: var(--w);
+}
+
+.ce-sw-pill > i {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--text-2);
+  transition: transform 0.18s ease;
+}
+
+.ce-sw-tile.on .ce-sw-pill > i {
+  transform: translateX(16px);
+  background: #05070b;
+}
+
+
+/* ==========================================================================
+   CE EMPIRE v3 — Complete Layout (8pt), Empty Space (28px + 3D Diorama),
+   Action Hardware (3-Way Seg, Trio, Switches, Gold-Grip Sheet) & 24K Buttons
+   ========================================================================== */
+
+/* 1. 8pt Hard Spatial Layout & Safe-Zone Clearance */
+.screen {
+  padding: 16px 16px calc(var(--nav-h, 72px) + var(--safe-b, 0px) + 64px) !important;
+}
+
+.stack {
+  gap: 14px;
+}
+
+.card,
+.inset-group,
+.wallet-card-modern,
+.exec-card {
+  border-radius: 20px !important;
+}
+
+:root[data-theme="slate"] .card,
+:root[data-theme="slate"] .inset-group,
+:root[data-theme="slate"] .wallet-card-modern,
+:root[data-theme="slate"] .exec-card {
+  background: linear-gradient(165deg, rgba(19, 37, 64, 0.70) 0%, rgba(13, 28, 49, 0.94) 55%, rgba(10, 18, 35, 0.98) 100%);
+  border: 1px solid rgba(240, 215, 123, 0.16);
+  border-top-color: rgba(240, 215, 123, 0.30);
+  box-shadow: 0 18px 40px -14px rgba(0, 0, 0, 0.76), inset 0 1px 0 rgba(240, 215, 123, 0.22);
+}
+
+/* 2. Tactile Button Hierarchy (Fixes legacy #2563eb6b shadow & white-on-gold contrast) */
+.btn-gold {
+  min-height: 48px;
+  padding: 0 18px;
+  border-radius: 12px !important;
+  background: linear-gradient(180deg, #f6e297 0%, #d4af37 52%, #ab851a 100%) !important;
+  color: #061020 !important;
+  font-weight: 700 !important;
+  border: 1px solid #f0d77b !important;
+  box-shadow: 0 10px 24px -6px rgba(212, 175, 55, 0.44), inset 0 1px 0 rgba(255, 250, 224, 0.75) !important;
+  gap: 8px;
+}
+
+.btn-gold .png-ic {
+  filter: brightness(0.08) contrast(1.2) !important;
+}
+
+:root[data-theme="slate"] .btn-ghost {
+  min-height: 44px;
+  padding: 0 16px;
+  border-radius: 12px;
+  background: linear-gradient(180deg, #152947 0%, #0b1629 100%);
+  border: 1px solid rgba(240, 215, 123, 0.30);
+  color: #f4f7fa;
+  font-weight: 600;
+  box-shadow: inset 0 1px 0 rgba(240, 215, 123, 0.20);
+}
+
+.btn-cyan {
+  min-height: 44px;
+  padding: 0 16px;
+  border-radius: 12px;
+  background: rgba(63, 224, 255, 0.09);
+  border: 1px solid rgba(63, 224, 255, 0.55);
+  color: #3fe0ff;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  box-shadow: 0 0 18px -4px rgba(63, 224, 255, 0.30);
+}
+
+:root[data-theme="slate"] .btn-danger {
+  min-height: 46px;
+  border-radius: 12px;
+  background: linear-gradient(180deg, rgba(179, 58, 77, 0.30) 0%, rgba(42, 13, 22, 0.88) 100%);
+  border: 1px solid rgba(240, 110, 134, 0.45);
+  color: #f06e86;
+}
+
+:root[data-theme="slate"] .icon-btn:not(.plain):not(.hdr-3d) {
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  background: #0a1628;
+  border: 1px solid rgba(240, 215, 123, 0.26);
+  box-shadow: inset 0 1px 0 rgba(240, 215, 123, 0.18);
+}
+
+/* Active Brushed-Gold Filter Chips & Wallet Pills */
+:root[data-theme="slate"] .f-chip.on,
+:root[data-theme="slate"] .w-pill.on,
+:root[data-theme="slate"] button.chip.on {
+  background: linear-gradient(180deg, #f0d77b 0%, #d4af37 100%) !important;
+  border-color: #f0d77b !important;
+  color: #061020 !important;
+  font-weight: 700 !important;
+}
+
+:root[data-theme="slate"] .f-chip.on .png-ic {
+  filter: brightness(0.08) !important;
+}
+
+/* 3. Action Controls: 3-Way Segmented Switcher, Action Trio, Physical Toggles & Bottom Sheet */
+:root[data-theme="slate"] .seg,
+:root[data-theme="slate"] .period-seg {
+  background: #050a14;
+  border: 1px solid rgba(240, 215, 123, 0.16);
+}
+
+:root[data-theme="slate"] .seg button.on,
+:root[data-theme="slate"] .period-seg button.on {
+  background: #0d1c31;
+  color: #f0d77b;
+  box-shadow: inset 0 -2px 0 #d4af37;
+}
+
+:root[data-theme="slate"] .seg button.on.t-income {
+  color: #44d895;
+  box-shadow: inset 0 -2px 0 #44d895;
+}
+
+:root[data-theme="slate"] .seg button.on.t-expense {
+  color: #f06e86;
+  box-shadow: inset 0 -2px 0 #f06e86;
+}
+
+:root[data-theme="slate"] .seg button.on.t-transfer {
+  color: #f0d77b;
+  box-shadow: inset 0 -2px 0 #d4af37;
+}
+
+:root[data-theme="slate"] .action-pill,
+:root[data-theme="slate"] .launchpad-tile,
+:root[data-theme="slate"] .bento-menu-card {
+  border-radius: 14px;
+  background: linear-gradient(160deg, #11223b 0%, #091323 100%) !important;
+  border: 1px solid rgba(240, 215, 123, 0.24) !important;
+  box-shadow: inset 0 1px 0 rgba(240, 215, 123, 0.18), 0 12px 26px -10px rgba(0, 0, 0, 0.72) !important;
+}
+
+.cap-bar.active {
+  background: linear-gradient(180deg, #f0d77b, #d4af37) !important;
+  box-shadow: 0 4px 12px rgba(212, 175, 55, 0.36) !important;
+}
+
+/* Physical Hardware Toggle Switch */
+:root[data-theme="slate"] .switch.on {
+  background: linear-gradient(90deg, rgba(68, 216, 149, 0.85), rgba(68, 216, 149, 0.42)) !important;
+  border-color: #f0d77b !important;
+}
+
+/* Midnight-Navy Bottom Action Sheet with Brushed 24K Gold Grip Handle */
+:root[data-theme="slate"] .sheet {
+  background: linear-gradient(180deg, #102038 0%, #070f1d 100%);
+  border: 1px solid rgba(240, 215, 123, 0.32);
+  border-bottom: 0;
+  border-radius: 24px 24px 0 0;
+}
+
+:root[data-theme="slate"] .sheet-head {
+  background: transparent;
+}
+
+:root[data-theme="slate"] .sheet-grip {
+  width: 50px;
+  height: 5px;
+  background: linear-gradient(90deg, #8f6d12, #f5df8e, #8f6d12);
+}
+
+/* 4. Directional Empty Space (28px Internal Breathing Room + 3D Nocturne Diorama Stage) */
+.empty,
+.empty-3d {
+  padding: 28px 20px !important;
+  border-radius: 14px !important;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: 10px;
+}
+
+:root[data-theme="slate"] .empty,
+:root[data-theme="slate"] .empty-3d {
+  background:
+    radial-gradient(circle at 50% 24%, rgba(212, 175, 55, 0.16), transparent 64%),
+    rgba(6, 16, 32, 0.76) !important;
+  border: 1px solid rgba(240, 215, 123, 0.18) !important;
+}
+
+.ce-space-diorama {
+  width: 112px;
+  height: 112px;
+  object-fit: contain;
+  display: block;
+  filter: drop-shadow(0 12px 20px rgba(0, 0, 0, 0.65));
+}
+
+.empty-3d.compact .ce-space-diorama {
+  width: 68px;
+  height: 68px;
+}
+
+/* Centering fix for Floating Obsidian Pill Navigation Dock (.nav & .nt-tabbar) */
+:root[data-theme="slate"] .nav,
+:root[data-theme="slate"] .nt-tabbar {
+  left: 12px !important;
+  right: 12px !important;
+  transform: none !important;
+  width: auto !important;
+  bottom: calc(10px + var(--safe-b)) !important;
+  max-width: 500px;
+  margin: 0 auto;
+  border-radius: 999px !important;
+  background: rgba(5, 8, 15, 0.94) !important;
+  border: 1px solid rgba(240, 215, 123, 0.30) !important;
+  box-shadow: 0 22px 48px -8px rgba(0, 0, 0, 0.85), inset 0 1px 0 rgba(240, 215, 123, 0.36) !important;
+  -webkit-backdrop-filter: blur(16px);
+  backdrop-filter: blur(16px);
+}
+
 .mf-eyebrow {
   text-transform: none !important;
   letter-spacing: 0 !important;
@@ -190,454 +641,11 @@
 .ce-diorama-img {
   display: inline-block;
   flex-shrink: 0;
-  filter: drop-shadow(0 12px 24px rgba(0, 0, 0, 0.45));
+  filter: drop-shadow(0 12px 20px rgba(0, 0, 0, 0.65));
   -webkit-user-select: none;
   user-select: none;
 }
 
-/* ==========================================================================
-   CE EMPIRE TACTILE EDITION — Obsidian Card, 3D 24K Gold Rotary Dial,
-   Dual-Arc Spending Target, Tactile Smart Switches & Citadel Showcase
-   ========================================================================== */
-
-.ce-empire-card {
-  position: relative;
-  background: var(--hero-bg);
-  border: 1px solid var(--line);
-  border-top-color: rgba(240, 215, 123, 0.34);
-  border-radius: 22px;
-  overflow: hidden;
-  box-shadow: var(--shadow-card);
-}
-
-:root[data-theme="daylight"] .ce-empire-card {
-  border-top-color: rgba(140, 103, 16, 0.28);
-}
-
-.ce-emp-band {
-  padding: 16px 18px;
-  border-bottom: 1px solid var(--line);
-}
-
-.ce-emp-band:last-child {
-  border-bottom: 0;
-}
-
-.ce-emp-top {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  flex-wrap: wrap;
-}
-
-.ce-unit-pill {
-  display: inline-flex;
-  align-items: center;
-  background: var(--bg-1);
-  border: 1px solid var(--line);
-  border-radius: 999px;
-  padding: 3px;
-}
-
-.ce-unit-btn {
-  padding: 4px 11px;
-  border-radius: 999px;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--text-2);
-}
-
-.ce-unit-btn[aria-pressed="true"] {
-  background: linear-gradient(145deg, rgba(212, 175, 55, 0.28), rgba(212, 175, 55, 0.10));
-  color: var(--accent-2);
-  box-shadow: inset 0 1px 0 rgba(240, 215, 123, 0.32);
-}
-
-:root[data-theme="daylight"] .ce-unit-btn[aria-pressed="true"] {
-  background: var(--accent-soft);
-  color: var(--accent);
-  box-shadow: none;
-}
-
-.ce-ghost-pill {
-  height: 31px;
-  padding: 0 11px;
-  border-radius: 999px;
-  background: var(--bg-2);
-  border: 1px solid var(--line);
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--text-2);
-}
-
-.ce-ghost-pill:hover {
-  border-color: var(--gold);
-  color: var(--text);
-}
-
-.ce-net-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  margin-top: 8px;
-}
-
-.ce-net-val {
-  font-family: var(--f-display);
-  font-variant-numeric: tabular-nums lining-nums;
-  font-size: clamp(30px, 8vw, 38px);
-  font-weight: 700;
-  line-height: 1.08;
-  letter-spacing: -0.03em;
-  color: var(--text);
-}
-
-.ce-citadel-mini {
-  width: 68px;
-  height: 68px;
-  border-radius: 16px;
-  background: radial-gradient(circle at 50% 35%, rgba(212, 175, 55, 0.22), rgba(6, 16, 32, 0.55));
-  border: 1px solid var(--line);
-  display: grid;
-  place-items: center;
-  flex-shrink: 0;
-}
-
-:root[data-theme="daylight"] .ce-citadel-mini {
-  background: radial-gradient(circle at 50% 35%, rgba(140, 103, 16, 0.14), #f2f6fa);
-}
-
-/* Flush 3-Column Metrics Strip */
-.ce-metrics-strip {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  background: rgba(6, 16, 32, 0.46);
-  border-bottom: 1px solid var(--line);
-}
-
-:root[data-theme="daylight"] .ce-metrics-strip {
-  background: var(--bg-2);
-}
-
-.ce-metric-cell {
-  padding: 11px 13px;
-  border-right: 1px solid var(--line);
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 0;
-}
-
-.ce-metric-cell:last-child {
-  border-right: 0;
-}
-
-.ce-metric-lbl {
-  font-size: 11.5px;
-  color: var(--text-2);
-}
-
-.ce-metric-val {
-  font-size: 14px;
-  font-weight: 700;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-/* 4 Tactile Circular Action Orbs with 3D CE EMPIRE PNGs */
-.ce-circle-actions {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 8px;
-  margin-top: 14px;
-}
-
-.ce-circle-act {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 6px;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--text-2);
-}
-
-.ce-circle-orb {
-  width: 54px;
-  height: 54px;
-  border-radius: 50%;
-  background: radial-gradient(circle at 30% 22%, var(--surface-soft), var(--bg-1));
-  border: 1px solid rgba(240, 215, 123, 0.30);
-  box-shadow: 0 10px 20px -6px rgba(0, 0, 0, 0.68), inset 0 1px 0 rgba(240, 215, 123, 0.32);
-  display: grid;
-  place-items: center;
-  transition: transform 0.16s ease, border-color 0.16s ease;
-}
-
-:root[data-theme="daylight"] .ce-circle-orb {
-  background: #ffffff;
-  border-color: var(--line);
-  box-shadow: 0 6px 14px -6px rgba(6, 16, 32, 0.14);
-}
-
-.ce-circle-act:hover .ce-circle-orb {
-  transform: translateY(-2px);
-  border-color: var(--c, #3fe0ff);
-}
-
-/* Center Signature: Tactile 3D Obsidian & 24K Gold Rotary Dial */
-.ce-rotary-grid {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 14px;
-  align-items: center;
-}
-
-@media (min-width: 560px) {
-  .ce-rotary-grid {
-    grid-template-columns: 224px minmax(0, 1fr);
-  }
-}
-
-.ce-rotary-wrap {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-}
-
-.ce-rotary-dial-box {
-  position: relative;
-  width: 214px;
-  height: 214px;
-  display: grid;
-  place-items: center;
-}
-
-.ce-rotary-svg {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-}
-
-.ce-rotary-knob {
-  width: 138px;
-  height: 138px;
-  border-radius: 50%;
-  background: radial-gradient(circle at 30% 24%, #1c3152 0%, #0b1629 58%, #050a14 100%);
-  border: 2px solid var(--g, #d4af37);
-  box-shadow:
-    0 16px 32px rgba(0, 0, 0, 0.82),
-    inset 0 2px 3px rgba(240, 215, 123, 0.42),
-    0 0 0 5px rgba(6, 16, 32, 0.92),
-    0 0 0 6px rgba(240, 215, 123, 0.24);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  text-align: center;
-  padding: 10px;
-  position: relative;
-  z-index: 2;
-}
-
-:root[data-theme="daylight"] .ce-rotary-knob {
-  background: radial-gradient(circle at 30% 24%, #ffffff 0%, #f0f5fb 68%, #e2eaf3 100%);
-  border-color: var(--gold);
-  box-shadow:
-    0 12px 26px rgba(6, 16, 32, 0.14),
-    inset 0 2px 3px #ffffff,
-    0 0 0 5px #eaf0f6,
-    0 0 0 6px rgba(140, 103, 16, 0.24);
-}
-
-.ce-knob-tag {
-  font-size: 10.5px;
-  font-weight: 700;
-  color: var(--c, #3fe0ff);
-}
-
-:root[data-theme="daylight"] .ce-knob-tag {
-  color: #0284c7;
-}
-
-.ce-knob-val {
-  font-size: 21px;
-  font-weight: 800;
-  color: var(--w, #f0d77b);
-  line-height: 1.15;
-  margin: 2px 0;
-}
-
-:root[data-theme="daylight"] .ce-knob-val {
-  color: var(--ink);
-}
-
-.ce-knob-sub {
-  font-size: 10.5px;
-  color: var(--text-2);
-}
-
-.ce-scrubber-row {
-  width: 100%;
-  display: flex;
-  align-items: center;
-  gap: 9px;
-  margin-top: 8px;
-}
-
-.ce-empire-slider {
-  flex: 1;
-  min-height: 24px !important;
-  height: 24px;
-  padding: 0 !important;
-  border: 0 !important;
-  background: transparent !important;
-  accent-color: var(--gold);
-  cursor: pointer;
-}
-
-.ce-runway-callout {
-  margin-top: 10px;
-  padding: 9px 12px;
-  border-radius: 11px;
-  background: rgba(6, 16, 32, 0.62);
-  border: 1px solid var(--line);
-  border-left: 2px solid var(--gold);
-  font-size: 12.5px;
-  color: var(--text-2);
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-}
-
-:root[data-theme="daylight"] .ce-runway-callout {
-  background: var(--bg-2);
-}
-
-/* Dual-Arc Emerald + 24K Gold Monthly Target Well */
-.ce-target-well {
-  display: block;
-  width: 100%;
-  background: rgba(6, 16, 32, 0.64);
-  border: 1px solid var(--line);
-  border-radius: 16px;
-  padding: 13px 14px;
-  text-align: center;
-}
-
-:root[data-theme="daylight"] .ce-target-well {
-  background: var(--surface-soft);
-}
-
-.ce-arc-svg {
-  width: 196px;
-  height: 108px;
-  margin: 0 auto;
-  display: block;
-}
-
-.ce-target-readout {
-  margin-top: -26px;
-}
-
-.ce-target-spent {
-  font-size: 18px;
-  font-weight: 800;
-  color: var(--text);
-}
-
-.ce-target-cap {
-  font-size: 11.5px;
-  color: var(--text-2);
-}
-
-/* 4 Tactile Smart-Switch / Action Tiles */
-.ce-switch-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 9px;
-}
-
-.ce-switch-tile {
-  padding: 11px 12px;
-  border-radius: 15px;
-  background: rgba(6, 16, 32, 0.68);
-  border: 1px solid var(--line);
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  text-align: left;
-  transition: border-color 0.16s ease, background-color 0.16s ease;
-}
-
-:root[data-theme="daylight"] .ce-switch-tile {
-  background: var(--surface-soft);
-}
-
-.ce-switch-tile[aria-pressed="true"],
-.ce-switch-tile.is-on {
-  background: linear-gradient(145deg, rgba(19, 37, 64, 0.95), rgba(10, 22, 40, 0.95));
-  border-color: rgba(212, 175, 55, 0.45);
-  box-shadow: inset 0 1px 0 rgba(240, 215, 123, 0.24);
-}
-
-:root[data-theme="daylight"] .ce-switch-tile[aria-pressed="true"],
-:root[data-theme="daylight"] .ce-switch-tile.is-on {
-  background: #ffffff;
-  border-color: var(--gold);
-  box-shadow: 0 4px 12px rgba(6, 16, 32, 0.06);
-}
-
-.ce-sw-name {
-  font-size: 12.5px;
-  font-weight: 700;
-  color: var(--text);
-  display: block;
-}
-
-.ce-sw-sub {
-  font-size: 11px;
-  color: var(--text-2);
-}
-
-.ce-sw-track {
-  width: 36px;
-  height: 21px;
-  border-radius: 999px;
-  background: var(--bg);
-  border: 1px solid var(--text-3);
-  position: relative;
-  flex-shrink: 0;
-}
-
-.ce-switch-tile[aria-pressed="true"] .ce-sw-track {
-  background: linear-gradient(90deg, var(--gold), var(--gold-2));
-  border-color: var(--gold-2);
-}
-
-.ce-sw-knob {
-  position: absolute;
-  top: 2px;
-  left: 2px;
-  width: 15px;
-  height: 15px;
-  border-radius: 50%;
-  background: var(--text-2);
-  transition: transform 0.18s ease, background-color 0.18s ease;
-}
-
-.ce-switch-tile[aria-pressed="true"] .ce-sw-knob {
-  transform: translateX(15px);
-  background: #05070b;
-}
-
-/* CE Empire Citadel Goals Showcase Card */
 .ce-citadel-card {
   background:
     radial-gradient(circle at 82% 24%, rgba(212, 175, 55, 0.18), transparent 58%),
@@ -646,7 +654,7 @@
   border: 1px solid var(--line);
   border-top-color: rgba(240, 215, 123, 0.30);
   border-radius: 20px;
-  padding: 15px 16px;
+  padding: 16px;
   box-shadow: var(--shadow-card);
 }
 
@@ -666,3 +674,37 @@
   transition: width 0.25s ease;
 }
 
+.ce-citadel-mini {
+  width: 64px;
+  height: 64px;
+  border-radius: 14px;
+  background: radial-gradient(circle at 50% 35%, rgba(212, 175, 55, 0.22), rgba(6, 16, 32, 0.55));
+  border: 1px solid var(--line);
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+
+:root[data-theme="daylight"] .ce-citadel-mini {
+  background: radial-gradient(circle at 50% 35%, rgba(140, 103, 16, 0.14), #f2f6fa);
+}
+
+:root[data-theme="daylight"] .ce-rotary-knob {
+  background: radial-gradient(circle at 30% 24%, #ffffff 0%, #f0f5fb 68%, #e2eaf3 100%);
+  border-color: var(--gold);
+  box-shadow: 0 12px 26px rgba(6, 16, 32, 0.14), inset 0 2px 3px #ffffff;
+  color: var(--ink);
+}
+
+:root[data-theme="daylight"] .ce-knob-num {
+  color: var(--ink);
+}
+
+:root[data-theme="daylight"] .ce-knob-sub {
+  color: var(--text-2);
+}
+
+:root[data-theme="daylight"] .ce-unit-btn.on {
+  background: var(--accent-soft);
+  color: var(--accent);
+}

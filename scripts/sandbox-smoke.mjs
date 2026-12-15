@@ -36,14 +36,14 @@ async function runCheck(name, fn) {
   }
 }
 
-await runCheck('dist_bundle_and_sw_v34', async () => {
+await runCheck('dist_bundle_and_sw_v35', async () => {
   const distHtml = path.join(ROOT, 'dist/index.html');
   const distSw = path.join(ROOT, 'dist/sw.js');
   const assetsDir = path.join(ROOT, 'dist/assets');
   assert.ok(fs.existsSync(distHtml), 'Missing dist/index.html — run npm run build first');
   assert.ok(fs.existsSync(distSw), 'Missing dist/sw.js');
   const swText = fs.readFileSync(distSw, 'utf8');
-  assert.match(swText, /ce-money-tracker-v34/, 'Expected CACHE_NAME ce-money-tracker-v34 in dist/sw.js');
+  assert.match(swText, /ce-money-tracker-v35/, 'Expected CACHE_NAME ce-money-tracker-v35 in dist/sw.js');
   const assetFiles = fs.readdirSync(assetsDir);
   const jsFiles = assetFiles.filter((f) => f.endsWith('.js'));
   const cssFiles = assetFiles.filter((f) => f.endsWith('.css'));
@@ -89,10 +89,10 @@ await runCheck('hardened_firestore_rules_5_of_5_audit', async () => {
   return { bytes: rules.length };
 });
 
-await runCheck('png_icon_system_209_assets', async () => {
+await runCheck('png_icon_system_222_assets', async () => {
   const pngRoot = path.join(ROOT, 'public/assets/ui/png');
   const counts = {};
-  for (const sub of ['menu26', 'badge', 'glyph']) {
+  for (const sub of ['menu26', 'badge', 'glyph', 'space']) {
     const files = fs.readdirSync(path.join(pngRoot, sub)).filter((f) => f.endsWith('.png'));
     for (const fn of files) {
       const full = path.join(pngRoot, sub, fn);
@@ -104,10 +104,11 @@ await runCheck('png_icon_system_209_assets', async () => {
     }
     counts[sub] = files.length;
   }
-  assert.equal(counts.menu26, 42, 'Expected 42 PNGs in menu26/');
+  assert.equal(counts.menu26, 51, 'Expected 51 transparent 3D PNGs in menu26/');
   assert.equal(counts.badge, 33, 'Expected 33 PNGs in badge/');
   assert.equal(counts.glyph, 134, 'Expected 134 PNGs in glyph/');
-  return { totalPngs: counts.menu26 + counts.badge + counts.glyph, counts };
+  assert.equal(counts.space, 4, 'Expected 4 Nocturne 3D Diorama PNGs in space/');
+  return { totalPngs: counts.menu26 + counts.badge + counts.glyph + counts.space, counts };
 });
 
 await runCheck('vault_aes_256_gcm_zero_knowledge', async () => {
