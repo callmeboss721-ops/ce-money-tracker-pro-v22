@@ -152,9 +152,12 @@
 }
 
 /* Floating Obsidian Pill Navigation Dock with 1px Champagne Rim Light */
+:root[data-theme="slate"] .nav,
 :root[data-theme="slate"] .nt-tabbar {
-  left: 14px !important;
-  right: 14px !important;
+  left: 12px !important;
+  right: 12px !important;
+  transform: none !important;
+  width: auto !important;
   bottom: calc(10px + var(--safe-b)) !important;
   max-width: 500px;
   margin: 0 auto;
