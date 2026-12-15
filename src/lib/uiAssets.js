@@ -44,6 +44,11 @@ export function pngGlyphUrl(name) {
   return uiAssetUrl(`png/glyph/${clean}.png`);
 }
 
+export function pngSpaceUrl(name) {
+  if (!name) return null;
+  return uiAssetUrl(`png/space/${name}.png`);
+}
+
 export const UI_ASSETS = {
   emvChip: 'svg/emv-chip.svg',
   contactless: 'svg/contactless-nfc.svg',

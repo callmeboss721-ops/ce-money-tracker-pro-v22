@@ -10,7 +10,7 @@ import {
   reencryptVaultBox,
   parseSeedWords,
 } from '../lib/vaultCrypto';
-import { Sheet, WalletLogo, Menu26Icon, PngIcon, Steps, useUi } from './ui';
+import { Sheet, WalletLogo, Menu26Icon, PngIcon, SpaceDiorama, Steps, useUi } from './ui';
 import { ProviderPicker } from './pickers';
 
 export const VAULT_KINDS = [
@@ -72,7 +72,7 @@ export function VaultQuickBanner({ onOpen }) {
       className="vault-entry-card"
       onClick={onOpen}
     >
-      <Menu26Icon name="menu-vault" size={44} />
+      <SpaceDiorama name="space-vault-monolith" size={48} />
       <div className="col grow" style={{ gap: 2, minWidth: 0 }}>
         <div className="row" style={{ gap: 7, flexWrap: 'wrap' }}>
           <span style={{ fontWeight: 700, fontSize: 14.5, color: 'var(--text)' }}>

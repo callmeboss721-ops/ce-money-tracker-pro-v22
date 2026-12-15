@@ -463,7 +463,7 @@ export default function Account({ go, openProfileStudio, openSoundStudio, openRu
       </section>
 
       <p className="disclaimer">{DISCLAIMER}</p>
-      <p className="label-xs en" style={{ textAlign: 'center', margin: 0 }}>CE Money Tracker Pro · v33 Sovereign Passbook Edition</p>
+      <p className="label-xs en" style={{ textAlign: 'center', margin: 0 }}>CE Money Tracker Pro · v34 CE EMPIRE Tactile Edition</p>
 
       {/* Add / Edit FX Rate Sheet */}
       {sub === 'fx' && (

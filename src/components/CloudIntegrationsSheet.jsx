@@ -700,7 +700,7 @@ export default function CloudIntegrationsSheet({ onClose }) {
               </div>
             </div>
             <span className="menu-hint-pill" style={{ color: '#10b981', borderColor: 'rgba(16,185,129,0.35)' }}>
-              UNIFIED v33
+              UNIFIED v34
             </span>
           </div>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 8 }}>

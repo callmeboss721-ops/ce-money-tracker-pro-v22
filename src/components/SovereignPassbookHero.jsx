@@ -1,11 +1,19 @@
-import React, { useMemo, useState } from "react";
+import React, { useMemo, useState } from 'react';
+import { Menu26Icon, SpaceDiorama } from './ui';
 
 /**
- * SovereignPassbookHero
- * Drop-in Passbook Spine replacing the 11-card pastel SaaS stack on Overview.jsx
- * Preserves all existing DOM IDs (#total-wallet-balance, #btn-eye, #bento-safe-spend,
- * #btn-open-runway, #btn-open-brief, #btn-quick-income, #btn-quick-expense,
- * #btn-quick-transfer, #btn-batch-slips, #indigo-budget-banner, #btn-open-cloud-ai).
+ * SovereignPassbookHero — CE EMPIRE Tactile Edition (v34)
+ * Unifies the CE EMPIRE Obsidian Navy & 24K Bullion Gold Command Deck:
+ *  - Total Net Worth + Safe-to-Spend Today + 3D Treasury Citadel Diorama
+ *  - 4 Circular Tactile Action Orbs with bespoke 3D CE EMPIRE PNGs
+ *  - Tactile 3D Obsidian & 24K Gold Rotary Dial (D+0..D+30 Liquidity Runway)
+ *  - Dual-Arc Emerald (#44d895) + 24K Gold (#d4af37) Monthly Target Gauge
+ *  - 4 Tactile Smart-Switch & Executive Command Tiles
+ *
+ * Preserves all 11 DOM IDs required by Overview & smoke tests:
+ *  #total-wallet-balance, #btn-eye, #bento-safe-spend, #btn-open-runway,
+ *  #btn-open-brief, #btn-quick-income, #btn-quick-expense, #btn-quick-transfer,
+ *  #btn-batch-slips, #indigo-budget-banner, #btn-open-cloud-ai
  */
 export default function SovereignPassbookHero({
   totalNetWorthTHB = 0,
@@ -24,39 +32,37 @@ export default function SovereignPassbookHero({
   onOpenBudgets,
   onOpenCloudHub,
 }) {
-  const [unit, setUnit] = useState("THB");
+  const [unit, setUnit] = useState('THB');
   const [selectedDay, setSelectedDay] = useState(0);
 
   const safeRate = Number(usdtRate) > 0 ? Number(usdtRate) : 34.5;
 
   const fmt = (amountTHB, signed = false) => {
-    if (hideBalance) return signed && Number(amountTHB) < 0 ? "-•••••" : "•••••";
+    if (hideBalance) return signed && Number(amountTHB) < 0 ? '-•••••' : '•••••';
     const num = Number(amountTHB) || 0;
-    const prefix = num < 0 ? "-" : signed && num > 0 ? "+" : "";
+    const prefix = num < 0 ? '-' : signed && num > 0 ? '+' : '';
     const abs = Math.abs(num);
-    if (unit === "USDT") {
+    if (unit === 'USDT') {
       const val = abs / safeRate;
-      return `${prefix}$${val.toLocaleString("en-US", {
+      return `${prefix}$${val.toLocaleString('en-US', {
         minimumFractionDigits: 2,
         maximumFractionDigits: 2,
       })}`;
     }
-    return `${prefix}฿${Math.round(abs).toLocaleString("en-US")}`;
+    return `${prefix}฿${Math.round(abs).toLocaleString('en-US')}`;
   };
 
   const runwaySeries = useMemo(() => {
     const base = Number(forecast30d?.currentNetWorthTHB ?? totalNetWorthTHB) || 0;
     const items = Array.isArray(forecast30d?.upcomingItems) ? forecast30d.upcomingItems : [];
     const today = new Date();
+    const todayMidnight = new Date(today.getFullYear(), today.getMonth(), today.getDate()).getTime();
     const byOffset = new Map();
 
     for (const ev of items) {
       if (!ev?.dateYmd) continue;
       const target = new Date(`${ev.dateYmd}T00:00:00`);
-      const diff = Math.max(
-        0,
-        Math.min(30, Math.round((target.getTime() - new Date(today.getFullYear(), today.getMonth(), today.getDate()).getTime()) / 86400000))
-      );
+      const diff = Math.max(0, Math.min(30, Math.round((target.getTime() - todayMidnight) / 86400000)));
       if (!byOffset.has(diff)) byOffset.set(diff, []);
       byOffset.get(diff).push(ev);
     }
@@ -67,76 +73,106 @@ export default function SovereignPassbookHero({
       const evs = byOffset.get(d) || [];
       for (const ev of evs) {
         const amt = Number(ev.amountTHB) || 0;
-        running += ev.type === "income" ? amt : -amt;
+        running += ev.type === 'income' ? amt : -amt;
       }
       pts.push({ day: d, balanceTHB: running, events: evs });
     }
     return pts;
   }, [forecast30d, totalNetWorthTHB]);
 
-  const chartGeometry = useMemo(() => {
-    const W = 360;
-    const H = 82;
-    const vals = runwaySeries.map((p) => p.balanceTHB);
-    const minV = Math.min(...vals) * 0.985;
-    const maxV = Math.max(...vals) * 1.015;
-    const span = Math.max(1, maxV - minV);
-    const xOf = (d) => 8 + (d / 30) * (W - 16);
-    const yOf = (v) => H - 8 - ((v - minV) / span) * (H - 18);
-
-    const pathD = runwaySeries
-      .map((pt, idx) => `${idx === 0 ? "M" : "L"} ${xOf(pt.day).toFixed(1)} ${yOf(pt.balanceTHB).toFixed(1)}`)
-      .join(" ");
-
-    const active = runwaySeries[selectedDay] || runwaySeries[0];
-    return {
-      W,
-      H,
-      pathD,
-      selX: xOf(active.day),
-      selY: yOf(active.balanceTHB),
-      active,
-      markers: runwaySeries
-        .filter((p) => p.events.length > 0)
-        .map((p) => {
-          const net = p.events.reduce((s, e) => s + (e.type === "income" ? Number(e.amountTHB || 0) : -Number(e.amountTHB || 0)), 0);
-          return { day: p.day, cx: xOf(p.day), cy: yOf(p.balanceTHB), positive: net >= 0 };
-        }),
-    };
-  }, [runwaySeries, selectedDay]);
-
+  const activePoint = runwaySeries[selectedDay] || runwaySeries[0] || { day: 0, balanceTHB: totalNetWorthTHB, events: [] };
   const shortfalls = Array.isArray(forecast30d?.shortfallWallets) ? forecast30d.shortfallWallets : [];
   const upcomingCount = Array.isArray(forecast30d?.upcomingItems) ? forecast30d.upcomingItems.length : 0;
+
   const monthlyCap = Number(budgetStats?.monthlyCap) || 0;
   const safePerDay = budgetStats?.safePerDay;
   const daysLeft = budgetStats?.daysLeft || 1;
   const usedPctRaw = Number(budgetStats?.usedPctRaw) || 0;
   const usedPctClamped = Number(budgetStats?.usedPctClamped) || 0;
   const remainingBudget = budgetStats?.remainingMonthBudget;
+  const savingsRate = budgetStats?.savingsRate;
+
+  // Dual-Arc SVG Geometry (viewBox="0 0 210 118")
+  // Outer Emerald Arc: R = 83 -> semicircle length = pi * 83 = 260.75
+  // Inner 24K Gold Arc: R = 67 -> semicircle length = pi * 67 = 210.49
+  const outerLen = 260.8;
+  const innerLen = 210.5;
+  const outerFillPct = monthlyCap > 0 ? usedPctClamped : Math.min(100, Math.round(((monthTotals.expense || 0) / Math.max(1, monthTotals.income || 30000)) * 100));
+  const innerFillPct = savingsRate != null ? Math.max(0, Math.min(100, savingsRate)) : Math.max(0, 100 - outerFillPct);
+  const outerOffset = outerLen * (1 - outerFillPct / 100);
+  const innerOffset = innerLen * (1 - innerFillPct / 100);
+
+  // Rotary Dial SVG Geometry (214x214, cx=107, cy=107, r=90)
+  // 270deg active sweep from -135deg to +135deg
+  const dialR = 90;
+  const dialCirc = 2 * Math.PI * dialR; // ~565.49
+  const dialMaxArc = dialCirc * 0.75; // ~424.11
+  const dialProgress = selectedDay === 0 ? 0.08 : selectedDay / 30;
+  const dialFilled = dialMaxArc * dialProgress;
+  const knobAngleDeg = -135 + (selectedDay / 30) * 270;
+
+  const dialTicks = useMemo(() => {
+    const arr = [];
+    for (let i = 0; i <= 30; i += 1) {
+      const deg = -225 + (i / 30) * 270;
+      const rad = (deg * Math.PI) / 180;
+      const r1 = i % 5 === 0 ? 97 : 99;
+      const r2 = 104;
+      const hasEvent = (runwaySeries[i]?.events?.length || 0) > 0;
+      arr.push({
+        i,
+        x1: 107 + Math.cos(rad) * r1,
+        y1: 107 + Math.sin(rad) * r1,
+        x2: 107 + Math.cos(rad) * r2,
+        y2: 107 + Math.sin(rad) * r2,
+        active: i <= selectedDay,
+        major: i % 5 === 0,
+        hasEvent,
+      });
+    }
+    return arr;
+  }, [runwaySeries, selectedDay]);
 
   return (
-    <section className="sp-passbook" aria-label="สมุดคู่ฝากสภาพคล่องและพยากรณ์ 30 วัน">
-      {/* 1. Hero Band: Safe-to-Spend Today & Unit/Mask Controls */}
-      <div className="sp-band">
-        <div className="sp-top-row">
-          <span className="sp-caption">
-            {safePerDay != null ? `งบใช้ได้จริงวันนี้ (เหลืออีก ${daysLeft} วัน)` : "งบใช้ได้จริงวันนี้"}
-          </span>
+    <section className="ce-empire-card sp-passbook" aria-label="CE EMPIRE Tactile Command Deck">
+      {/* BAND 1: Total Net Balance + Treasury Citadel Diorama + 4 Circular 3D Action Orbs */}
+      <div className="ce-emp-band">
+        <div className="ce-emp-top">
+          <div className="row" style={{ gap: 7, flexWrap: 'wrap' }}>
+            <span className="label-xs" style={{ fontWeight: 700, color: 'var(--accent-2)' }}>
+              CE EMPIRE TREASURY
+            </span>
+            <span
+              className="num"
+              style={{
+                fontSize: 11,
+                fontWeight: 700,
+                padding: '2px 8px',
+                borderRadius: 999,
+                background: 'rgba(63, 224, 255, 0.12)',
+                border: '1px solid rgba(63, 224, 255, 0.25)',
+                color: 'var(--c, #3fe0ff)',
+              }}
+            >
+              1 USDT = ฿{safeRate.toFixed(2)}
+            </span>
+          </div>
+
           <div className="row" style={{ gap: 6 }}>
-            <div className="sp-cur-seg" role="group" aria-label="สลับสกุลเงินที่แสดง">
+            <div className="ce-unit-pill" role="group" aria-label="สกุลเงินหลัก">
               <button
                 type="button"
-                className="sp-cur-btn sp-mono"
-                aria-pressed={unit === "THB"}
-                onClick={() => setUnit("THB")}
+                className="ce-unit-btn num"
+                aria-pressed={unit === 'THB'}
+                onClick={() => setUnit('THB')}
               >
                 THB ฿
               </button>
               <button
                 type="button"
-                className="sp-cur-btn sp-mono"
-                aria-pressed={unit === "USDT"}
-                onClick={() => setUnit("USDT")}
+                className="ce-unit-btn num"
+                aria-pressed={unit === 'USDT'}
+                onClick={() => setUnit('USDT')}
               >
                 USDT $
               </button>
@@ -144,264 +180,444 @@ export default function SovereignPassbookHero({
             <button
               id="btn-eye"
               type="button"
-              className="sp-cur-btn"
-              style={{ border: "1px solid var(--line)", background: "var(--bg-2)" }}
+              className="ce-ghost-pill"
               onClick={onToggleHide}
-              aria-label={hideBalance ? "แสดงยอดเงิน" : "ซ่อนยอดเงิน"}
+              aria-pressed={Boolean(hideBalance)}
+              aria-label={hideBalance ? 'แสดงยอดเงิน' : 'ซ่อนยอดเงิน'}
             >
-              {hideBalance ? "แสดงยอด" : "ซ่อนยอด"}
+              {hideBalance ? 'แสดงยอด' : 'ซ่อนยอด'}
             </button>
           </div>
         </div>
 
-        <button
-          id="bento-safe-spend"
-          type="button"
-          className="sp-safe-btn"
-          onClick={onOpenProfileStudio}
-          title="แตะเพื่อตั้งเพดานรายจ่ายต่อเดือน"
-        >
-          <div className="sp-safe-value sp-mono">
-            {safePerDay != null ? fmt(safePerDay, false) : "ตั้งเพดานรายเดือน"}
+        <div className="ce-net-row">
+          <div className="col grow" style={{ gap: 4, minWidth: 0 }}>
+            <span className="label-xs">มูลค่าพอร์ตสุทธิรวม (66 แอป &amp; Web3)</span>
+            <div id="total-wallet-balance" className="ce-net-val num">
+              {fmt(totalNetWorthTHB, false)}
+            </div>
+            <button
+              id="bento-safe-spend"
+              type="button"
+              onClick={onOpenProfileStudio}
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: 6,
+                flexWrap: 'wrap',
+                textAlign: 'left',
+                marginTop: 2,
+              }}
+              title="แตะเพื่อตั้งเพดานรายจ่ายต่อเดือน"
+            >
+              <span className="label-xs" style={{ color: 'var(--text-2)' }}>
+                งบใช้ได้จริงวันนี้:
+              </span>
+              <span className="num" style={{ fontSize: 13.5, fontWeight: 800, color: 'var(--accent-2)' }}>
+                {safePerDay != null ? fmt(safePerDay, false) : 'ตั้งเพดานเดือน ›'}
+              </span>
+              {safePerDay != null && (
+                <span className="label-xs">· เหลือ {daysLeft} วัน</span>
+              )}
+            </button>
           </div>
-          <div className="sp-top-row">
-            <span className="sp-caption">
-              {monthlyCap > 0
-                ? `คำนวณจากเพดานเดือน ${fmt(monthlyCap)} หักจ่ายจริง ${fmt(monthTotals.expense)}`
-                : "แตะที่นี่เพื่อกำหนดเพดานรายจ่ายต่อเดือนในหน้าโปรไฟล์"}
-            </span>
-            <span className={`sp-status-tag ${shortfalls.length > 0 ? "is-warn" : ""}`}>
-              {shortfalls.length > 0 ? `รอเติมเงิน ${shortfalls.length} บัญชี` : "สภาพคล่อง 30 วันปกติ"}
-            </span>
-          </div>
-        </button>
-      </div>
 
-      {/* 2. Flush 3-Column Tabular Metrics Strip */}
-      <div className="sp-metrics-strip">
-        <div className="sp-metric-cell" id="total-wallet-balance">
-          <span className="sp-metric-lbl">ทรัพย์สินสุทธิ</span>
-          <span className="sp-metric-val sp-mono">{fmt(totalNetWorthTHB, false)}</span>
-        </div>
-        <div className="sp-metric-cell">
-          <span className="sp-metric-lbl">รายรับเดือนนี้</span>
-          <span className="sp-metric-val sp-mono income">{fmt(monthTotals.income, true)}</span>
-        </div>
-        <div className="sp-metric-cell">
-          <span className="sp-metric-lbl">รายจ่ายเดือนนี้</span>
-          <span className="sp-metric-val sp-mono expense">{fmt(-Math.abs(monthTotals.expense || 0), true)}</span>
-        </div>
-      </div>
-
-      {/* 3. Signature Interactive 30-Day Liquidity Runway Scrubber */}
-      <div className="sp-band">
-        <div className="sp-top-row">
           <button
-            id="btn-open-runway"
             type="button"
-            onClick={onOpenRunway}
-            style={{ fontWeight: 600, fontSize: 14, textAlign: "left" }}
+            className="ce-citadel-mini"
+            onClick={onOpenBudgets}
+            title="เป้าหมายเงินออม & อาณาจักรการเงิน"
+            aria-label="เปิดเป้าหมายเงินออมและงบประมาณ"
           >
-            เส้นทางสภาพคล่องล่วงหน้า 30 วัน
+            <SpaceDiorama name="space-treasury-citadel" size={58} />
           </button>
-          <span className="sp-mono gold" style={{ fontWeight: 600, fontSize: 13 }}>
-            {selectedDay === 0 ? "วันนี้: " : `อีก ${selectedDay} วัน: `}
-            {fmt(chartGeometry.active.balanceTHB, false)}
+        </div>
+
+        {/* 4 Circular Tactile Action Orbs with Bespoke 3D CE EMPIRE PNGs */}
+        <div className="ce-circle-actions">
+          <button
+            id="btn-quick-income"
+            type="button"
+            className="ce-circle-act"
+            onClick={() => onQuickAdd && onQuickAdd('income')}
+          >
+            <span className="ce-circle-orb" aria-hidden="true">
+              <Menu26Icon name="act-income" size={34} />
+            </span>
+            <span>+ รายรับ</span>
+          </button>
+
+          <button
+            id="btn-quick-expense"
+            type="button"
+            className="ce-circle-act"
+            onClick={() => onQuickAdd && onQuickAdd('expense')}
+          >
+            <span className="ce-circle-orb" aria-hidden="true">
+              <Menu26Icon name="act-expense" size={34} />
+            </span>
+            <span>− รายจ่าย</span>
+          </button>
+
+          <button
+            id="btn-quick-transfer"
+            type="button"
+            className="ce-circle-act"
+            onClick={() => onQuickAdd && onQuickAdd('transfer')}
+          >
+            <span className="ce-circle-orb" aria-hidden="true">
+              <Menu26Icon name="act-transfer" size={34} />
+            </span>
+            <span>โอนย้าย</span>
+          </button>
+
+          <button
+            id="btn-batch-slips"
+            type="button"
+            className="ce-circle-act"
+            onClick={onOpenBatchSlips}
+          >
+            <span className="ce-circle-orb" aria-hidden="true">
+              <Menu26Icon name="act-scan" size={34} />
+            </span>
+            <span>สแกน QR</span>
+          </button>
+        </div>
+      </div>
+
+      {/* Flush 3-Column Tabular Metrics Strip */}
+      <div className="ce-metrics-strip">
+        <div className="ce-metric-cell">
+          <span className="ce-metric-lbl">งบใช้ได้วันนี้</span>
+          <span className="ce-metric-val num" style={{ color: 'var(--accent-2)' }}>
+            {safePerDay != null ? fmt(safePerDay, false) : fmt(Math.max(0, monthTotals.net || 0), false)}
           </span>
         </div>
+        <div className="ce-metric-cell">
+          <span className="ce-metric-lbl">รายรับเดือนนี้</span>
+          <span className="ce-metric-val num income">{fmt(monthTotals.income, true)}</span>
+        </div>
+        <div className="ce-metric-cell">
+          <span className="ce-metric-lbl">รายจ่ายเดือนนี้</span>
+          <span className="ce-metric-val num expense">{fmt(-Math.abs(monthTotals.expense || 0), true)}</span>
+        </div>
+      </div>
 
-        <div className="sp-runway-chart">
-          <svg
-            className="sp-runway-svg"
-            viewBox={`0 0 ${chartGeometry.W} ${chartGeometry.H}`}
-            preserveAspectRatio="none"
-            role="img"
-            aria-label="กราฟคาดการณ์เงินคงเหลือล่วงหน้า 30 วัน"
-          >
-            <line
-              x1="8"
-              y1={chartGeometry.H - 8}
-              x2={chartGeometry.W - 8}
-              y2={chartGeometry.H - 8}
-              stroke="var(--line)"
-              strokeWidth="1"
-            />
-            <path d={chartGeometry.pathD} fill="none" stroke="var(--text-2)" strokeWidth="1.75" />
-            <line
-              x1={chartGeometry.selX}
-              y1="4"
-              x2={chartGeometry.selX}
-              y2={chartGeometry.H - 8}
-              stroke="var(--gold)"
-              strokeWidth="1.4"
-              strokeDasharray="3 2"
-            />
-            {chartGeometry.markers.map((mk) => (
-              <circle
-                key={mk.day}
-                cx={mk.cx}
-                cy={mk.cy}
-                r="3.4"
-                fill={mk.positive ? "var(--income)" : "var(--expense)"}
+      {/* BAND 2 (CENTER SIGNATURE): Tactile 3D Obsidian & 24K Gold Rotary Dial + Dual-Arc Monthly Target */}
+      <div className="ce-emp-band">
+        <div className="ce-rotary-grid">
+          {/* Left: Tactile 3D Obsidian & 24K Gold Rotary Dial (30-Day Liquidity Runway) */}
+          <div className="ce-rotary-wrap">
+            <div className="ce-rotary-dial-box">
+              <svg className="ce-rotary-svg" viewBox="0 0 214 214" aria-hidden="true">
+                <defs>
+                  <linearGradient id="ceDialGrad" x1="0%" y1="100%" x2="100%" y2="0%">
+                    <stop offset="0%" stopColor="#3fe0ff" />
+                    <stop offset="52%" stopColor="#44d895" />
+                    <stop offset="100%" stopColor="#d4af37" />
+                  </linearGradient>
+                </defs>
+
+                {/* Precision Bezel Ticks (31 days: D+0..D+30) */}
+                {dialTicks.map((tk) => (
+                  <line
+                    key={tk.i}
+                    x1={tk.x1}
+                    y1={tk.y1}
+                    x2={tk.x2}
+                    y2={tk.y2}
+                    stroke={
+                      tk.hasEvent
+                        ? '#f0d77b'
+                        : tk.active
+                          ? '#3fe0ff'
+                          : 'rgba(154, 176, 204, 0.24)'
+                    }
+                    strokeWidth={tk.major || tk.hasEvent ? 2 : 1.15}
+                    strokeLinecap="round"
+                  />
+                ))}
+
+                {/* 270° Background Track */}
+                <circle
+                  cx="107"
+                  cy="107"
+                  r={dialR}
+                  fill="none"
+                  stroke="rgba(154, 176, 204, 0.14)"
+                  strokeWidth="7.5"
+                  strokeLinecap="round"
+                  strokeDasharray={`${dialMaxArc} ${dialCirc}`}
+                  transform="rotate(135 107 107)"
+                />
+
+                {/* 270° Active Cyan -> Emerald -> 24K Gold Runway Sweep */}
+                <circle
+                  cx="107"
+                  cy="107"
+                  r={dialR}
+                  fill="none"
+                  stroke="url(#ceDialGrad)"
+                  strokeWidth="7.5"
+                  strokeLinecap="round"
+                  strokeDasharray={`${dialFilled} ${dialCirc}`}
+                  transform="rotate(135 107 107)"
+                />
+              </svg>
+
+              <button
+                type="button"
+                className="ce-rotary-knob"
+                onClick={() => setSelectedDay((d) => (d >= 30 ? 0 : d + 5))}
+                title="แตะหมุนดูสภาพคล่องล่วงหน้า หรือเลื่อนแถบด้านล่าง"
+              >
+                {/* Physical Gold Indicator Dot on Knob Rim */}
+                <span
+                  aria-hidden="true"
+                  style={{
+                    position: 'absolute',
+                    inset: 6,
+                    borderRadius: '50%',
+                    transform: `rotate(${knobAngleDeg}deg)`,
+                    pointerEvents: 'none',
+                  }}
+                >
+                  <span
+                    style={{
+                      display: 'block',
+                      width: 7,
+                      height: 7,
+                      margin: '0 auto',
+                      borderRadius: '50%',
+                      background: '#f0d77b',
+                      boxShadow: '0 0 8px rgba(240, 215, 123, 0.85)',
+                    }}
+                  />
+                </span>
+
+                <span className="ce-knob-tag num">
+                  {selectedDay === 0 ? 'D+0 · วันนี้' : `D+${selectedDay} · พยากรณ์`}
+                </span>
+                <span className="ce-knob-val num">
+                  {fmt(activePoint.balanceTHB, false)}
+                </span>
+                <span className="ce-knob-sub truncate" style={{ maxWidth: 114 }}>
+                  {activePoint.events.length > 0
+                    ? `${activePoint.events.length} รายการตัดรอบ`
+                    : shortfalls.length > 0
+                      ? `รอเติม ${shortfalls.length} บัญชี`
+                      : 'สภาพคล่องปกติ'}
+                </span>
+              </button>
+            </div>
+
+            <div className="ce-scrubber-row">
+              <span className="label-xs num" style={{ fontWeight: 700, minWidth: 34 }}>
+                D+{selectedDay}
+              </span>
+              <input
+                type="range"
+                min="0"
+                max="30"
+                value={selectedDay}
+                onChange={(e) => setSelectedDay(Number(e.target.value) || 0)}
+                className="ce-empire-slider"
+                aria-label="หมุนลูกบิดดูสภาพคล่องล่วงหน้า 30 วัน"
               />
-            ))}
-            <circle
-              cx={chartGeometry.selX}
-              cy={chartGeometry.selY}
-              r="4.8"
-              fill="var(--gold)"
-              stroke="var(--surface)"
-              strokeWidth="1.5"
-            />
-          </svg>
-        </div>
+              <button
+                id="btn-open-runway"
+                type="button"
+                onClick={onOpenRunway}
+                className="label-xs"
+                style={{ fontWeight: 700, color: 'var(--accent-2)', whiteSpace: 'nowrap' }}
+              >
+                ตาราง 30 วัน ›
+              </button>
+            </div>
+          </div>
 
-        <div className="sp-slider-row">
-          <span className="sp-caption sp-code">D+{selectedDay}</span>
-          <input
-            type="range"
-            min="0"
-            max="30"
-            value={selectedDay}
-            onChange={(e) => setSelectedDay(Number(e.target.value) || 0)}
-            className="sp-slider"
-            aria-label="เลื่อนดูยอดคงเหลือล่วงหน้า 30 วัน"
-          />
-          <span className="sp-caption sp-code">D+30</span>
-        </div>
-
-        <div className="sp-runway-callout">
-          {chartGeometry.active.events.length > 0 ? (
-            <>
-              <span className="truncate">
-                {chartGeometry.active.events[0].dateYmd} / {chartGeometry.active.events[0].title}
+          {/* Right: Dual-Arc Emerald + 24K Gold Monthly Target Well */}
+          <button
+            id="indigo-budget-banner"
+            type="button"
+            className="ce-target-well"
+            onClick={onOpenBudgets}
+          >
+            <div className="ce-emp-top" style={{ marginBottom: 2 }}>
+              <span className="label-xs" style={{ fontWeight: 700 }}>
+                เพดานงบรายเดือน {activeBudgetsCount > 0 ? `(${activeBudgetsCount} หมวด)` : ''}
               </span>
               <span
-                className={`sp-mono sp-nowrap ${
-                  chartGeometry.active.events[0].type === "income" ? "income" : "expense"
-                }`}
+                className={`num ${usedPctRaw >= 85 ? 'expense' : 'income'}`}
+                style={{ fontSize: 12, fontWeight: 800 }}
+              >
+                {monthlyCap > 0 ? `${Math.min(999, usedPctRaw)}%` : 'ตั้งงบ ›'}
+              </span>
+            </div>
+
+            <svg className="ce-arc-svg" viewBox="0 0 210 118" aria-hidden="true">
+              {/* Outer Track & Emerald Spending Progress Arc */}
+              <path
+                d="M 22 104 A 83 83 0 0 1 188 104"
+                fill="none"
+                stroke="rgba(154, 176, 204, 0.16)"
+                strokeWidth="11"
+                strokeLinecap="round"
+              />
+              <path
+                d="M 22 104 A 83 83 0 0 1 188 104"
+                fill="none"
+                stroke={usedPctRaw >= 85 ? '#f06e86' : '#44d895'}
+                strokeWidth="11"
+                strokeLinecap="round"
+                strokeDasharray={outerLen}
+                strokeDashoffset={outerOffset}
+              />
+
+              {/* Inner Track & 24K Bullion Gold Savings/Buffer Arc */}
+              <path
+                d="M 38 104 A 67 67 0 0 1 172 104"
+                fill="none"
+                stroke="rgba(154, 176, 204, 0.12)"
+                strokeWidth="8"
+                strokeLinecap="round"
+              />
+              <path
+                d="M 38 104 A 67 67 0 0 1 172 104"
+                fill="none"
+                stroke="#d4af37"
+                strokeWidth="8"
+                strokeLinecap="round"
+                strokeDasharray={innerLen}
+                strokeDashoffset={innerOffset}
+              />
+            </svg>
+
+            <div className="ce-target-readout">
+              <div className="ce-target-spent num">
+                {monthlyCap > 0 && remainingBudget != null
+                  ? remainingBudget >= 0
+                    ? `เหลือ ${fmt(remainingBudget, false)}`
+                    : `เกินงบ ${fmt(Math.abs(remainingBudget), false)}`
+                  : fmt(monthTotals.expense, false)}
+              </div>
+              <div className="ce-target-cap num">
+                {monthlyCap > 0
+                  ? `จ่ายแล้ว ${fmt(monthTotals.expense, false)} / งบ ${fmt(monthlyCap, false)}`
+                  : 'แตะเพื่อตั้งงบรายหมวด & เป้าหมายออมเงิน'}
+              </div>
+              {savingsRate != null && (
+                <div className="label-xs num" style={{ marginTop: 4, color: 'var(--accent-2)', fontWeight: 700 }}>
+                  วงในทองคำ: อัตราออมสุทธิ {savingsRate}%
+                </div>
+              )}
+            </div>
+          </button>
+        </div>
+
+        {/* Live 30-Day Runway Event / Shortfall Callout */}
+        <div className="ce-runway-callout">
+          {activePoint.events.length > 0 ? (
+            <>
+              <span className="truncate">
+                {activePoint.events[0].dateYmd} · {activePoint.events[0].title}
+              </span>
+              <span
+                className={`num ${activePoint.events[0].type === 'income' ? 'income' : 'expense'}`}
+                style={{ fontWeight: 700, whiteSpace: 'nowrap' }}
               >
                 {fmt(
-                  chartGeometry.active.events[0].type === "income"
-                    ? chartGeometry.active.events[0].amountTHB
-                    : -chartGeometry.active.events[0].amountTHB,
-                  true
+                  activePoint.events[0].type === 'income'
+                    ? activePoint.events[0].amountTHB
+                    : -activePoint.events[0].amountTHB,
+                  true,
                 )}
               </span>
             </>
           ) : shortfalls.length > 0 ? (
             <>
               <span className="truncate">
-                {shortfalls[0].name} ต้องเติม {fmt(shortfalls[0].shortfallTHB, false)} ก่อนตัดรอบ
+                {shortfalls[0].name} ต้องเติม {fmt(shortfalls[0].shortfallTHB, false)} ก่อนรอบบิล
               </span>
-              <span className="sp-mono gold sp-nowrap">1 USDT = ฿{safeRate.toFixed(2)}</span>
+              <span className="num" style={{ color: 'var(--accent-2)', fontWeight: 700, whiteSpace: 'nowrap' }}>
+                เช็คตาราง ›
+              </span>
             </>
           ) : (
             <>
               <span className="truncate">
                 {upcomingCount > 0
-                  ? `บิลและรายการประจำรอตัดรอบ ${upcomingCount} รายการใน 30 วัน`
-                  : "แตะหัวข้อด้านบนเพื่อเปิดตารางพยากรณ์รายกระเป๋า 30 วัน"}
+                  ? `บิล & รายการประจำรอตัดรอบ ${upcomingCount} รายการใน 30 วันข้างหน้า`
+                  : 'หมุนลูกบิด D+0..D+30 เพื่อจำลองกระแสเงินสดล่วงหน้า'}
               </span>
-              <span className="sp-mono gold sp-nowrap">1 USDT = ฿{safeRate.toFixed(2)}</span>
+              <span className="num" style={{ color: 'var(--accent-2)', fontWeight: 700, whiteSpace: 'nowrap' }}>
+                30D RUNWAY
+              </span>
             </>
           )}
         </div>
       </div>
 
-      {/* 4. Consolidated Single Monthly Ceiling Bar (Replaces Dual Budget Rings) */}
-      <div className="sp-band">
-        <button
-          id="indigo-budget-banner"
-          type="button"
-          className="sp-ceiling-btn"
-          onClick={onOpenBudgets}
-        >
-          <div className="sp-top-row">
-            <span className="sp-caption">
-              เพดานงบรายจ่ายเดือนนี้ {activeBudgetsCount > 0 ? `(${activeBudgetsCount} หมวด)` : "(เตือนที่ขีด 70%)"}
+      {/* BAND 3: 4 Tactile Smart-Switch & Executive Command Tiles */}
+      <div className="ce-emp-band">
+        <div className="ce-switch-grid">
+          <button
+            type="button"
+            className="ce-switch-tile"
+            aria-pressed={Boolean(hideBalance)}
+            onClick={onToggleHide}
+          >
+            <div style={{ minWidth: 0 }}>
+              <span className="ce-sw-name truncate">โหมดซ่อนยอด</span>
+              <span className="ce-sw-sub truncate">Privacy Shield</span>
+            </div>
+            <span className="ce-sw-track" aria-hidden="true">
+              <span className="ce-sw-knob" />
             </span>
-            <span className="sp-mono sp-caption">
-              {monthlyCap > 0 ? `${Math.min(999, usedPctRaw)}%` : "ตั้งงบหมวดหมู่"}
-            </span>
-          </div>
-          <div className="sp-ceiling-track" aria-hidden="true">
-            <div
-              className={`sp-ceiling-fill ${usedPctRaw >= 85 ? "is-over" : ""}`}
-              style={{ width: `${monthlyCap > 0 ? usedPctClamped : 0}%` }}
-            />
-            <div className="sp-ceiling-notch" />
-          </div>
-          <div className="sp-top-row">
-            <span className="sp-caption sp-mono">
-              {monthlyCap > 0 && remainingBudget != null
-                ? remainingBudget >= 0
-                  ? `คงเหลือในงบ ${fmt(remainingBudget, false)}`
-                  : `เกินเพดาน ${fmt(Math.abs(remainingBudget), false)}`
-                : `จ่ายเดือนนี้แล้ว ${fmt(monthTotals.expense, false)}`}
-            </span>
-            {budgetStats?.savingsRate != null && (
-              <span className="sp-caption sp-mono">อัตราออมสุทธิ {budgetStats.savingsRate}%</span>
-            )}
-          </div>
-        </button>
-      </div>
+          </button>
 
-      {/* 5. Single Unified Action Strip (Zero Duplicate Launchpad Cards) */}
-      <div className="sp-band">
-        <div className="sp-action-strip">
           <button
-            id="btn-quick-income"
             type="button"
-            className="sp-act-btn is-primary"
-            onClick={() => onQuickAdd && onQuickAdd("income")}
+            className="ce-switch-tile"
+            aria-pressed={unit === 'USDT'}
+            onClick={() => setUnit((u) => (u === 'USDT' ? 'THB' : 'USDT'))}
           >
-            + รายรับ
+            <div style={{ minWidth: 0 }}>
+              <span className="ce-sw-name truncate">หน่วย USDT $</span>
+              <span className="ce-sw-sub num truncate">฿{safeRate.toFixed(2)} / USDT</span>
+            </div>
+            <span className="ce-sw-track" aria-hidden="true">
+              <span className="ce-sw-knob" />
+            </span>
           </button>
-          <button
-            id="btn-quick-expense"
-            type="button"
-            className="sp-act-btn"
-            onClick={() => onQuickAdd && onQuickAdd("expense")}
-          >
-            − รายจ่าย
-          </button>
-          <button
-            id="btn-quick-transfer"
-            type="button"
-            className="sp-act-btn"
-            onClick={() => onQuickAdd && onQuickAdd("transfer")}
-          >
-            โอนย้าย
-          </button>
-          {onOpenBatchSlips && (
-            <button
-              id="btn-batch-slips"
-              type="button"
-              className="sp-act-btn"
-              onClick={onOpenBatchSlips}
-            >
-              สแกนสลิป QR
-            </button>
-          )}
+
           {onOpenBrief && (
             <button
               id="btn-open-brief"
               type="button"
-              className="sp-act-btn"
+              className="ce-switch-tile"
               onClick={onOpenBrief}
             >
-              การ์ดสรุป 1 หน้า
+              <div style={{ minWidth: 0 }}>
+                <span className="ce-sw-name truncate">การ์ดสรุป 1 หน้า</span>
+                <span className="ce-sw-sub truncate">ส่งออก PNG / PDF</span>
+              </div>
+              <Menu26Icon name="menu-brief" size={28} />
             </button>
           )}
+
           {onOpenCloudHub && (
             <button
               id="btn-open-cloud-ai"
               type="button"
-              className="sp-act-btn"
+              className="ce-switch-tile"
               onClick={onOpenCloudHub}
             >
-              AI CFO & Cloud
+              <div style={{ minWidth: 0 }}>
+                <span className="ce-sw-name truncate">AI CFO &amp; Cloud</span>
+                <span className="ce-sw-sub truncate">Gemini · Base44</span>
+              </div>
+              <Menu26Icon name="menu-ai" size={28} />
             </button>
           )}
         </div>

@@ -2,7 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useState } from 'rea
 import { createPortal } from 'react-dom';
 import { logoUrl, ceBrandUrl, findProvider } from '../lib/logos';
 import { findMerchant, resolveTxMerchant } from '../lib/merchants';
-import { uiAssetUrl, pngBadgeUrl, pngMenu26Url, pngGlyphUrl, UI_ASSETS } from '../lib/uiAssets';
+import { uiAssetUrl, pngBadgeUrl, pngMenu26Url, pngGlyphUrl, pngSpaceUrl, UI_ASSETS } from '../lib/uiAssets';
 import { fmtCurrency, fmtTHB, maskLast4, HIDDEN } from '../lib/format';
 import { ICON_MAP } from '../lib/iconSet';
 import { useStore } from '../lib/store';
@@ -144,28 +144,60 @@ export function HeroCaustics() {
   return null;
 }
 
-/** Clean Modern Empty State — zero fake/random stock photos, airy & calm. */
+/** CE EMPIRE 3D Nocturne Isometric Diorama (`public/assets/ui/png/space/*.png`). */
+export function SpaceDiorama({ name, size = 108, className = '', style, alt = '' }) {
+  const [failed, setFailed] = useState(false);
+  useEffect(() => setFailed(false), [name]);
+  const src = pngSpaceUrl(name);
+  if (!src || failed) return null;
+  return (
+    <img
+      src={src}
+      alt={alt}
+      width={size}
+      height={size}
+      aria-hidden={alt ? undefined : 'true'}
+      draggable={false}
+      onError={() => setFailed(true)}
+      className={`ce-diorama-img ${className}`.trim()}
+      style={{ width: size, height: size, objectFit: 'contain', ...style }}
+    />
+  );
+}
+
+/** CE EMPIRE Nocturne Diorama Empty State — tactile 3D architectural dioramas with glyph fallback. */
 export function EmptyVisual({ kind = 'ledger', title, subtitle, compact = false, children }) {
+  const spaceName =
+    kind === 'budget'
+      ? 'space-milestone-compass'
+      : kind === 'shield'
+        ? 'space-vault-monolith'
+        : 'space-command-desk';
   const glyphName =
     kind === 'budget'
       ? 'target'
       : kind === 'shield'
         ? 'shield-check'
         : 'receipt';
+  const spaceSrc = pngSpaceUrl(spaceName);
   return (
     <div className={`empty-3d ${compact ? 'compact' : ''}`}>
-      <span
-        style={{
-          width: compact ? 42 : 48,
-          height: compact ? 42 : 48,
-          borderRadius: 15,
-          display: 'grid',
-          placeItems: 'center',
-          background: 'var(--accent-soft)',
-        }}
-      >
-        <PngIcon name={glyphName} size={compact ? 20 : 23} />
-      </span>
+      {spaceSrc ? (
+        <SpaceDiorama name={spaceName} size={compact ? 74 : 98} />
+      ) : (
+        <span
+          style={{
+            width: compact ? 42 : 48,
+            height: compact ? 42 : 48,
+            borderRadius: 15,
+            display: 'grid',
+            placeItems: 'center',
+            background: 'var(--accent-soft)',
+          }}
+        >
+          <PngIcon name={glyphName} size={compact ? 20 : 23} />
+        </span>
+      )}
       {title && <span style={{ fontWeight: 600, fontSize: 15, color: 'var(--text)' }}>{title}</span>}
       {subtitle && <span className="label-xs" style={{ maxWidth: 280, lineHeight: 1.5 }}>{subtitle}</span>}
       {children}

@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { useStore } from '../lib/store';
 import { fmtTHB, round2 } from '../lib/format';
-import { Sheet, EmptyVisual, PngIcon, Menu26Icon, useUi } from '../components/ui';
+import { Sheet, EmptyVisual, PngIcon, Menu26Icon, SpaceDiorama, useUi } from '../components/ui';
 
 const GOAL_TEMPLATES = [
   { title: 'เงินสำรองฉุกเฉิน 6 เดือน', targetValue: 300000, color: '#0D9488' },
@@ -212,59 +212,46 @@ export default function GoalsAndDebts() {
       {mode === 'goals' ? (
         <>
           {financeGoals.length > 0 && (
-            <section
-              className="card between"
-              style={{
-                gap: 12,
-                background: 'var(--pastel-sky)',
-                borderColor: 'var(--pastel-sky-bd)',
-              }}
-            >
+            <section className="ce-citadel-card between" style={{ gap: 14 }}>
               <div className="col grow" style={{ gap: 4, minWidth: 0 }}>
-                <span className="label-xs" style={{ fontWeight: 700, letterSpacing: '0.05em', color: 'var(--accent)' }}>
-                  SAVINGS &amp; SINKING FUNDS
-                </span>
+                <div className="between" style={{ gap: 8 }}>
+                  <span className="label-xs" style={{ fontWeight: 700, letterSpacing: '0.05em', color: 'var(--accent-2)' }}>
+                    CE EMPIRE CITADEL · SINKING FUNDS
+                  </span>
+                  <span className="num" style={{ fontSize: 12.5, fontWeight: 800, color: 'var(--accent-2)' }}>
+                    {goalTotals.pct}%
+                  </span>
+                </div>
                 <div className="row" style={{ alignItems: 'baseline', gap: 6, flexWrap: 'wrap' }}>
                   <span className="num-lg" style={{ color: 'var(--text)' }}>
                     {hide ? '••••' : fmtTHB(goalTotals.saved)}
                   </span>
                   <span className="label-xs num">/ {hide ? '••••' : fmtTHB(goalTotals.target)}</span>
                 </div>
+                <div className="ce-empire-prog-track" aria-hidden="true">
+                  <div
+                    className="ce-empire-prog-fill"
+                    style={{ width: `${Math.max(3, Math.min(100, goalTotals.pct))}%` }}
+                  />
+                </div>
                 <span className="label-xs">
-                  อีก <strong className="num">{hide ? '••••' : fmtTHB(Math.max(0, goalTotals.target - goalTotals.saved))}</strong> จะบรรลุเป้าหมายทั้งหมด ({financeGoals.length} กองทุน)
+                  อีก <strong className="num">{hide ? '••••' : fmtTHB(Math.max(0, goalTotals.target - goalTotals.saved))}</strong> จะบรรลุเป้าหมายอาณาจักร ({financeGoals.length} กองทุน)
                 </span>
               </div>
 
-              <div style={{ position: 'relative', width: 64, height: 64, flexShrink: 0 }}>
-                <svg width="64" height="64" viewBox="0 0 64 64" style={{ transform: 'rotate(-90deg)' }}>
-                  <circle cx="32" cy="32" r={ringR} fill="none" stroke="var(--line)" strokeWidth="6" />
-                  <circle
-                    cx="32"
-                    cy="32"
-                    r={ringR}
-                    fill="none"
-                    stroke="var(--accent)"
-                    strokeWidth="6"
-                    strokeLinecap="round"
-                    strokeDasharray={ringCirc}
-                    strokeDashoffset={ringOffset}
-                  />
-                </svg>
-                <div
-                  className="num"
-                  style={{
-                    position: 'absolute',
-                    inset: 0,
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    fontSize: 12.5,
-                    fontWeight: 800,
-                    color: 'var(--accent)',
-                  }}
-                >
-                  {goalTotals.pct}%
-                </div>
+              <div
+                style={{
+                  width: 68,
+                  height: 68,
+                  borderRadius: 16,
+                  background: 'radial-gradient(circle at 50% 35%, rgba(212, 175, 55, 0.22), rgba(6, 16, 32, 0.45))',
+                  border: '1px solid var(--line)',
+                  display: 'grid',
+                  placeItems: 'center',
+                  flexShrink: 0,
+                }}
+              >
+                <SpaceDiorama name="space-treasury-citadel" size={58} />
               </div>
             </section>
           )}
