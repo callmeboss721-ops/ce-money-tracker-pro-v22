@@ -8,6 +8,7 @@ import { CategoryIcon, WalletLogo, ExecutiveWalletCard, EmptyVisual, useUi, Icon
 import { WalletForm } from '../components/forms';
 import InteractiveDonut from '../components/InteractiveDonut';
 import Budgets from './Budgets';
+import GoalsAndDebts from './GoalsAndDebts';
 
 const COLORS = { expense: 'var(--expense)', income: 'var(--income)' };
 
@@ -221,7 +222,13 @@ export default function Summary({ defaultView = 'wallets', openQuickAdd }) {
     <main className="screen stack" style={{ gap: 16 }}>
       <header className="between" style={{ gap: 8 }}>
         <h1 className="h1">
-          {view === 'wallets' ? 'บัญชีและพอร์ตทรัพย์สิน' : view === 'summary' ? 'สรุปรายเดือน' : 'งบประมาณ'}
+          {view === 'wallets'
+            ? 'บัญชีและพอร์ตทรัพย์สิน'
+            : view === 'summary'
+              ? 'สรุปรายเดือน'
+              : view === 'goals'
+                ? 'เป้าหมายออม & ผ่อนชำระ'
+                : 'งบประมาณ'}
         </h1>
         {view === 'wallets' && (
           <div className="row" style={{ gap: 6 }}>
@@ -253,6 +260,7 @@ export default function Summary({ defaultView = 'wallets', openQuickAdd }) {
         <button role="tab" aria-selected={view === 'wallets'} className={view === 'wallets' ? 'on' : ''} onClick={() => setView('wallets')}>บัญชี & เหรียญ</button>
         <button id="tab-summary-sub" role="tab" aria-selected={view === 'summary'} className={view === 'summary' ? 'on' : ''} onClick={() => setView('summary')}>สรุป & CSV</button>
         <button id="tab-budgets-sub" role="tab" aria-selected={view === 'budgets'} className={view === 'budgets' ? 'on' : ''} onClick={() => setView('budgets')}>งบประมาณ</button>
+        <button id="tab-goals-sub" role="tab" aria-selected={view === 'goals'} className={view === 'goals' ? 'on' : ''} onClick={() => setView('goals')}>เป้าหมาย & ผ่อน</button>
       </div>
 
       {view === 'wallets' ? (
@@ -394,6 +402,8 @@ export default function Summary({ defaultView = 'wallets', openQuickAdd }) {
         </div>
       ) : view === 'budgets' ? (
         <Budgets embedded />
+      ) : view === 'goals' ? (
+        <GoalsAndDebts />
       ) : (
         <>
           <section className="card between" style={{ padding: '10px 12px' }}>

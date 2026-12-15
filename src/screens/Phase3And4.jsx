@@ -379,18 +379,41 @@ function RecurringForm({ initial, onClose }) {
 
 /* ======================= 3. Advanced Reports & Export Page (รายงานและส่งออก) ======================= */
 export function AdvancedReportsPage({ onClose }) {
-  const { activeTx, activeWallets, categories, settings, usdtRate, exportCsv, exportBackup } = useStore();
+  const { activeTx, activeWallets, categories, settings, fxMap, exportCsv, exportBackup } = useStore();
   const { toast } = useUi();
 
   const today = new Date();
+  const fmtYmd = (d) =>
+    `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
   const firstOfMonth = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-01`;
-  const todayStr = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
+  const todayStr = fmtYmd(today);
 
   const [from, setFrom] = useState(firstOfMonth);
   const [to, setTo] = useState(todayStr);
   const [type, setType] = useState('all');
   const [walletId, setWalletId] = useState('all');
   const [tag, setTag] = useState('all');
+
+  const applyDatePreset = (preset) => {
+    const y = today.getFullYear();
+    const m = today.getMonth();
+    if (preset === 'this_month') {
+      setFrom(firstOfMonth);
+      setTo(todayStr);
+    } else if (preset === 'last_month') {
+      const firstPrev = new Date(y, m - 1, 1);
+      const lastPrev = new Date(y, m, 0);
+      setFrom(fmtYmd(firstPrev));
+      setTo(fmtYmd(lastPrev));
+    } else if (preset === 'this_quarter') {
+      const qStartMonth = Math.floor(m / 3) * 3;
+      setFrom(fmtYmd(new Date(y, qStartMonth, 1)));
+      setTo(todayStr);
+    } else if (preset === 'ytd') {
+      setFrom(`${y}-01-01`);
+      setTo(todayStr);
+    }
+  };
 
   const allTags = useMemo(() => collectAllTags(activeTx), [activeTx]);
 
@@ -405,8 +428,6 @@ export function AdvancedReportsPage({ onClose }) {
       return true;
     });
   }, [activeTx, from, to, type, walletId, tag]);
-
-  const fxMap = useMemo(() => ({ USDT: usdtRate, ...(settings.fxRates || {}) }), [usdtRate, settings.fxRates]);
 
   const stats = useMemo(() => {
     let inc = 0;
@@ -459,10 +480,130 @@ export function AdvancedReportsPage({ onClose }) {
     toast('ดาวน์โหลดไฟล์สำรอง JSON แล้ว');
   };
 
+  const doPrintStatement = () => {
+    const esc = (s) =>
+      String(s ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    const walletMap = new Map(activeWallets.map((w) => [w.id, w.name]));
+    const catMap = new Map(categories.map((c) => [c.id, c.name]));
+    const ownerName = settings?.profile?.displayName || 'Executive Portfolio';
+
+    const rowsHtml = filtered
+      .slice(0, 300)
+      .map((t) => {
+        const thb = txTHB(t, fxMap);
+        const sign = t.type === 'income' ? '+' : t.type === 'expense' ? '-' : '⇄';
+        const cls = t.type === 'income' ? 'inc' : t.type === 'expense' ? 'exp' : 'trf';
+        const catName = t.type === 'transfer' ? 'โอนระหว่างบัญชี' : catMap.get(t.categoryId) || 'ทั่วไป';
+        const wName =
+          t.type === 'transfer'
+            ? `${walletMap.get(t.walletId) || '-'} → ${walletMap.get(t.toWalletId) || '-'}`
+            : walletMap.get(t.walletId) || '-';
+        return `<tr>
+          <td>${esc(t.date.slice(0, 10))}</td>
+          <td>${esc(catName)}</td>
+          <td>${esc(wName)}</td>
+          <td>${esc(t.note || t.counterpartyName || '-')}</td>
+          <td class="num ${cls}">${sign}${esc(fmtTHB(thb))}</td>
+        </tr>`;
+      })
+      .join('');
+
+    const catHtml = stats.topCats
+      .slice(0, 8)
+      .map(
+        (c) =>
+          `<tr><td>${esc(c.cat?.name || 'อื่นๆ')}</td><td class="num">${esc(fmtTHB(c.val))}</td></tr>`,
+      )
+      .join('');
+
+    const html = `<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8" />
+<title>CE Financial Statement (${esc(from)} - ${esc(to)})</title>
+<style>
+  body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Tahoma, sans-serif; color: #0F172A; margin: 28px; line-height: 1.45; }
+  .hdr { display: flex; justify-content: space-between; align-items: flex-end; border-bottom: 2px solid #0F172A; padding-bottom: 12px; margin-bottom: 18px; }
+  .hdr h1 { margin: 0; font-size: 20px; }
+  .sub { color: #475569; font-size: 12.5px; }
+  .kpis { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 20px; }
+  .kpi { border: 1px solid #CBD5E1; border-radius: 12px; padding: 12px 14px; background: #F8FAFC; }
+  .kpi span { display: block; font-size: 11.5px; color: #64748B; }
+  .kpi b { font-size: 17px; font-variant-numeric: tabular-nums; }
+  h2 { font-size: 14px; margin: 18px 0 8px; color: #1E293B; }
+  table { width: 100%; border-collapse: collapse; font-size: 12px; }
+  th, td { border-bottom: 1px solid #E2E8F0; padding: 7px 8px; text-align: left; }
+  th { background: #F1F5F9; font-weight: 700; color: #334155; }
+  .num { text-align: right; font-variant-numeric: tabular-nums; font-weight: 600; }
+  .inc { color: #059669; }
+  .exp { color: #DC2626; }
+  .trf { color: #2563EB; }
+  @media print { body { margin: 12mm; } .no-print { display: none; } }
+</style>
+</head>
+<body>
+  <div class="no-print" style="margin-bottom:14px;text-align:right">
+    <button onclick="window.print()" style="padding:8px 16px;border-radius:8px;border:1px solid #0F172A;background:#0F172A;color:#fff;cursor:pointer;font-weight:600">พิมพ์ / บันทึกเป็น PDF</button>
+  </div>
+  <div class="hdr">
+    <div>
+      <h1>CE Money Tracker Pro — Executive Statement</h1>
+      <div class="sub">เจ้าของพอร์ต: ${esc(ownerName)} · ช่วงวันที่ ${esc(from)} ถึง ${esc(to)} (${filtered.length} รายการ)</div>
+    </div>
+    <div class="sub">พิมพ์เมื่อ ${esc(todayStr)}</div>
+  </div>
+  <div class="kpis">
+    <div class="kpi"><span>รายรับรวม (THB)</span><b class="inc">+${esc(fmtTHB(stats.income))}</b></div>
+    <div class="kpi"><span>รายจ่ายรวม (THB)</span><b class="exp">-${esc(fmtTHB(stats.expense))}</b></div>
+    <div class="kpi"><span>กระแสเงินสดสุทธิ</span><b class="${stats.net >= 0 ? 'inc' : 'exp'}">${esc(fmtTHB(stats.net))}</b></div>
+  </div>
+  ${catHtml ? `<h2>สรุปรายจ่ายสูงสุดตามหมวดหมู่</h2><table><thead><tr><th>หมวดหมู่</th><th class="num">ยอดรวม</th></tr></thead><tbody>${catHtml}</tbody></table>` : ''}
+  <h2>รายการเดินบัญชี (${Math.min(filtered.length, 300)} รายการล่าสุดตามตัวกรอง)</h2>
+  <table>
+    <thead><tr><th>วันที่</th><th>หมวดหมู่</th><th>บัญชี</th><th>บันทึก</th><th class="num">จำนวนเงิน (THB)</th></tr></thead>
+    <tbody>${rowsHtml || '<tr><td colspan="5">ไม่มีรายการในช่วงที่เลือก</td></tr>'}</tbody>
+  </table>
+</body>
+</html>`;
+
+    const win = window.open('', '_blank');
+    if (win && win.document) {
+      win.document.open();
+      win.document.write(html);
+      win.document.close();
+      setTimeout(() => {
+        try {
+          win.focus();
+          win.print();
+        } catch {}
+      }, 250);
+      toast('เปิดหน้า Statement พร้อมพิมพ์ / บันทึกเป็น PDF แล้ว');
+    } else {
+      const blob = new Blob([html], { type: 'text/html;charset=utf-8' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `ce-statement-${from}-to-${to}.html`;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+      toast('ดาวน์โหลดไฟล์ Statement (เปิดเพื่อสั่งพิมพ์เป็น PDF ได้ทันที)');
+    }
+  };
+
   return (
     <Sheet title="รายงานและส่งออกขั้นสูง" onClose={onClose} full>
       <div className="stack">
         <section className="card stack" style={{ gap: 10 }}>
+          <div className="row" style={{ gap: 6, flexWrap: 'wrap' }}>
+            <button type="button" className="f-chip" onClick={() => applyDatePreset('this_month')}>เดือนนี้</button>
+            <button type="button" className="f-chip" onClick={() => applyDatePreset('last_month')}>เดือนก่อน</button>
+            <button type="button" className="f-chip" onClick={() => applyDatePreset('this_quarter')}>ไตรมาสนี้</button>
+            <button type="button" className="f-chip" onClick={() => applyDatePreset('ytd')}>ปีนี้ YTD</button>
+          </div>
+
           <div className="row" style={{ gap: 10 }}>
             <div className="field grow">
               <label className="label" htmlFor="rep-from">ตั้งแต่วันที่</label>
@@ -513,11 +654,14 @@ export function AdvancedReportsPage({ onClose }) {
             <span className="label">สุทธิ</span>
             <span className={`num-lg ${stats.net >= 0 ? 'income' : 'expense'}`}>{fmtTHB(stats.net)}</span>
           </div>
-          <div className="row" style={{ gap: 10, marginTop: 6 }}>
+          <div className="row" style={{ gap: 8, marginTop: 6, flexWrap: 'wrap' }}>
             <button id="btn-adv-csv" className="btn-gold grow" onClick={doCsv}>
-              <PngIcon name="download-dark" size={18} /> ส่งออก CSV ตามตัวกรอง
+              <PngIcon name="download-dark" size={18} /> ส่งออก CSV
             </button>
-            <button className="btn-ghost" onClick={doJson}>JSON</button>
+            <button id="btn-adv-pdf" type="button" className="btn-ghost" onClick={doPrintStatement}>
+              พิมพ์ / PDF
+            </button>
+            <button type="button" className="btn-ghost" onClick={doJson}>JSON</button>
           </div>
         </section>
 

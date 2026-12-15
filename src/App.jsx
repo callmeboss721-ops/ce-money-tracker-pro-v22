@@ -115,6 +115,7 @@ export default function App() {
   const go = (where) => {
     if (OVERLAY_PAGES.has(where)) setPage(where);
     else if (where === 'budgets') { setSummaryMode('budgets'); switchTab('summary'); }
+    else if (where === 'goals') { setSummaryMode('goals'); switchTab('summary'); }
     else if (where === 'summary') { setSummaryMode('summary'); switchTab('summary'); }
     else switchTab(where);
   };
@@ -438,7 +439,7 @@ function CommandMenuSheet({ onClose, go, openQuickAdd, openBatchSlips, openProfi
             <button type="button" className="inset-row" onClick={openCloudHub}>
               <Menu26Icon name="menu-ai" size={36} />
               <span className="grow" style={{ fontWeight: 600 }}>ศูนย์ AI & Multi-Cloud (Gemini · Firebase · Base44)</span>
-              <span className="menu-hint-pill">v31</span>
+              <span className="menu-hint-pill">v32</span>
             </button>
           )}
           <button type="button" className="inset-row" onClick={openProfileStudio}>
@@ -451,6 +452,11 @@ function CommandMenuSheet({ onClose, go, openQuickAdd, openBatchSlips, openProfi
             <span className="grow" style={{ fontWeight: 500 }}>เอฟเฟคเสียง & การสั่นสัมผัส</span>
             <span className="menu-hint-pill">{soundOn ? 'เปิดเสียง' : 'ปิดเสียง'}</span>
           </button>
+          <button type="button" className="inset-row" onClick={() => go('goals')}>
+            <Menu26Icon name="act-income" size={36} />
+            <span className="grow" style={{ fontWeight: 500 }}>เป้าหมายเงินออม & ผ่อนชำระ / ลูกหนี้</span>
+            <PngIcon name="chevron-right" size={16} />
+          </button>
           <button type="button" className="inset-row" onClick={() => go('budgets')}>
             <Menu26Icon name="menu-budgets" size={36} />
             <span className="grow" style={{ fontWeight: 500 }}>งบประมาณรายเดือน</span>
@@ -458,7 +464,7 @@ function CommandMenuSheet({ onClose, go, openQuickAdd, openBatchSlips, openProfi
           </button>
           <button type="button" className="inset-row" onClick={() => go('reports')}>
             <Menu26Icon name="menu-reports" size={36} />
-            <span className="grow" style={{ fontWeight: 500 }}>รายงานขั้นสูง (CSV / JSON)</span>
+            <span className="grow" style={{ fontWeight: 500 }}>รายงานขั้นสูง (PDF / CSV / JSON)</span>
             <PngIcon name="chevron-right" size={16} />
           </button>
           <button type="button" className="inset-row" onClick={() => go('recurring')}>

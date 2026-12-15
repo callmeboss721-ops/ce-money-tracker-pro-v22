@@ -14,6 +14,58 @@ import { CategoryGrid, WalletSelect, ProviderPicker, IconPicker, ColorPicker } f
 
 const MAX_SLIP = 5 * 1024 * 1024;
 
+export function evalSafeMathExpr(raw) {
+  let s = String(raw ?? '')
+    .replace(/,/g, '')
+    .replace(/\s+/g, '')
+    .replace(/[+\-*/.(]+$/, '');
+  if (!s || !/^[0-9.+\-*/()]+$/.test(s)) return 0;
+
+  let pos = 0;
+  const parseExpr = () => {
+    let v = parseTerm();
+    while (pos < s.length && (s[pos] === '+' || s[pos] === '-')) {
+      const op = s[pos++];
+      const rhs = parseTerm();
+      v = op === '+' ? v + rhs : v - rhs;
+    }
+    return v;
+  };
+  const parseTerm = () => {
+    let v = parseFactor();
+    while (pos < s.length && (s[pos] === '*' || s[pos] === '/')) {
+      const op = s[pos++];
+      const rhs = parseFactor();
+      v = op === '*' ? v * rhs : rhs !== 0 ? v / rhs : 0;
+    }
+    return v;
+  };
+  const parseFactor = () => {
+    if (s[pos] === '+') {
+      pos++;
+      return parseFactor();
+    }
+    if (s[pos] === '-') {
+      pos++;
+      return -parseFactor();
+    }
+    if (s[pos] === '(') {
+      pos++;
+      const v = parseExpr();
+      if (s[pos] === ')') pos++;
+      return v;
+    }
+    const start = pos;
+    while (pos < s.length && ((s[pos] >= '0' && s[pos] <= '9') || s[pos] === '.')) pos++;
+    if (pos === start) return NaN;
+    return parseFloat(s.slice(start, pos));
+  };
+
+  const out = parseExpr();
+  if (pos !== s.length || !Number.isFinite(out) || out <= 0) return 0;
+  return out;
+}
+
 /* ======================= Add / edit transaction (Expense / Income / Transfer + Multi-Coin + Tags + Real Photo & Official Brand) ======================= */
 export function TxForm({ initial, defaultType, onClose, onAddWallet }) {
   const { activeWallets, categories, activeTx, settings, updateSettings, usdtRate, refreshRate, saveUsdtRate, saveTransaction, analyzeSlipFile, getSlipUrl } = useStore();
@@ -97,7 +149,9 @@ export function TxForm({ initial, defaultType, onClose, onAddWallet }) {
   const crossCurrency = type === 'transfer' && wallet && toWallet && currency !== destCur;
   const needsFx = currency !== 'THB' || crossCurrency;
 
-  const amt = parseFloat(String(amount).replace(/,/g, '')) || 0;
+  const rawEvaluatedAmt = evalSafeMathExpr(amount);
+  const amt = currency === 'THB' ? round2(rawEvaluatedAmt) : round4(rawEvaluatedAmt);
+  const hasMathExpr = /[+\-*/()]/.test(String(amount));
   const rateNum = parseFloat(String(fxRate).replace(/,/g, '')) || fxMap[currency] || usdtRate || 34.5;
   const feeNum = parseFloat(String(fee).replace(/,/g, '')) || 0;
   const computedThb = currency !== 'THB' ? round2(amt * rateNum) : round2(amt);
@@ -519,10 +573,10 @@ export function TxForm({ initial, defaultType, onClose, onAddWallet }) {
           </div>
         )}
 
-        {/* Amount + Currency (THB / USDT / custom FX) */}
-        <div className="card" style={{ padding: '12px 16px' }}>
+        {/* Amount + Currency (THB / USDT / custom FX) + Inline Math & Bill-Split */}
+        <div className="card stack" style={{ padding: '12px 16px', gap: 8 }}>
           <div className="between" style={{ flexWrap: 'wrap', gap: 6 }}>
-            <span className="label">จำนวนเงิน ({currency === 'THB' ? 'บาท' : currency})</span>
+            <span className="label">จำนวนเงิน ({currency === 'THB' ? 'บาท' : currency}) · พิมพ์บวกลบ/หารบิลได้</span>
             <div className="seg" style={{ minWidth: 132, padding: 2 }}>
               {currencyOptions.map((c) => (
                 <button
@@ -546,13 +600,74 @@ export function TxForm({ initial, defaultType, onClose, onAddWallet }) {
             <input
               id="tx-amount"
               className={`amount-input ${type}`}
-              inputMode="decimal"
-              placeholder={currency === 'USDT' ? '0.0000' : '0.00'}
+              inputMode="text"
+              placeholder={currency === 'USDT' ? '0.0000' : '0.00 หรือ 120+65'}
               value={amount}
               autoFocus={!isEdit}
-              onChange={(e) => setAmount(e.target.value.replace(/[^\d.,]/g, ''))}
+              onChange={(e) => setAmount(e.target.value.replace(/[^0-9.,+\-*/()]/g, ''))}
             />
           </div>
+
+          {hasMathExpr && amt > 0 && (
+            <div className="between" style={{ paddingTop: 4, borderTop: '1px dashed var(--line-2)' }}>
+              <span className="label-xs">ผลลัพธ์คำนวณอัตโนมัติ</span>
+              <button
+                id="btn-apply-math"
+                type="button"
+                className="f-chip active num"
+                style={{ minHeight: 28, padding: '0 10px', fontSize: 12 }}
+                onClick={() => setAmount(String(amt))}
+              >
+                = {fmtCurrency(amt, currency)} (แตะรวมยอด)
+              </button>
+            </div>
+          )}
+
+          <div className="row" style={{ gap: 5, flexWrap: 'wrap' }}>
+            {[100, 500, 1000].map((step) => (
+              <button
+                key={step}
+                type="button"
+                className="f-chip num"
+                style={{ minHeight: 27, padding: '0 9px', fontSize: 11.5 }}
+                onClick={() => setAmount(String(round2((amt || 0) + step)))}
+              >
+                +{step.toLocaleString('en-US')}
+              </button>
+            ))}
+            {amt > 0 && (
+              <>
+                <button
+                  id="btn-split-2"
+                  type="button"
+                  className="f-chip"
+                  style={{ minHeight: 27, padding: '0 9px', fontSize: 11.5 }}
+                  onClick={() => setAmount(String(currency === 'THB' ? round2(amt / 2) : round4(amt / 2)))}
+                >
+                  ÷2 หารครึ่ง
+                </button>
+                <button
+                  id="btn-split-4"
+                  type="button"
+                  className="f-chip"
+                  style={{ minHeight: 27, padding: '0 9px', fontSize: 11.5 }}
+                  onClick={() => setAmount(String(currency === 'THB' ? round2(amt / 4) : round4(amt / 4)))}
+                >
+                  ÷4
+                </button>
+                <button
+                  id="btn-add-vat"
+                  type="button"
+                  className="f-chip"
+                  style={{ minHeight: 27, padding: '0 9px', fontSize: 11.5 }}
+                  onClick={() => setAmount(String(currency === 'THB' ? round2(amt * 1.07) : round4(amt * 1.07)))}
+                >
+                  +VAT 7%
+                </button>
+              </>
+            )}
+          </div>
+
           {currency !== 'THB' && amt > 0 && (
             <div className="between" style={{ paddingTop: 6, borderTop: '1px solid var(--line-2)' }}>
               <span className="label-xs">คิดเป็นเงินบาท</span>

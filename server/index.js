@@ -1800,6 +1800,23 @@ async function handleApi(req, res, url) {
       };
     }
 
+    let sanitizedDebtTrackers = undefined;
+    if (Array.isArray(body.debtTrackers)) {
+      sanitizedDebtTrackers = body.debtTrackers.slice(0, 60).map((d) => ({
+        id: String(d?.id || uid()).slice(0, 48),
+        kind: d?.kind === 'receivable' ? 'receivable' : 'payable',
+        title: String(d?.title || 'รายการผ่อนชำระ').slice(0, 80),
+        totalAmount: Math.max(0, Number(d?.totalAmount) || 0),
+        paidAmount: Math.max(0, Number(d?.paidAmount) || 0),
+        totalInstallments: Math.max(1, Math.min(360, Math.trunc(Number(d?.totalInstallments) || 1))),
+        paidInstallments: Math.max(0, Math.min(360, Math.trunc(Number(d?.paidInstallments) || 0))),
+        dueDay: Math.max(1, Math.min(31, Math.trunc(Number(d?.dueDay) || 1))),
+        walletId: typeof d?.walletId === 'string' ? d.walletId.slice(0, 48) : '',
+        note: typeof d?.note === 'string' ? d.note.slice(0, 140) : '',
+        updatedAt: new Date().toISOString(),
+      }));
+    }
+
     const next = {
       ...cur,
       ...(typeof body.hideBalance === 'boolean' ? { hideBalance: body.hideBalance } : {}),
@@ -1819,6 +1836,7 @@ async function handleApi(req, res, url) {
       ...(sanitizedVaultBox ? { vaultBox: sanitizedVaultBox } : {}),
       ...(sanitizedCloudIntegrations ? { cloudIntegrations: sanitizedCloudIntegrations } : {}),
       ...(sanitizedManifestState ? { manifestState: sanitizedManifestState } : {}),
+      ...(sanitizedDebtTrackers !== undefined ? { debtTrackers: sanitizedDebtTrackers } : {}),
     };
     const nextUsdt = next.fxRates?.USDT > 0 ? Number(next.fxRates.USDT) : Number(row?.usdt_rate || 34.5);
     db.prepare('UPDATE users SET settings_json = ?, usdt_rate = ?, updated_at = ? WHERE id = ?').run(
