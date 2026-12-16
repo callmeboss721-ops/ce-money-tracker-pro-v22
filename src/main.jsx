@@ -19,6 +19,7 @@ import './styles/ce-empire-v7-complete-ui-kit.css';
 import './styles/ce-empire-v8-master-ui-kit.css';
 import './styles/ce-empire-v10-motion-vfx.css';
 import App from './App';
+import { triggerHapticRipple } from './lib/ce-empire-v10-vfx-engine';
 import { StoreProvider } from './lib/store';
 import { UiProvider } from './components/ui';
 import { initTelegram } from './lib/telegram';
@@ -51,3 +52,7 @@ createRoot(document.getElementById('root')).render(
     </StoreProvider>
   </React.StrictMode>,
 );
+
+document.addEventListener('pointerdown', (e) => {
+  if (e.target && e.target.closest && e.target.closest('button, .btn-gold')) triggerHapticRipple(e.clientX, e.clientY);
+}, { passive: true });

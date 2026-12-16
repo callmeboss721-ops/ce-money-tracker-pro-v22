@@ -3,6 +3,7 @@ import { useStore } from '../lib/store';
 import { fmtTHB, fmtCurrency, HIDDEN } from '../lib/format';
 import { detectMerchantCode } from '../lib/merchantRules';
 import { sfx } from '../lib/soundFx';
+import SovereignCommandDeck from '../components/SovereignCommandDeck';
 import {
   Sheet,
   MerchantLogo,
@@ -364,6 +365,7 @@ export default function LifeOS({ go }) {
           </button>
         </div>
       </header>
+      <SovereignCommandDeck />
 
       {/* Collapsible Executive Deep-Work Focus Timer */}
       {focusOpen && (
