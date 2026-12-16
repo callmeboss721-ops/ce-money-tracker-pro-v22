@@ -1,0 +1,108 @@
+/* ==========================================================================
+   CE EMPIRE v7 — COMPLETE UI KIT (BACKGROUNDS, EMPTY SPACE, BUTTON ACTIONS,
+   CONTROLS, SWIPE ROWS, BOTTOM ACTION SHEET, TOASTS & SKELETON LOADERS)
+   ========================================================================== */
+
+/* 1. Per-Tab Ambient Obsidian Backgrounds */
+.ce-bg-tab {
+  background-color: #061020;
+  background-size: cover;
+  background-position: center top;
+  background-attachment: fixed;
+}
+.ce-bg-overview  { background-image: linear-gradient(180deg, rgba(6,16,32,0.22), rgba(6,16,32,0.92) 55%), url('/assets/ui/backgrounds/bg-overview-cyan.jpg'); }
+.ce-bg-portfolio { background-image: linear-gradient(180deg, rgba(6,16,32,0.22), rgba(6,16,32,0.92) 55%), url('/assets/ui/backgrounds/bg-portfolio-emerald.jpg'); }
+.ce-bg-life      { background-image: linear-gradient(180deg, rgba(6,16,32,0.22), rgba(6,16,32,0.92) 55%), url('/assets/ui/backgrounds/bg-life-gold.jpg'); }
+.ce-bg-ai        { background-image: linear-gradient(180deg, rgba(6,16,32,0.22), rgba(6,16,32,0.92) 55%), url('/assets/ui/backgrounds/bg-ai-violet.jpg'); }
+
+/* 2. Complete Button Action System */
+.ce-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font-family: inherit;
+  font-weight: 700;
+  cursor: pointer;
+  border-radius: 13px;
+  transition: transform 0.16s cubic-bezier(0.22, 1.32, 0.36, 1), filter 0.16s ease, border-color 0.16s ease;
+}
+.ce-btn:active { transform: translateY(1.5px) scale(0.98); }
+
+.ce-btn-gold {
+  min-height: 48px; padding: 0 18px;
+  background: linear-gradient(180deg, #f6e297 0%, #d4af37 52%, #ab851a 100%);
+  border: 1px solid #f0d77b; color: #061020 !important;
+  box-shadow: 0 10px 24px -6px rgba(212, 175, 55, 0.48), inset 0 1px 0 rgba(255, 250, 224, 0.8);
+}
+.ce-btn-obsidian {
+  min-height: 44px; padding: 0 16px;
+  background: linear-gradient(180deg, #162b4a 0%, #0a1528 100%);
+  border: 1px solid rgba(240, 215, 123, 0.30); color: #f4f7fa !important;
+  box-shadow: inset 0 1px 0 rgba(240, 215, 123, 0.22);
+}
+.ce-btn-cyan {
+  min-height: 44px; padding: 0 16px;
+  background: rgba(63, 224, 255, 0.14); border: 1px solid rgba(63, 224, 255, 0.56);
+  color: #3fe0ff !important; box-shadow: 0 0 18px -4px rgba(63, 224, 255, 0.36);
+}
+.ce-btn-emerald {
+  min-height: 44px; padding: 0 16px;
+  background: linear-gradient(180deg, rgba(16, 185, 129, 0.32), rgba(6, 78, 59, 0.88));
+  border: 1px solid rgba(52, 211, 153, 0.52); color: #6ee7b7 !important;
+}
+.ce-btn-crimson {
+  min-height: 44px; padding: 0 16px;
+  background: linear-gradient(180deg, rgba(179, 58, 77, 0.38), rgba(42, 13, 22, 0.90));
+  border: 1px solid rgba(240, 110, 134, 0.48); color: #fda4af !important;
+}
+.ce-fab-orb {
+  width: 56px; height: 56px; border-radius: 50%;
+  background: radial-gradient(circle at 32% 24%, #f8e9a9, #d4af37 56%, #9b7614);
+  border: 1px solid #f0d77b; color: #061020;
+  box-shadow: 0 14px 30px -6px rgba(212, 175, 55, 0.62), inset 0 1px 0 rgba(255, 252, 232, 0.85);
+}
+
+/* 3. Frameless Empty Space Directional Stage */
+.ce-empty-stage {
+  padding: 28px 20px;
+  border-radius: 22px;
+  background: linear-gradient(165deg, rgba(19, 37, 64, 0.58), rgba(10, 18, 35, 0.90));
+  border: 1px solid rgba(240, 215, 123, 0.18);
+  text-align: center;
+  display: flex; flex-direction: column; align-items: center; gap: 12px;
+}
+.ce-empty-stage img {
+  width: 128px; height: 128px; object-fit: contain;
+  background: transparent; border: none;
+  filter: drop-shadow(0 16px 26px rgba(0, 0, 0, 0.72));
+}
+
+/* 4. Gold-Grip Bottom Action Sheet */
+.ce-action-sheet {
+  border-radius: 28px 28px 0 0;
+  background: linear-gradient(180deg, rgba(13, 28, 49, 0.96), rgba(6, 16, 32, 0.99));
+  border-top: 1px solid rgba(240, 215, 123, 0.36);
+  padding: 12px 18px 28px;
+  backdrop-filter: blur(22px);
+}
+.ce-sheet-grip {
+  width: 44px; height: 4px; border-radius: 999px; margin: 0 auto 16px;
+  background: linear-gradient(90deg, #ab851a, #f6e297, #ab851a);
+}
+
+/* 5. Toasts & Shimmer Skeleton */
+.ce-toast-success { background: rgba(16, 185, 129, 0.16); border: 1px solid rgba(52, 211, 153, 0.45); color: #6ee7b7; border-radius: 14px; padding: 10px 14px; }
+.ce-toast-warn    { background: rgba(212, 175, 55, 0.16); border: 1px solid rgba(240, 215, 123, 0.48); color: #f0d77b; border-radius: 14px; padding: 10px 14px; }
+.ce-toast-error   { background: rgba(244, 63, 94, 0.16);  border: 1px solid rgba(251, 113, 133, 0.48); color: #fda4af; border-radius: 14px; padding: 10px 14px; }
+
+@keyframes ceShimmer {
+  0% { background-position: -200% 0; }
+  100% { background-position: 200% 0; }
+}
+.ce-skeleton {
+  background: linear-gradient(90deg, #0d1c31 25%, #193052 50%, #0d1c31 75%);
+  background-size: 200% 100%;
+  animation: ceShimmer 1.6s ease-in-out infinite;
+  border-radius: 10px;
+}
