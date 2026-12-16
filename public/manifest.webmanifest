@@ -1,7 +1,7 @@
 {
-  "name": "CE Money Tracker Pro",
-  "short_name": "CE Money",
-  "description": "แอปรายรับ-รายจ่ายส่วนตัว รองรับ THB, USDT และสกุลต่างประเทศ",
+  "name": "CE Life OS",
+  "short_name": "CE Life",
+  "description": "ระบบจัดการเงิน วินัย และโฟกัสส่วนตัว — Money • Habit • Focus",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
