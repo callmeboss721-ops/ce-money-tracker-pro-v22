@@ -1,4 +1,5 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
+import CeLoader from './components/CeLoader.jsx';
 import { useStore } from './lib/store';
 import { fmtCurrency, dateTimeLabel } from './lib/format';
 import { channelInfo, inferChannelFromWallet } from './lib/channels';
@@ -156,12 +157,12 @@ export default function App() {
       )}
       {visitedTabs.has('life') && (
         <div className={tab === 'life' ? '' : 'tab-pane-hidden'}>
-          <Suspense fallback={null}><LifeOS {...common} /></Suspense>
+          <Suspense fallback={<CeLoader tier="medium" label="กำลังโหลด…" />}><LifeOS {...common} /></Suspense>
         </div>
       )}
       {visitedTabs.has('summary') && (
         <div className={tab === 'summary' ? '' : 'tab-pane-hidden'}>
-          <Suspense fallback={null}><Summary key={summaryMode} defaultView={summaryMode} {...common} /></Suspense>
+          <Suspense fallback={<CeLoader tier="medium" label="กำลังโหลด…" />}><Summary key={summaryMode} defaultView={summaryMode} {...common} /></Suspense>
         </div>
       )}
       {visitedTabs.has('account') && (
