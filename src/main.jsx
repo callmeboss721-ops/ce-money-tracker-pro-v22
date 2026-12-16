@@ -17,6 +17,7 @@ import './index.css';
 import './styles/ce-frameless-3d-glow.css';
 import './styles/ce-empire-v7-complete-ui-kit.css';
 import './styles/ce-empire-v8-master-ui-kit.css';
+import './styles/ce-empire-v10-motion-vfx.css';
 import App from './App';
 import { StoreProvider } from './lib/store';
 import { UiProvider } from './components/ui';
