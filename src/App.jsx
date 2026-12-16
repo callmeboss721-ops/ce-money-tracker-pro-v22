@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { useStore } from './lib/store';
 import { fmtCurrency, dateTimeLabel } from './lib/format';
 import { channelInfo, inferChannelFromWallet } from './lib/channels';
@@ -14,8 +14,8 @@ import { VaultStudioSheet } from './components/VaultStudio';
 import CloudIntegrationsSheet from './components/CloudIntegrationsSheet';
 import Overview from './screens/Overview';
 import Transactions, { TxRow } from './screens/Transactions';
-import LifeOS from './screens/LifeOS';
-import Summary from './screens/Summary';
+const LifeOS = lazy(() => import('./screens/LifeOS'));
+const Summary = lazy(() => import('./screens/Summary'));
 import Account, { WalletsPage, CategoriesPage } from './screens/Account';
 import {
   PinLockScreen,
@@ -156,12 +156,12 @@ export default function App() {
       )}
       {visitedTabs.has('life') && (
         <div className={tab === 'life' ? '' : 'tab-pane-hidden'}>
-          <LifeOS {...common} />
+          <Suspense fallback={null}><LifeOS {...common} /></Suspense>
         </div>
       )}
       {visitedTabs.has('summary') && (
         <div className={tab === 'summary' ? '' : 'tab-pane-hidden'}>
-          <Summary key={summaryMode} defaultView={summaryMode} {...common} />
+          <Suspense fallback={null}><Summary key={summaryMode} defaultView={summaryMode} {...common} /></Suspense>
         </div>
       )}
       {visitedTabs.has('account') && (
