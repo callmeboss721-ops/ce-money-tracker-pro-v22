@@ -422,8 +422,8 @@ export default function Overview({
         {activeTx.length === 0 ? (
           <EmptyVisual
             compact
-            kind="ledger"
-            title="ยังไม่มีรายการธุรกรรม"
+            kind="transactions"
+            title="ยังไม่มีรายการ"
             subtitle="แตะปุ่ม + ด้านล่าง หรือนำเข้าสลิปเพื่อให้ระบบลงบัญชีอัตโนมัติ"
           />
         ) : (

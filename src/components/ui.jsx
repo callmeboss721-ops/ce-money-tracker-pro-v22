@@ -166,7 +166,29 @@ export function SpaceDiorama({ name, size = 108, className = '', style, alt = ''
 }
 
 /** CE EMPIRE Nocturne Diorama Empty State — tactile 3D architectural dioramas with 28px directional breathing room. */
+const V9_EMPTY = { transactions: 1, goals: 1, debts: 1, wallets: 1, budgets: 1, tasks: 1 };
+
 export function EmptyVisual({ kind = 'ledger', title, subtitle, compact = false, children }) {
+  if (V9_EMPTY[kind]) {
+    const sz = compact ? 76 : 124;
+    return (
+      <div className={`empty-3d ${compact ? 'compact' : ''}`} data-empty-kind={kind}>
+        <img
+          src={`./assets/ui/png/v9/empty/empty-${kind}.png`}
+          alt=""
+          aria-hidden="true"
+          width={sz}
+          height={sz}
+          draggable={false}
+          className="ce-space-diorama float-idle"
+          style={{ width: sz, height: sz, objectFit: 'contain', background: 'transparent', border: 0 }}
+        />
+        {title && <span style={{ fontWeight: 700, fontSize: 15.5, color: 'var(--text)' }}>{title}</span>}
+        {subtitle && <span className="label-xs" style={{ maxWidth: 300, lineHeight: 1.5 }}>{subtitle}</span>}
+        {children}
+      </div>
+    );
+  }
   const spaceName =
     kind === 'budget'
       ? 'space-milestone-compass'

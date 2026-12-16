@@ -592,8 +592,9 @@ export default function LifeOS({ go }) {
 
           {filteredTasks.length === 0 ? (
             <EmptyVisual
-              kind="ledger"
-              title={areaFilter === 'done' ? 'ยังไม่มีรายการที่ทำเสร็จ' : 'ไม่มีงานค้างในหมวดนี้'}
+              compact
+              kind={activeLifeTasks.length === 0 ? 'tasks' : 'ledger'}
+              title={activeLifeTasks.length === 0 ? 'ยังไม่มีงานวันนี้' : areaFilter === 'done' ? 'ยังไม่มีรายการที่ทำเสร็จ' : 'ไม่มีงานค้างในหมวดนี้'}
               subtitle="เพิ่มสิ่งที่ต้องทำ นัดหมาย หรือบิลที่ต้องจ่าย แล้วซิงก์เข้าปฏิทิน iPhone / Google / Notion ได้ทันที"
             >
               <button
@@ -984,8 +985,9 @@ export default function LifeOS({ go }) {
         <div className="stack" style={{ gap: 12 }}>
           {activeLifeGoals.length === 0 ? (
             <EmptyVisual
-              kind="budget"
-              title="ตั้งเป้าหมายชีวิต & การเงิน"
+              compact
+              kind="goals"
+              title="ยังไม่มีเป้าหมาย"
               subtitle="ติดตามความคืบหน้า เช่น เงินสำรองฉุกเฉิน เป้าหมายรายได้ อ่านหนังสือ หรือลดน้ำหนัก พร้อมวันครบกำหนดในปฏิทิน"
             >
               <button type="button" className="btn-gold" style={{ marginTop: 8 }} onClick={() => setGoalModal({})}>

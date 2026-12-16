@@ -3,7 +3,7 @@ import { useStore } from '../lib/store';
 import { walletBalance, walletBalanceTHB } from '../lib/calc';
 import { fmtTHB, fmtCurrency, HIDDEN, maskLast4, yearOf } from '../lib/format';
 import { GROUPS, findProvider } from '../lib/logos';
-import { Sheet, WalletLogo, CategoryIcon, BrandMark, Switch, PngBadge, PngIcon, Menu26Icon, useUi } from '../components/ui';
+import { Sheet, EmptyVisual, WalletLogo, CategoryIcon, BrandMark, Switch, PngBadge, PngIcon, Menu26Icon, useUi } from '../components/ui';
 import { WalletForm, CategoryForm } from '../components/forms';
 import { ExecutiveProfileCard, resolveUserProfile } from '../components/ProfileStudio';
 
@@ -726,6 +726,11 @@ export function WalletsPage({ onClose }) {
   return (
     <Sheet title="วอลเล็ทและบัญชี" onClose={onClose} full right={<button id="btn-add-wallet" className="icon-btn" onClick={() => setForm({})} aria-label="เพิ่มวอลเล็ท"><PngIcon name="plus" size={20} /></button>}>
       <div className="stack">
+        {activeWallets.length === 0 && (
+          <EmptyVisual kind="wallets" title="ยังไม่มีบัญชี" subtitle="เพิ่มบัญชีแรกเพื่อเริ่มใช้งาน">
+            <button type="button" className="btn-gold" style={{ marginTop: 8 }} onClick={() => setForm({})}>+ เพิ่มบัญชี</button>
+          </EmptyVisual>
+        )}
         {GROUPS.map((g) => {
           const list = activeWallets.filter((w) => w.group === g.group);
           if (!list.length) return null;

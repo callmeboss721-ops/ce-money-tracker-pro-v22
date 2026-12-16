@@ -1,10 +1,10 @@
-const CACHE_NAME = 'ce-money-tracker-v36';
+const CACHE_NAME = 'ce-money-tracker-v37';
 
 self.addEventListener('install', (event) => {
   self.skipWaiting();
   event.waitUntil(
     caches.open(CACHE_NAME).then((cache) =>
-      cache.addAll(['./', './index.html', './manifest.webmanifest', './icons/mark-192.png']).catch(() => {}),
+      cache.addAll(['./', './index.html', './manifest.webmanifest', './icons/mark-192.png', './assets/brand/ce-app-icon-192.png']).catch(() => {}),
     ),
   );
 });

@@ -258,9 +258,9 @@ export default function GoalsAndDebts() {
 
           {financeGoals.length === 0 ? (
             <EmptyVisual
-              kind="budget"
-              title="ยังไม่มีเป้าหมายเงินออม (Sinking Funds)"
-              subtitle="แยกกองทุนเงินสำรองฉุกเฉิน เงินดาวน์ หรือเป้าหมายลงทุน พร้อมคำนวณยอดที่ต้องออมต่อเดือนอัตโนมัติ"
+              kind="goals"
+              title="ยังไม่มีเป้าหมาย"
+              subtitle="ตั้งเป้าหมายแรกเพื่อเริ่มติดตาม"
             >
               <div className="row" style={{ gap: 6, flexWrap: 'wrap', justifyContent: 'center', marginTop: 8 }}>
                 {GOAL_TEMPLATES.map((tpl) => (
@@ -368,9 +368,9 @@ export default function GoalsAndDebts() {
 
           {debtList.length === 0 ? (
             <EmptyVisual
-              kind="ledger"
-              title="ยังไม่มีรายการผ่อนชำระหรือลูกหนี้/เจ้าหนี้"
-              subtitle="ติดตามผ่อนบัตร 0% สินเชื่อ หรือเงินให้ยืม พร้อมกดตัดงวดเข้าสมุดบัญชีจริงในแตะเดียว"
+              kind="debts"
+              title="ไม่มีหนี้ในระบบ"
+              subtitle="เพิ่มรายการหนี้หากต้องการติดตาม"
             >
               <button
                 type="button"

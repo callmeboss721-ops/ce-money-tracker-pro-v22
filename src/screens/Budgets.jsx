@@ -195,9 +195,9 @@ export default function Budgets({ embedded = false }) {
 
       {rows.length === 0 ? (
         <EmptyVisual
-          kind="budget"
-          title="ยังไม่ได้ตั้งงบประมาณรายหมวด"
-          subtitle="คุมเพดานรายจ่ายรายเดือน คำนวณงบใช้ได้ต่อวัน และแจ้งเตือนอัตโนมัติเมื่อถึง 70% และ 100%"
+          kind="budgets"
+          title="ยังไม่ได้ตั้งงบ"
+          subtitle="ตั้งเพดานรายเดือนเพื่อควบคุมการใช้จ่าย"
         >
           <div className="row" style={{ gap: 8, marginTop: 8, flexWrap: 'wrap', justifyContent: 'center' }}>
             <button

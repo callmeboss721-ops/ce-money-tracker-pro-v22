@@ -669,9 +669,10 @@ export default function Transactions({ openTx, openQuickAdd, openBatchSlips }) {
       {/* Main Content: NameThatUI Sortable Data Table OR Grouped Daily Cards */}
       {filteredTx.length === 0 ? (
         <EmptyVisual
-          kind="ledger"
-          title={activeFilterCount > 0 ? 'ไม่พบรายการที่ตรงกับตัวกรอง' : `ไม่มีรายการในช่วง ${periodLabel}`}
-          subtitle="ธุรกรรมทุกรายการของคุณจะแสดงแยกตามวันหรือแบบตารางข้อมูลจัดเรียงคอลัมน์"
+          kind={activeTx.length === 0 ? 'transactions' : 'ledger'}
+          compact={activeTx.length > 0}
+          title={activeTx.length === 0 ? 'ยังไม่มีรายการ' : activeFilterCount > 0 ? 'ไม่พบรายการที่ตรงกับตัวกรอง' : `ไม่มีรายการในช่วง ${periodLabel}`}
+          subtitle={activeTx.length === 0 ? 'เพิ่มรายรับหรือรายจ่ายแรกได้เลย' : 'ลองเปลี่ยนช่วงเวลาหรือล้างตัวกรอง'}
         >
           {activeFilterCount > 0 && (
             <button className="btn-ghost" style={{ marginTop: 6 }} onClick={clearFilters}>
