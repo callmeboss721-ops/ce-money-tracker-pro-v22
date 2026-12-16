@@ -6,6 +6,7 @@ import { resolveTxMerchant } from './lib/merchants';
 import { sfx } from './lib/soundFx';
 import { Sheet, PngBadge, PngIcon, Menu26Icon } from './components/ui';
 import { TxForm, TxDetail, WalletForm } from './components/forms';
+import CeBottomActionSheet from './components/CeBottomActionSheet';
 import BatchSlipSheet from './components/BatchSlipSheet';
 import { ProfileStudioSheet, SoundStudioSheet } from './components/ProfileStudio';
 import { RunwayRadarSheet, ExecutiveBriefSheet } from './components/ExecutiveSuites';
@@ -41,6 +42,7 @@ export default function App() {
   const [summaryMode, setSummaryMode] = useState('wallets');
   const [page, setPage] = useState(null);
   const [txForm, setTxForm] = useState(null);
+  const [quickOpen, setQuickOpen] = useState(false);
   const [txView, setTxView] = useState(null);
   const [search, setSearch] = useState(false);
   const [notif, setNotif] = useState(false);
@@ -175,7 +177,7 @@ export default function App() {
         className="nt-fab-plus"
         onClick={() => {
           sfx.sheetOpen();
-          setTxForm({});
+          setQuickOpen(true);
         }}
         title="บันทึกรายการใหม่"
         aria-label="เพิ่มรายการ"
@@ -259,6 +261,7 @@ export default function App() {
           onAddWallet={() => setWalletForm(true)}
         />
       )}
+      <CeBottomActionSheet isOpen={quickOpen} onClose={() => setQuickOpen(false)} onFullForm={() => { setQuickOpen(false); setTxForm({}); }} />
       {walletForm && <WalletForm onClose={() => setWalletForm(false)} />}
     </div>
   );
