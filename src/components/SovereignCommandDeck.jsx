@@ -1,7 +1,10 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { motion } from 'framer-motion';
 import { Eye, EyeOff, Settings, Check, Clock, Sparkles } from 'lucide-react';
 import { Sheet, useUi } from './ui';
+import { useStore } from '../lib/store';
+import { periodTotals } from '../lib/calc';
+import { resolveUserProfile } from './ProfileStudio';
 
 const DEFAULT_HABITS = [
   { id: 'deep_work', label: 'Deep Work', sub: '90 นาที', done: true },
@@ -20,10 +23,19 @@ const DEFAULT_MUSTS = [
 
 function getThaiGreeting() {
   const h = new Date().getHours();
-  if (h < 12) return 'สวัสดีตอนเช้า';
-  if (h < 17) return 'สวัสดีตอนบ่าย';
+  if (h >= 5 && h < 12) return 'สวัสดีตอนเช้า';
+  if (h >= 12 && h < 18) return 'สวัสดีตอนบ่าย';
   return 'สวัสดีตอนเย็น';
 }
+
+const dayKey = () => {
+  const d = new Date();
+  return `ce-lifeos-day-${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
+};
+function loadDay() {
+  try { return JSON.parse(localStorage.getItem(dayKey()) || 'null'); } catch { return null; }
+}
+const clamp = (n, a, b) => Math.max(a, Math.min(b, n));
 
 function getThaiDateLine() {
   const d = new Date();
@@ -32,20 +44,39 @@ function getThaiDateLine() {
   return `${d.getDate()} ${months[d.getMonth()]} ${d.getFullYear()} • ${days[d.getDay()]}`;
 }
 
-export default function SovereignCommandDeck({
-  displayName = 'YOUNGBOSS',
-  safePerDay = 2219,
-  daysLeft = 16,
-  todayIncome = 0,
-  todayExpense = 0,
-  hideBalance = false,
-  onToggleHide,
-  onOpenSettings,
-  onQuickAdd,
-}) {
+export default function SovereignCommandDeck({ onOpenSettings, onQuickAdd }) {
   const { toast } = useUi();
-  const [habits, setHabits] = useState(DEFAULT_HABITS);
-  const [musts, setMusts] = useState(DEFAULT_MUSTS);
+  const { activeTx, activeBudgets, settings, serverUser, fxMap } = useStore();
+  const displayName = useMemo(() => resolveUserProfile(settings, serverUser)?.displayName || 'YOUNGBOSS', [settings, serverUser]);
+  const [hideBalance, setHideBalance] = useState(false);
+  const onToggleHide = () => setHideBalance((v) => !v);
+  const money = useMemo(() => {
+    const now = new Date();
+    const dim = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
+    const left = Math.max(1, dim - now.getDate() + 1);
+    const month = periodTotals(activeTx || [], 'month', now, fxMap);
+    const day = periodTotals(activeTx || [], 'day', now, fxMap);
+    const sum = (activeBudgets || []).reduce((a, b) => a + Number(b.amount || 0), 0);
+    const cap = Number(settings?.monthlySpendTarget) > 0 ? Number(settings.monthlySpendTarget) : sum;
+    const safe = cap > 0 ? Math.max(0, Math.round((cap - month.expense + day.expense) / left)) : 0;
+    return { safePerDay: safe, daysLeft: left, todayIncome: day.income, todayExpense: day.expense };
+  }, [activeTx, activeBudgets, settings, fxMap]);
+  const { safePerDay, todayIncome, todayExpense } = money;
+  const saved = useMemo(loadDay, []);
+  const [habits, setHabits] = useState(() => DEFAULT_HABITS.map((h) => ({ ...h, done: Boolean(saved?.habits?.[h.id]) })));
+  const [musts, setMusts] = useState(() => DEFAULT_MUSTS.map((m) => ({ ...m, status: saved?.musts?.[m.id] || m.status })));
+  const [closedAt, setClosedAt] = useState(saved?.closedAt || null);
+  const [scoreOpen, setScoreOpen] = useState(false);
+  const closed = Boolean(closedAt);
+  useEffect(() => {
+    try {
+      localStorage.setItem(dayKey(), JSON.stringify({
+        habits: Object.fromEntries(habits.map((h) => [h.id, h.done])),
+        musts: Object.fromEntries(musts.map((m) => [m.id, m.status])),
+        closedAt,
+      }));
+    } catch { /* ignore */ }
+  }, [habits, musts, closedAt]);
   const [aiLoading, setAiLoading] = useState(false);
   const [summaryOpen, setSummaryOpen] = useState(false);
 
@@ -54,11 +85,12 @@ export default function SovereignCommandDeck({
 
   const scores = useMemo(() => {
     const habitPct = Math.round((doneHabits / habits.length) * 100);
-    const focusPct = Math.min(100, 60 + doneMusts * 13);
-    const moneyPct = safePerDay > 0 ? 82 : 68;
-    const total = Math.round((moneyPct + habitPct + focusPct) / 3);
+    const deep = habits.find((h) => h.id === 'deep_work')?.done;
+    const focusPct = Math.min(100, 40 + (deep ? 30 : 0) + doneMusts * 10 + (doneMusts === 3 ? 10 : 0));
+    const moneyPct = safePerDay > 0 ? Math.round(clamp(((safePerDay - todayExpense) / safePerDay) * 100, 20, 100)) : 20;
+    const total = Math.round(moneyPct * 0.35 + habitPct * 0.4 + focusPct * 0.25);
     return { total, money: moneyPct, habit: habitPct, focus: focusPct };
-  }, [doneHabits, habits.length, doneMusts, safePerDay]);
+  }, [doneHabits, habits, doneMusts, safePerDay, todayExpense]);
 
   const scoreColor = scores.total >= 70 ? '#34D399' : scores.total >= 50 ? '#F5B82E' : '#F87171';
   const r = 54;
@@ -73,10 +105,12 @@ export default function SovereignCommandDeck({
   };
 
   const toggleHabit = (id) => {
+    if (closed) return;
     setHabits((prev) => prev.map((h) => (h.id === id ? { ...h, done: !h.done } : h)));
   };
 
   const updateMust = (id, status) => {
+    if (closed) return;
     setMusts((prev) => prev.map((m) => (m.id === id ? { ...m, status } : m)));
   };
 
@@ -134,61 +168,15 @@ export default function SovereignCommandDeck({
           {getThaiGreeting()}, {displayName}
         </div>
         <div style={{ fontSize: 12.5, color: 'rgba(255,255,255,0.55)' }}>{getThaiDateLine()}</div>
+        {closed && <div style={{ fontSize: 12.5, color: '#F5B82E' }}>วันนี้ปิดแล้ว • สรุปเมื่อ {new Date(closedAt).toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit', hour12: false })}</div>}
       </div>
-
-      {/* Daily Command Card (Hero) */}
-      <motion.section
-        initial={{ opacity: 0, y: 8 }}
-        animate={{ opacity: 1, y: 0 }}
-        style={{
-          background: 'rgba(255,255,255,0.04)',
-          border: '1px solid rgba(245,184,46,0.28)',
-          borderRadius: 18,
-          padding: 16,
-          display: 'flex',
-          flexDirection: 'column',
-          gap: 12,
-        }}
-      >
-        <div className="between">
-          <span style={{ fontSize: 12.5, fontWeight: 700, color: '#F5B82E' }}>สถานะวันนี้</span>
-          <span style={{ fontSize: 12, color: 'rgba(255,255,255,0.55)' }}>เหลืออีก {daysLeft} วัน</span>
-        </div>
-
-        <div className="between" style={{ alignItems: 'baseline' }}>
-          <span style={{ fontSize: 13, color: 'rgba(255,255,255,0.65)' }}>งบใช้ได้</span>
-          <span className="num" style={{ fontSize: 26, fontWeight: 700, color: '#F5B82E' }}>
-            {fmtVal(safePerDay)}
-          </span>
-        </div>
-
-        <div style={{ borderTop: '1px solid rgba(255,255,255,0.08)', paddingTop: 10 }}>
-          <div style={{ fontSize: 12.5, fontWeight: 700, marginBottom: 6 }}>งานสำคัญสูงสุด</div>
-          <ul style={{ margin: 0, paddingLeft: 18, fontSize: 13, color: 'rgba(255,255,255,0.85)', lineHeight: 1.65 }}>
-            {musts.map((m) => (
-              <li key={m.id}>{m.title}</li>
-            ))}
-          </ul>
-        </div>
-
-        <button
-          type="button"
-          className="btn-gold"
-          disabled={aiLoading}
-          onClick={handleCloseDay}
-          style={{ background: '#F5B82E', color: '#070B14', fontWeight: 700, borderRadius: 12, minHeight: 44 }}
-        >
-          <Sparkles size={16} />
-          <span>{aiLoading ? 'กำลังประมวลผล...' : 'ปิดวัน • ให้ AI สรุป'}</span>
-        </button>
-
-        <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.55)', textAlign: 'center' }}>
-          พลังงาน: ดี • Focus: พร้อม
-        </div>
-      </motion.section>
 
       {/* Life Score Ring */}
       <section
+        role="button"
+        tabIndex={0}
+        onClick={() => setScoreOpen(true)}
+        onKeyDown={(e) => e.key === 'Enter' && setScoreOpen(true)}
         style={{
           background: 'rgba(255,255,255,0.04)',
           border: '1px solid rgba(245,184,46,0.15)',
@@ -198,6 +186,7 @@ export default function SovereignCommandDeck({
           flexDirection: 'column',
           alignItems: 'center',
           gap: 10,
+          cursor: 'pointer',
         }}
       >
         <div style={{ position: 'relative', width: 126, height: 126, display: 'grid', placeItems: 'center' }}>
@@ -298,6 +287,7 @@ export default function SovereignCommandDeck({
               key={h.id}
               type="button"
               onClick={() => toggleHabit(h.id)}
+              disabled={closed}
               style={{
                 background: 'rgba(255,255,255,0.04)',
                 border: `1px solid ${h.done ? '#F5B82E' : 'rgba(255,255,255,0.14)'}`,
@@ -374,6 +364,34 @@ export default function SovereignCommandDeck({
         </div>
       </section>
 
+
+      {/* Close Day */}
+      <button
+        type="button"
+        disabled={closed || aiLoading}
+        onClick={handleCloseDay}
+        style={{
+          width: '100%', minHeight: 54, borderRadius: 14, fontWeight: 700, fontSize: 15,
+          background: closed ? 'rgba(255,255,255,0.12)' : '#F5B82E',
+          color: closed ? 'rgba(255,255,255,0.5)' : '#070B14',
+          display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8,
+        }}
+      >
+        {!closed && <Sparkles size={16} />}
+        <span>{closed ? 'วันนี้ปิดแล้ว' : aiLoading ? 'กำลังประมวลผล...' : 'ปิดวัน • ให้ AI สรุป'}</span>
+      </button>
+
+      {scoreOpen && (
+        <Sheet title="รายละเอียด Life Score" onClose={() => setScoreOpen(false)}>
+          <div className="card stack" style={{ gap: 8 }}>
+            <div className="between"><span className="label-xs">Money × 0.35</span><strong className="num">{scores.money}</strong></div>
+            <div className="between"><span className="label-xs">Habit × 0.40</span><strong className="num">{scores.habit}</strong></div>
+            <div className="between"><span className="label-xs">Focus × 0.25</span><strong className="num">{scores.focus}</strong></div>
+            <div className="between"><span className="label-xs">รวม</span><strong className="num" style={{ color: scoreColor }}>{scores.total}</strong></div>
+          </div>
+        </Sheet>
+      )}
+
       {/* End-of-Day AI Summary Bottom Sheet */}
       {summaryOpen && (
         <Sheet title="สรุปวันนี้" onClose={() => setSummaryOpen(false)}>
@@ -388,7 +406,7 @@ export default function SovereignCommandDeck({
                 <strong className="num">{doneHabits}/{habits.length}</strong>
               </div>
               <div className="between">
-                <span className="label-xs">งบใช้ไป</span>
+                <span className="label-xs">งบใช้ไป / งบวันนี้</span>
                 <strong className="num">
                   {fmtVal(todayExpense)} จาก {fmtVal(safePerDay)}
                 </strong>
@@ -399,7 +417,8 @@ export default function SovereignCommandDeck({
               <div style={{ fontWeight: 700, fontSize: 14, marginBottom: 6, color: '#F5B82E' }}>AI แนะนำพรุ่งนี้</div>
               <ul style={{ margin: 0, paddingLeft: 18, fontSize: 13, lineHeight: 1.65 }}>
                 <li>เน้น Deep Work ช่วงเช้า</li>
-                <li>เลื่อนงานที่ไม่เร่งด่วนออก</li>
+                <li>ปิดดีล CT ให้จบภายในวัน</li>
+                <li>เก็บ Evening Review ก่อนนอน</li>
               </ul>
             </div>
 
@@ -409,7 +428,8 @@ export default function SovereignCommandDeck({
                 className="btn-gold"
                 onClick={() => {
                   setSummaryOpen(false);
-                  toast('บันทึกแล้ว');
+                  setClosedAt(new Date().toISOString());
+                  toast(`บันทึกแล้ว ${getThaiGreeting().replace('สวัสดี', 'สวัสดี')}`, 2800);
                 }}
               >
                 บันทึกและปิดวัน
