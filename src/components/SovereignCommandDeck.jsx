@@ -300,7 +300,7 @@ export default function SovereignCommandDeck({ onOpenSettings, onQuickAdd }) {
               }}
             >
               <div className="between" style={{ width: '100%' }}>
-                <span style={{ fontSize: 12, fontWeight: 700, color: '#fff' }}>{h.label}</span>
+                <span style={{ fontSize: 12, fontWeight: 700, color: '#fff', display: 'flex', alignItems: 'center', gap: 5, minWidth: 0 }}><img src={`./assets/ui/png/v9/life/habit-${h.id.replace(/_/g, '-')}.png`} alt="" width={22} height={22} style={{ objectFit: 'contain', background: 'transparent', border: 0 }} />{h.label}</span>
                 {h.done && <Check size={13} color="#F5B82E" />}
               </div>
               <span style={{ fontSize: 11, color: h.done ? '#F5B82E' : 'rgba(255,255,255,0.55)' }}>
