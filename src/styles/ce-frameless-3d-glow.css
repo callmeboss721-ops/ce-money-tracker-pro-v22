@@ -1,0 +1,76 @@
+/* ==========================================================================
+   CE EMPIRE v6 — 100% FRAMELESS COLOR-CODED 3D ICONS & MOTION CSS
+   Zero boxes, zero borders around icons — pure floating 3D silhouettes with
+   distinct per-menu luminous aura so every menu is recognizable at a glance.
+   ========================================================================== */
+
+:root {
+  --glow-overview: rgba(63, 224, 255, 0.55);   /* Electric Cyan */
+  --glow-portfolio: rgba(16, 185, 129, 0.55);  /* Sovereign Emerald */
+  --glow-life: rgba(245, 158, 11, 0.58);       /* Imperial 24K Gold */
+  --glow-ai: rgba(168, 85, 247, 0.58);         /* Electric Violet */
+  --glow-cobalt: rgba(59, 130, 246, 0.52);     /* Executive Presence */
+  --glow-crimson: rgba(244, 63, 94, 0.55);     /* Discipline Flame */
+}
+
+/* Strip any legacy square container boxes around Life OS / Header icons */
+.mf-icon-badge,
+.ce-frameless-slot,
+.hdr-3d-frameless {
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  padding: 0 !important;
+}
+
+.ce-float-icon {
+  display: inline-block;
+  object-fit: contain;
+  background: transparent !important;
+  border: none !important;
+  transition: transform 0.28s cubic-bezier(0.22, 1.32, 0.36, 1), filter 0.24s ease;
+  will-change: transform, filter;
+}
+
+/* Per-Menu Signature Color Glows */
+.ce-glow-cyan    { filter: drop-shadow(0 6px 14px var(--glow-overview)); }
+.ce-glow-emerald { filter: drop-shadow(0 6px 14px var(--glow-portfolio)); }
+.ce-glow-gold    { filter: drop-shadow(0 6px 14px var(--glow-life)); }
+.ce-glow-violet  { filter: drop-shadow(0 6px 14px var(--glow-ai)); }
+.ce-glow-cobalt  { filter: drop-shadow(0 6px 14px var(--glow-cobalt)); }
+.ce-glow-crimson { filter: drop-shadow(0 6px 14px var(--glow-crimson)); }
+
+/* Floating Bottom Pill Dock — Active Menu Glow matches its own Menu Color */
+.ce-dock-btn[data-tab="overview"].is-active {
+  color: #3fe0ff !important;
+  background: radial-gradient(110% 100% at 50% 0%, rgba(63, 224, 255, 0.22), rgba(6, 16, 32, 0.45)) !important;
+}
+.ce-dock-btn[data-tab="portfolio"].is-active {
+  color: #34d399 !important;
+  background: radial-gradient(110% 100% at 50% 0%, rgba(16, 185, 129, 0.22), rgba(6, 16, 32, 0.45)) !important;
+}
+.ce-dock-btn[data-tab="life"].is-active {
+  color: #fcd34d !important;
+  background: radial-gradient(110% 100% at 50% 0%, rgba(245, 158, 11, 0.24), rgba(6, 16, 32, 0.45)) !important;
+}
+.ce-dock-btn[data-tab="ai"].is-active {
+  color: #c084fc !important;
+  background: radial-gradient(110% 100% at 50% 0%, rgba(168, 85, 247, 0.24), rgba(6, 16, 32, 0.45)) !important;
+}
+
+.ce-dock-btn.is-active .ce-float-icon {
+  transform: translateY(-5px) scale(1.18);
+}
+
+@keyframes ceSoftLevitate {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-4px); }
+}
+
+.ce-levitate {
+  animation: ceSoftLevitate 3.8s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ce-levitate { animation: none !important; }
+}
