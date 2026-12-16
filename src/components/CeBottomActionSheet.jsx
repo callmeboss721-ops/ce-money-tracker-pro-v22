@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { CHANNELS, inferChannelFromWallet } from '../lib/channels.js';
 import { AnimatePresence, LayoutGroup, MotionConfig, motion, useAnimation, useDragControls } from 'framer-motion';
 import { useStore } from '../lib/store';
 import { sfx } from '../lib/soundFx';
@@ -39,6 +40,7 @@ export default function CeBottomActionSheet({ isOpen, onClose, onFullForm }) {
   const [catId, setCatId] = useState(null);
   const [walletId, setWalletId] = useState(null);
   const [saving, setSaving] = useState(false);
+  const [chan, setChan] = useState(null);
   const drag = useDragControls();
   const shake = useAnimation();
 
@@ -47,6 +49,7 @@ export default function CeBottomActionSheet({ isOpen, onClose, onFullForm }) {
     [categories, type],
   );
   const selCat = cats.find((c) => c.id === catId) ? catId : cats[0]?.id;
+  const selChan = chan || inferChannelFromWallet((activeWallets || []).find((w) => w.id === (walletId || activeWallets?.[0]?.id)));
   const selWallet = walletId || activeWallets?.[0]?.id || '';
 
   const press = (k) => {
@@ -68,7 +71,7 @@ export default function CeBottomActionSheet({ isOpen, onClose, onFullForm }) {
       await saveTransaction({
         type, amount, currency: 'THB', fxRate: 1, amountTHB: amount,
         categoryId: selCat, walletId: selWallet, toWalletId: null, toAmount: null, fee: 0,
-        channel: 'cash', merchantCode: null, date: new Date().toISOString(),
+        channel: selChan, merchantCode: null, date: new Date().toISOString(),
         reference: '', note: '', tags: [], slipHash: null, counterpartyName: null,
       });
       toast('บันทึกรายการแล้ว');
@@ -119,6 +122,11 @@ export default function CeBottomActionSheet({ isOpen, onClose, onFullForm }) {
                 {activeWallets.map((w) => <option key={w.id} value={w.id}>{w.name}</option>)}
               </select>
             )}
+            <div className="ce-pay-strip" role="radiogroup" aria-label="ช่องทางจ่าย">
+              {CHANNELS.map((c) => (
+                <button key={c.code} type="button" role="radio" aria-checked={selChan === c.code} className={`ce-pay-pill ${selChan === c.code ? 'on' : ''}`} onClick={() => setChan(c.code)}>{c.label}</button>
+              ))}
+            </div>
             <motion.div key={type} variants={gridVariants} initial="hidden" animate="visible" exit="exit" className="ce-qs-grid">
               {cats.map((c) => (
                 <motion.button key={c.id} type="button" variants={itemVariants} whileTap={{ scale: 0.92 }} onClick={() => setCatId(c.id)} className={`ce-qs-cat ${selCat === c.id ? 'on' : ''}`}>
