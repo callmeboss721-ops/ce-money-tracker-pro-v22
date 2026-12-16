@@ -1,0 +1,168 @@
+/* src/styles/app.css — CE EMPIRE Tailwind CSS v4 Design System */
+@layer theme, base, components, utilities;
+@import "tailwindcss/theme.css" layer(theme);
+/* Preflight intentionally skipped: legacy app CSS stays untouched */
+@import "tailwindcss/utilities.css" layer(utilities);
+
+/* 1. Brand -> Semantic -> Component Design Tokens (OKLCH + Exact Brand Mapping) */
+@theme {
+  /* Core Surfaces & Typography (Light / Sovereign Pearl fallback before .dark) */
+  --color-background: oklch(98% 0.006 250);
+  --color-foreground: oklch(17.5% 0.035 252);
+
+  /* Primary CTA: Imperial 24K Gold (#d4af37) strictly paired with #061020 Ink */
+  --color-primary: oklch(76.4% 0.134 86.8);
+  --color-primary-foreground: oklch(17.5% 0.035 252);
+
+  /* Secondary Surface (#0d1c31 in dark) */
+  --color-secondary: oklch(93% 0.012 250);
+  --color-secondary-foreground: oklch(17.5% 0.035 252);
+
+  /* Muted */
+  --color-muted: oklch(93% 0.01 250);
+  --color-muted-foreground: oklch(46% 0.022 252);
+
+  /* Accent: Electric Cyan (#3fe0ff — strictly #3fe0ff, never #00d4ff) */
+  --color-accent: oklch(84.4% 0.141 214.2);
+  --color-accent-foreground: oklch(17.5% 0.035 252);
+
+  /* Status Semantic Tokens */
+  --color-success: oklch(78.6% 0.153 158.4);       /* #44d895 Sovereign Emerald */
+  --color-success-foreground: oklch(17.5% 0.035 252);
+  --color-warning: oklch(88.2% 0.118 91.5);        /* #f0d77b Warm Gold */
+  --color-destructive: oklch(70.2% 0.168 12.6);    /* #f06e86 Coral Rose */
+  --color-destructive-foreground: oklch(98% 0.005 250);
+
+  /* Per-Tab Signature Glow Tokens */
+  --color-glow-overview: #3fe0ff;
+  --color-glow-portfolio: #10b981;
+  --color-glow-life: #f59e0b;
+  --color-glow-ai: #a855f7;
+
+  /* Cards, Borders & Accessible Focus Rings */
+  --color-card: oklch(100% 0 0);
+  --color-card-foreground: oklch(17.5% 0.035 252);
+  --color-dock: #05070b;
+  --color-border: oklch(88% 0.012 250);
+  --color-ring: oklch(84.4% 0.141 214.2);
+  --color-ring-offset: oklch(98% 0.006 250);
+
+  /* Semi-transparent color-mix() scale variants */
+  --color-primary-10: color-mix(in oklab, var(--color-primary) 10%, transparent);
+  --color-primary-20: color-mix(in oklab, var(--color-primary) 20%, transparent);
+  --color-accent-15: color-mix(in oklab, var(--color-accent) 15%, transparent);
+  --color-accent-30: color-mix(in oklab, var(--color-accent) 30%, transparent);
+
+  /* Locked v12/v16 8pt Grid & Radius Tokens */
+  --radius-sm: 0.5rem;      /* 8px */
+  --radius-md: 0.75rem;     /* 12px */
+  --radius-btn: 1rem;       /* 16px button radius */
+  --radius-card: 1.375rem;  /* 22px card radius */
+  --radius-dock: 1.5rem;    /* 24px capsule dock radius */
+
+  /* Container Query Breakpoints */
+  --container-xs: 20rem;
+  --container-sm: 24rem;
+  --container-md: 28.75rem; /* 460px mobile flagship shell */
+  --container-lg: 32rem;
+
+  /* Native v4 Animation Tokens & Keyframes */
+  --animate-fade-in: fade-in 0.2s ease-out;
+  --animate-fade-out: fade-out 0.16s ease-in;
+  --animate-dialog-in: dialog-fade-in 0.24s cubic-bezier(0.22, 1.28, 0.36, 1);
+  --animate-dialog-out: dialog-fade-out 0.15s ease-in;
+  --animate-sheet-up: sheet-slide-up 0.3s cubic-bezier(0.22, 1.28, 0.36, 1);
+  --animate-spin-reverse: spin-reverse 0.85s linear infinite;
+
+  @keyframes fade-in {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+  @keyframes fade-out {
+    from { opacity: 1; }
+    to { opacity: 0; }
+  }
+  @keyframes dialog-fade-in {
+    from { opacity: 0; transform: scale(0.95) translateY(-0.5rem); }
+    to { opacity: 1; transform: scale(1) translateY(0); }
+  }
+  @keyframes dialog-fade-out {
+    from { opacity: 1; transform: scale(1) translateY(0); }
+    to { opacity: 0; transform: scale(0.95) translateY(-0.5rem); }
+  }
+  @keyframes sheet-slide-up {
+    from { opacity: 0; transform: translateY(1.5rem); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  @keyframes spin-reverse {
+    to { transform: rotate(-360deg); }
+  }
+}
+
+@theme inline {
+  --font-sans: "Inter", "Noto Sans Thai", system-ui, sans-serif;
+}
+
+/* Class-based Dark Mode Variant (Default Flagship Theme for CE EMPIRE) */
+@custom-variant dark (&:where(.dark, .dark *));
+
+.dark {
+  --color-background: #061020;             /* --b0 Midnight Obsidian */
+  --color-foreground: #f4f7fa;             /* --t1 Crisp Pearl */
+
+  --color-primary: #d4af37;                /* --g 24K Imperial Gold */
+  --color-primary-foreground: #061020;     /* Strictly dark navy ink on gold */
+
+  --color-secondary: #0d1c31;              /* --b3 Elevated Surface */
+  --color-secondary-foreground: #f4f7fa;
+
+  --color-muted: #0a1628;                  /* --b2 Muted Surface */
+  --color-muted-foreground: rgba(244, 247, 250, 0.68);
+
+  --color-accent: #3fe0ff;                 /* --c Electric Cyan */
+  --color-accent-foreground: #061020;
+
+  --color-card: #0a1223;                   /* --b1 Card Base */
+  --color-card-foreground: #f4f7fa;
+
+  --color-border: rgba(255, 255, 255, 0.1);
+  --color-ring: #3fe0ff;
+  --color-ring-offset: #061020;
+}
+
+/* Native Popover / Bottom Sheet Entry Animations using @starting-style */
+[popover] {
+  transition: opacity 0.22s ease, transform 0.24s cubic-bezier(0.22, 1.28, 0.36, 1), display 0.22s allow-discrete;
+  opacity: 0;
+  transform: scale(0.96) translateY(0.5rem);
+}
+[popover]:popover-open {
+  opacity: 1;
+  transform: scale(1) translateY(0);
+}
+@starting-style {
+  [popover]:popover-open {
+    opacity: 0;
+    transform: scale(0.96) translateY(0.5rem);
+  }
+}
+
+/* Reusable Custom Utilities (@utility) */
+@utility icon-3d-frameless {
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  object-fit: contain;
+  display: block;
+  flex-shrink: 0;
+}
+
+@utility text-gradient-gold {
+  @apply bg-gradient-to-r from-[#f5e08e] via-primary to-[#b88c1e] bg-clip-text text-transparent;
+}
+
+@utility card-glass-obsidian {
+  background: linear-gradient(155deg, rgba(13, 28, 49, 0.88) 0%, rgba(10, 18, 35, 0.95) 100%);
+  backdrop-filter: blur(16px);
+}
+

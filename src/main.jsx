@@ -14,6 +14,7 @@ import '@fontsource/jetbrains-mono/800.css';
 import '@fontsource/bricolage-grotesque/600.css';
 import '@fontsource/bricolage-grotesque/800.css';
 import './index.css';
+import './styles/app.css';
 import './styles/ce-loaders.css';
 import './styles/ce-frameless-3d-glow.css';
 import './styles/ce-empire-v7-complete-ui-kit.css';
