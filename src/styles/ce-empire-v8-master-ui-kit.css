@@ -1,0 +1,203 @@
+/* ==========================================================================
+   CE EMPIRE v8 MASTER COMPLETE UI KIT
+   Official Palette: --b0:#061020, --b1:#0a1223, --b2:#0a1628, --c:#3fe0ff, --g:#d4af37
+   100% Frameless 3D Tactile Icons + Per-Tab Silk Backgrounds + Controls + Sheets
+   ========================================================================== */
+
+:root {
+  --ce-b0: #061020;
+  --ce-b1: #0a1223;
+  --ce-b2: #0a1628;
+  --ce-b3: #0d1c31;
+  --ce-b4: #132540;
+  --ce-c: #3fe0ff;
+  --ce-g: #d4af37;
+  --ce-s: #44d895;
+  --ce-d: #b33a4d;
+  --ce-w: #f0d77b;
+  --ce-al: #f06e86;
+  --ce-t1: #f4f7fa;
+  --ce-t2: rgba(244, 247, 250, 0.72);
+  --ce-t3: rgba(244, 247, 250, 0.48);
+  --ce-dock-bg: rgba(5, 7, 11, 0.92);
+  --ce-tab-overview: #3fe0ff;
+  --ce-tab-portfolio: #10b981;
+  --ce-tab-life: #f59e0b;
+  --ce-tab-ai: #a855f7;
+}
+
+/* --- Per-Tab Seamless Dark Silk Backgrounds --- */
+.ce-app-shell {
+  min-height: 100dvh;
+  background-color: var(--ce-b0);
+  background-size: cover;
+  background-position: center top;
+  background-attachment: fixed;
+  color: var(--ce-t1);
+  transition: background-image 0.4s ease;
+}
+.ce-bg-overview  { background-image: linear-gradient(180deg, rgba(6,16,32,0.35), rgba(6,16,32,0.88)), url('/assets/ui/backgrounds/bg-overview-cyan.jpg'); }
+.ce-bg-portfolio { background-image: linear-gradient(180deg, rgba(6,16,32,0.35), rgba(6,16,32,0.88)), url('/assets/ui/backgrounds/bg-portfolio-emerald.jpg'); }
+.ce-bg-life      { background-image: linear-gradient(180deg, rgba(6,16,32,0.35), rgba(6,16,32,0.88)), url('/assets/ui/backgrounds/bg-life-gold.jpg'); }
+.ce-bg-ai        { background-image: linear-gradient(180deg, rgba(6,16,32,0.35), rgba(6,16,32,0.88)), url('/assets/ui/backgrounds/bg-ai-violet.jpg'); }
+
+/* --- 100% Frameless 3D Icon Treatment (Zero Boxes / Zero Borders) --- */
+.ce-icon-3d {
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  object-fit: contain;
+  display: inline-block;
+  transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), filter 0.22s ease;
+  will-change: transform, filter;
+}
+.ce-icon-3d:active {
+  transform: scale(0.92) translateY(1px);
+}
+.ce-glow-cyan    { filter: drop-shadow(0 6px 14px rgba(63, 224, 255, 0.38)); }
+.ce-glow-emerald { filter: drop-shadow(0 6px 14px rgba(16, 185, 129, 0.38)); }
+.ce-glow-gold    { filter: drop-shadow(0 6px 14px rgba(212, 175, 55, 0.42)); }
+.ce-glow-violet  { filter: drop-shadow(0 6px 14px rgba(168, 85, 247, 0.40)); }
+.ce-glow-crimson { filter: drop-shadow(0 6px 14px rgba(240, 110, 134, 0.40)); }
+
+/* --- Solid 24K Gold Primary CTA (Strictly #061020 Ink) --- */
+.ce-btn-gold {
+  background: linear-gradient(135deg, #f3dc8a 0%, #d4af37 55%, #b88c1e 100%);
+  color: #061020 !important;
+  font-weight: 700;
+  border: 1px solid rgba(255, 240, 185, 0.55);
+  border-radius: 16px;
+  padding: 13px 20px;
+  box-shadow: 0 10px 24px rgba(212, 175, 55, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.45);
+  transition: transform 0.16s ease, box-shadow 0.2s ease;
+}
+.ce-btn-gold:active { transform: scale(0.97); }
+
+.ce-btn-glass {
+  background: rgba(13, 28, 49, 0.72);
+  color: var(--ce-t1);
+  border: 1px solid rgba(63, 224, 255, 0.22);
+  border-radius: 14px;
+  padding: 11px 16px;
+  backdrop-filter: blur(14px);
+}
+.ce-btn-danger {
+  background: linear-gradient(135deg, #e05368 0%, #b33a4d 100%);
+  color: #ffffff;
+  font-weight: 600;
+  border: 1px solid rgba(255, 160, 175, 0.35);
+  border-radius: 14px;
+  padding: 11px 16px;
+}
+
+/* --- Category 3D Picker Grid --- */
+.ce-cat-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+.ce-cat-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 6px;
+  border-radius: 16px;
+  background: rgba(10, 22, 40, 0.55);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  transition: all 0.2s ease;
+}
+.ce-cat-item[data-selected="true"] {
+  background: rgba(212, 175, 55, 0.14);
+  border-color: rgba(212, 175, 55, 0.65);
+  box-shadow: 0 0 18px rgba(212, 175, 55, 0.18);
+}
+
+/* --- Tactile Numeric Keypad --- */
+.ce-keypad {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+.ce-key {
+  height: 48px;
+  border-radius: 14px;
+  background: rgba(19, 37, 64, 0.58);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  color: var(--ce-t1);
+  font-size: 1.15rem;
+  font-weight: 600;
+  transition: transform 0.12s ease, background 0.15s ease;
+}
+.ce-key:active {
+  transform: scale(0.94);
+  background: rgba(63, 224, 255, 0.18);
+}
+
+/* --- Gold-Grip Bottom Action Sheet & Glass Modal --- */
+.ce-sheet-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(3, 8, 18, 0.72);
+  backdrop-filter: blur(8px);
+  z-index: 60;
+}
+.ce-bottom-sheet {
+  position: fixed;
+  left: 0; right: 0; bottom: 0;
+  max-width: 480px;
+  margin: 0 auto;
+  background: linear-gradient(180deg, rgba(13, 28, 49, 0.96) 0%, rgba(6, 16, 32, 0.99) 100%);
+  border-top: 1px solid rgba(212, 175, 55, 0.35);
+  border-radius: 26px 26px 0 0;
+  padding: 12px 18px calc(20px + env(safe-area-inset-bottom));
+  box-shadow: 0 -18px 48px rgba(0, 0, 0, 0.65);
+  z-index: 70;
+}
+.ce-sheet-grip {
+  width: 44px;
+  height: 4px;
+  border-radius: 999px;
+  margin: 0 auto 14px;
+  background: linear-gradient(90deg, rgba(212,175,55,0.4), #f0d77b, rgba(212,175,55,0.4));
+}
+
+/* --- Wallet Horizontal Card --- */
+.ce-wallet-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 16px;
+  border-radius: 18px;
+  background: linear-gradient(135deg, rgba(13, 28, 49, 0.85), rgba(6, 16, 32, 0.92));
+  border: 1px solid rgba(212, 175, 55, 0.24);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.32);
+}
+
+/* --- Swipe Row & Skeleton Shimmer & Toast --- */
+.ce-skeleton {
+  background: linear-gradient(90deg, rgba(19,37,64,0.45) 25%, rgba(63,224,255,0.12) 50%, rgba(19,37,64,0.45) 75%);
+  background-size: 200% 100%;
+  animation: ceShimmer 1.4s infinite linear;
+  border-radius: 12px;
+}
+@keyframes ceShimmer {
+  0% { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
+
+.ce-dock {
+  background: var(--ce-dock-bg);
+  border: 1px solid rgba(212, 175, 55, 0.24);
+  border-radius: 999px;
+  backdrop-filter: blur(18px);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55);
+}
+
+/* Fix active mood button contrast on Main PWA */
+.mf-mood-btn--active {
+  background: linear-gradient(135deg, #f3dc8a 0%, #d4af37 100%) !important;
+  color: #061020 !important;
+  font-weight: 700 !important;
+}
