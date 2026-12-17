@@ -1,0 +1,126 @@
+/* CE EMPIRE v18.2 Applied — Sovereign Private-Bank De-Matted Optical Asset Effects
+   Tokens locked: #061020, #0a1628, #3fe0ff (never #00d4ff), #d4af37 (#061020 ink), #44d895, #f06e86
+   Guardrails:
+   1. NEVER pair isolation:isolate on .ce-fx-stage with mix-blend-mode:screen on .ce-fx-overlay.
+   2. Continuous idle motion runs ONLY on .ce-fx-focal (single primary hero dial/emblem).
+   3. Responsive flex/grid children enforce min-width: 0 to eliminate horizontal scrollWidth blowout. */
+
+@property --ce-beam-angle {
+  syntax: "<angle>";
+  initial-value: 0deg;
+  inherits: false;
+}
+
+:root {
+  --ce-fx-navy: #061020;
+  --ce-fx-cyan: #3fe0ff;
+  --ce-fx-gold: #d4af37;
+  --ce-fx-emerald: #44d895;
+  --ce-fx-violet: #a855f7;
+  --ce-fx-coral: #f06e86;
+  --ce-fx-spring: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.ce-fx-stage {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  min-width: 0;
+}
+
+.ce-fx-overlay {
+  position: absolute;
+  inset: -24%;
+  width: 148%;
+  height: 148%;
+  max-width: none;
+  object-fit: contain;
+  pointer-events: none;
+  z-index: 0;
+  mix-blend-mode: screen;
+  opacity: 0;
+  transform: scale(0.92);
+  transition: opacity 240ms var(--ce-fx-spring), transform 280ms var(--ce-fx-spring);
+  will-change: transform, opacity;
+}
+
+.ce-fx-stage:hover .ce-fx-overlay,
+.ce-fx-stage:focus-within .ce-fx-overlay,
+.ce-fx-stage:active .ce-fx-overlay,
+.ce-orb-item:hover .ce-fx-overlay,
+.ce-orb-item:focus-visible .ce-fx-overlay {
+  opacity: 0.92;
+  transform: scale(1.06);
+}
+
+.ce-fx-focal .ce-fx-overlay {
+  opacity: 0.88;
+}
+
+.ce-fx-content {
+  position: relative;
+  z-index: 2;
+  display: inline-grid;
+  place-items: center;
+}
+
+@keyframes ceLiquidGoldFocalV182 {
+  0%, 100% { transform: rotate(-5deg) scale(0.96); opacity: 0.78; }
+  50% { transform: rotate(5deg) scale(1.06); opacity: 0.98; }
+}
+
+@keyframes ceTelemetryFocalV182 {
+  0%, 100% { transform: translateY(-4%) scale(0.97); opacity: 0.74; }
+  50% { transform: translateY(4%) scale(1.04); opacity: 0.96; }
+}
+
+.ce-fx-focal.ce-fx-gold-foil .ce-fx-overlay,
+.ce-fx-focal.ce-fx-emerald-prism .ce-fx-overlay,
+.ce-fx-focal.ce-fx-neural-violet .ce-fx-overlay {
+  animation: ceLiquidGoldFocalV182 4.8s ease-in-out infinite;
+}
+
+.ce-fx-focal.ce-fx-cyan-telemetry .ce-fx-overlay,
+.ce-fx-focal.ce-fx-amber-runway .ce-fx-overlay,
+.ce-fx-focal.ce-fx-coral-ripple .ce-fx-overlay {
+  animation: ceTelemetryFocalV182 3.4s var(--ce-fx-spring) infinite;
+}
+
+/* Safe-to-Spend Rotary Dial focal halo container */
+.ce-rotary-box {
+  position: relative;
+}
+.ce-rotary-halo-img {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 126%;
+  height: 126%;
+  max-width: none;
+  transform: translate(-50%, -50%);
+  object-fit: contain;
+  pointer-events: none;
+  z-index: 0;
+  mix-blend-mode: screen;
+  opacity: 0.84;
+  animation: ceFocalDialHaloV182 5.4s ease-in-out infinite;
+}
+@keyframes ceFocalDialHaloV182 {
+  0%, 100% { transform: translate(-50%, -50%) rotate(-5deg) scale(0.96); opacity: 0.74; }
+  50% { transform: translate(-50%, -50%) rotate(5deg) scale(1.05); opacity: 0.94; }
+}
+
+/* Responsive Flex/Grid Containment */
+.ce-empire-card,
+.ce-orb-grid,
+.ce-orb-item {
+  min-width: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ce-fx-overlay,
+  .ce-rotary-halo-img {
+    animation: none !important;
+    transition: none !important;
+  }
+}

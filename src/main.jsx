@@ -20,6 +20,8 @@ import './styles/ce-frameless-3d-glow.css';
 import './styles/ce-empire-v7-complete-ui-kit.css';
 import './styles/ce-empire-v8-master-ui-kit.css';
 import './styles/ce-empire-v10-motion-vfx.css';
+import './styles/ce-empire-asset-fx-v18.css';
+import './styles/ce-empire-v11-widgets-cards.css';
 import './styles/ce-quick-sheet.css';
 import App from './App';
 import { triggerHapticRipple } from './lib/ce-empire-v10-vfx-engine';

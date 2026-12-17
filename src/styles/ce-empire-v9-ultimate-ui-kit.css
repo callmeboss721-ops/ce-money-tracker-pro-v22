@@ -1,0 +1,143 @@
+/* ==========================================================================
+   CE EMPIRE v9 ULTIMATE COMPLETE UI KIT (63 Assets + Full App System)
+   Official Palette: --b0:#061020, --b1:#0a1223, --b2:#0a1628, --c:#3fe0ff, --g:#d4af37
+   ========================================================================== */
+
+:root {
+  --ce-b0: #061020;
+  --ce-b1: #0a1223;
+  --ce-b2: #0a1628;
+  --ce-b3: #0d1c31;
+  --ce-b4: #132540;
+  --ce-c: #3fe0ff;
+  --ce-g: #d4af37;
+  --ce-s: #44d895;
+  --ce-d: #b33a4d;
+  --ce-w: #f0d77b;
+  --ce-al: #f06e86;
+  --ce-t1: #f4f7fa;
+  --ce-t2: rgba(244, 247, 250, 0.72);
+  --ce-t3: rgba(244, 247, 250, 0.48);
+  --ce-dock-bg: rgba(5, 7, 11, 0.92);
+}
+
+.ce-app-shell {
+  min-height: 100dvh;
+  background-color: var(--ce-b0);
+  background-size: cover;
+  background-position: center top;
+  background-attachment: fixed;
+  color: var(--ce-t1);
+  transition: background-image 0.4s ease;
+}
+.ce-bg-overview  { background-image: linear-gradient(180deg, rgba(6,16,32,0.35), rgba(6,16,32,0.88)), url('/assets/ui/backgrounds/bg-overview-cyan.jpg'); }
+.ce-bg-portfolio { background-image: linear-gradient(180deg, rgba(6,16,32,0.35), rgba(6,16,32,0.88)), url('/assets/ui/backgrounds/bg-portfolio-emerald.jpg'); }
+.ce-bg-life      { background-image: linear-gradient(180deg, rgba(6,16,32,0.35), rgba(6,16,32,0.88)), url('/assets/ui/backgrounds/bg-life-gold.jpg'); }
+.ce-bg-ai        { background-image: linear-gradient(180deg, rgba(6,16,32,0.35), rgba(6,16,32,0.88)), url('/assets/ui/backgrounds/bg-ai-violet.jpg'); }
+
+.ce-icon-3d {
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  object-fit: contain;
+  display: inline-block;
+  transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), filter 0.22s ease;
+}
+.ce-icon-3d:active { transform: scale(0.92) translateY(1px); }
+.ce-glow-cyan    { filter: drop-shadow(0 6px 14px rgba(63, 224, 255, 0.40)); }
+.ce-glow-emerald { filter: drop-shadow(0 6px 14px rgba(16, 185, 129, 0.40)); }
+.ce-glow-gold    { filter: drop-shadow(0 6px 14px rgba(212, 175, 55, 0.44)); }
+.ce-glow-violet  { filter: drop-shadow(0 6px 14px rgba(168, 85, 247, 0.42)); }
+.ce-glow-crimson { filter: drop-shadow(0 6px 14px rgba(240, 110, 134, 0.42)); }
+
+.ce-btn-gold {
+  background: linear-gradient(135deg, #f3dc8a 0%, #d4af37 55%, #b88c1e 100%);
+  color: #061020 !important;
+  font-weight: 700;
+  border: 1px solid rgba(255, 240, 185, 0.55);
+  border-radius: 16px;
+  padding: 13px 20px;
+  box-shadow: 0 10px 24px rgba(212, 175, 55, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.45);
+}
+.ce-btn-glass {
+  background: rgba(13, 28, 49, 0.72);
+  color: var(--ce-t1);
+  border: 1px solid rgba(63, 224, 255, 0.22);
+  border-radius: 14px;
+  padding: 11px 16px;
+  backdrop-filter: blur(14px);
+}
+.ce-btn-danger {
+  background: linear-gradient(135deg, #e05368 0%, #b33a4d 100%);
+  color: #ffffff;
+  font-weight: 600;
+  border: 1px solid rgba(255, 160, 175, 0.35);
+  border-radius: 14px;
+  padding: 11px 16px;
+}
+
+/* Biometric Vault Lock Overlay */
+.ce-vault-lock {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  background: radial-gradient(circle at 50% 35%, rgba(63, 224, 255, 0.14), rgba(6, 16, 32, 0.98) 65%);
+  backdrop-filter: blur(22px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  text-align: center;
+}
+
+/* Settings Glass Switch */
+.ce-switch {
+  width: 46px;
+  height: 26px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.12);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  position: relative;
+  transition: background 0.2s ease, border-color 0.2s ease;
+  cursor: pointer;
+}
+.ce-switch[data-on="true"] {
+  background: linear-gradient(135deg, #3fe0ff, #10b981);
+  border-color: rgba(63, 224, 255, 0.65);
+}
+.ce-switch::after {
+  content: '';
+  position: absolute;
+  top: 2px; left: 2px;
+  width: 20px; height: 20px;
+  border-radius: 50%;
+  background: #ffffff;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
+  transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.ce-switch[data-on="true"]::after { transform: translateX(20px); }
+
+/* Analytics Donut & Bars */
+.ce-analytics-card {
+  background: linear-gradient(155deg, rgba(13, 28, 49, 0.84), rgba(6, 16, 32, 0.94));
+  border: 1px solid rgba(63, 224, 255, 0.22);
+  border-radius: 22px;
+  padding: 16px;
+  backdrop-filter: blur(16px);
+}
+.ce-skeleton {
+  background: linear-gradient(90deg, rgba(19,37,64,0.45) 25%, rgba(63,224,255,0.12) 50%, rgba(19,37,64,0.45) 75%);
+  background-size: 200% 100%;
+  animation: ceShimmer 1.4s infinite linear;
+  border-radius: 12px;
+}
+@keyframes ceShimmer {
+  0% { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
+.mf-mood-btn--active {
+  background: linear-gradient(135deg, #f3dc8a 0%, #d4af37 100%) !important;
+  color: #061020 !important;
+  font-weight: 700 !important;
+}
