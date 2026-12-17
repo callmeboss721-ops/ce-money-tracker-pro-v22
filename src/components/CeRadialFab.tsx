@@ -1,49 +1,140 @@
-import { useState } from 'react';
+import React, { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { AnimatePresence, MotionConfig, motion } from 'framer-motion';
 import { CeIcon3D, type CeLiteralIconName } from '@/components/ui/icon-3d';
 
-type Item = { icon: CeLiteralIconName; label: string; run: () => void };
+export type RadialActionItem = {
+  icon: CeLiteralIconName;
+  label: string;
+  accentClass?: string;
+  run: () => void;
+};
 
-/** Center 24K-gold + FAB that fans out 4 thumb-zone actions with spring physics. */
-export default function CeRadialFab({ items, className = '' }: { items: Item[]; className?: string }) {
+/**
+ * Center 24K-Gold + FAB with Portal-isolated Radial Fan.
+ * Renders ONLY a single <button id="nav-plus"> inside the parent Dock flex/grid
+ * so opening/closing AnimatePresence never shifts sibling dock tabs.
+ */
+export default function CeRadialFab({
+  items,
+  className = '',
+}: {
+  items: RadialActionItem[];
+  className?: string;
+}) {
   const [open, setOpen] = useState(false);
-  const angles = [-155, -118, -62, -25]; // degrees, arc above the FAB
-  const R = 92;
-  return (
+  const [mounted, setMounted] = useState(false);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setOpen(false);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [open]);
+
+  const angles = [-152, -115, -65, -28];
+  const radius = 104;
+  const ringBorders = [
+    'border-[#44d895]/65',
+    'border-[#f06e86]/65',
+    'border-[#3fe0ff]/65',
+    'border-[#d4af37]/65',
+  ];
+
+  const overlay = (
     <MotionConfig reducedMotion="user">
-      <div data-layer="nav/radial-fan" className="contents">
+      <AnimatePresence>
+        {open && (
+          <motion.button
+            key="ce-radial-backdrop"
+            type="button"
+            data-layer="overlay/radial-backdrop"
+            aria-label="ปิดเมนูทางลัด"
+            onClick={() => setOpen(false)}
+            className="fixed inset-0 z-[55] cursor-default bg-[#030812]/72 backdrop-blur-[5px]"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+          />
+        )}
+      </AnimatePresence>
+
+      <div
+        data-layer="nav/radial-fan-portal"
+        className="pointer-events-none fixed left-1/2 z-[60] size-0"
+        style={{ bottom: 'calc(env(safe-area-inset-bottom, 0px) + 56px)' }}
+      >
         <AnimatePresence>
-          {open && (
-            <motion.button type="button" aria-label="ปิดเมนู" onClick={() => setOpen(false)}
-              className="fixed inset-0 z-[55] cursor-default bg-background/60 backdrop-blur-[2px]"
-              initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} />
-          )}
-        </AnimatePresence>
-        <div className="fixed left-1/2 z-[60] size-0" style={{ bottom: 'calc(env(safe-area-inset-bottom, 0px) + 52px)' }}>
-          <AnimatePresence>
-            {open && items.map((it, i) => {
-              const a = (angles[i] * Math.PI) / 180;
+          {open &&
+            items.map((it, i) => {
+              const rad = ((angles[i] ?? -90) * Math.PI) / 180;
               return (
-                <motion.button key={it.label} type="button" aria-label={it.label}
-                  onClick={() => { setOpen(false); it.run(); }}
-                  className="absolute -ml-7 -mt-7 flex size-14 flex-col items-center justify-center rounded-full border border-border bg-card"
-                  initial={{ x: 0, y: 0, scale: 0.3, opacity: 0 }}
-                  animate={{ x: Math.cos(a) * R, y: Math.sin(a) * R, scale: 1, opacity: 1 }}
-                  exit={{ x: 0, y: 0, scale: 0.3, opacity: 0 }}
-                  transition={{ type: 'spring', stiffness: 420, damping: 24, delay: i * 0.03 }}>
-                  <CeIcon3D name={it.icon} slot="chip" />
-                  <span className="mt-0.5 text-[9px] font-semibold leading-[1.45] text-foreground">{it.label}</span>
+                <motion.button
+                  key={it.label}
+                  type="button"
+                  data-layer={`btn/radial/item-${i + 1}`}
+                  aria-label={it.label}
+                  onClick={() => {
+                    setOpen(false);
+                    it.run();
+                  }}
+                  className={`pointer-events-auto absolute -ml-8 -mt-8 flex size-16 flex-col items-center justify-center gap-1 rounded-2xl border bg-[#0d1c31]/95 shadow-[0_12px_28px_rgba(0,0,0,0.65)] ${
+                    it.accentClass ?? ringBorders[i % ringBorders.length]
+                  }`}
+                  initial={{ x: 0, y: 0, scale: 0.35, opacity: 0 }}
+                  animate={{
+                    x: Math.cos(rad) * radius,
+                    y: Math.sin(rad) * radius,
+                    scale: 1,
+                    opacity: 1,
+                  }}
+                  exit={{ x: 0, y: 0, scale: 0.35, opacity: 0 }}
+                  transition={{
+                    type: 'spring',
+                    stiffness: 430,
+                    damping: 25,
+                    delay: i * 0.028,
+                  }}
+                >
+                  <CeIcon3D name={it.icon} slot="dock" />
+                  <span className="text-[10.5px] font-bold leading-[1.3] text-[#f4f7fa]">
+                    {it.label}
+                  </span>
                 </motion.button>
               );
             })}
-          </AnimatePresence>
-        </div>
-        <button id="nav-plus" type="button" className={className} aria-expanded={open} aria-label="เพิ่มรายการ" title="บันทึกรายการใหม่"
-          onClick={() => setOpen((o) => !o)}
-          style={{ zIndex: 61, transform: open ? 'rotate(45deg)' : undefined, transition: 'transform .2s' }}>
-          <CeIcon3D name="act-add-plus" slot="hero" />
-        </button>
+        </AnimatePresence>
       </div>
     </MotionConfig>
+  );
+
+  return (
+    <>
+      <button
+        id="nav-plus"
+        type="button"
+        data-layer="btn/primary/radial-trigger"
+        className={className}
+        aria-expanded={open}
+        aria-label="เพิ่มรายการด่วน"
+        title="บันทึกรายการใหม่"
+        onClick={() => setOpen((o) => !o)}
+        style={{
+          position: 'relative',
+          zIndex: 62,
+          transform: open ? 'rotate(45deg) scale(1.05)' : undefined,
+          transition: 'transform 0.24s cubic-bezier(0.22, 1.28, 0.36, 1)',
+        }}
+      >
+        <CeIcon3D name="act-add-plus" slot="dock" />
+      </button>
+      {mounted ? createPortal(overlay, document.body) : null}
+    </>
   );
 }

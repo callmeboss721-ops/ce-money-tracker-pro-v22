@@ -247,7 +247,7 @@ export default function Overview({
       />
 
       {/* Smart AI Assistant Natural Prompt Bar + 1-Tap Prompt Chips */}
-      <CeEmpireFlagship openQuickAdd={openQuickAdd} openBatchSlips={openBatchSlips} />
+      <CeEmpireFlagship openQuickAdd={openQuickAdd} openBatchSlips={openBatchSlips} onOpenAi={openCloudHub} />
 
       {/* Encrypted Secret Vault & Important Projects Quick Entry */}
       {openVault && <VaultQuickBanner onOpen={openVault} />}

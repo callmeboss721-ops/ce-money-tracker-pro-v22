@@ -183,7 +183,7 @@ export default function App() {
           { icon: 'act-income-in', label: '+ รายรับ', run: () => openQuickAdd('income') },
           { icon: 'act-expense-out', label: '- รายจ่าย', run: () => openQuickAdd('expense') },
           { icon: 'act-scan-slip', label: 'สแกนสลิป', run: () => { sfx.sheetOpen(); setBatchSlips(true); } },
-          { icon: 'act-voice-mic', label: 'สั่งเสียง', run: () => { go('overview'); } },
+          { icon: 'act-voice-mic', label: 'สั่งเสียง', run: () => { go('overview'); setTimeout(() => window.dispatchEvent(new CustomEvent('ce:voice-command')), 80); } },
         ]}
       />
 
