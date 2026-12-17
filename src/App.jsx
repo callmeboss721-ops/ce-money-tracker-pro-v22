@@ -16,6 +16,7 @@ const ExecutiveBriefSheet = lazy(() => import('./components/ExecutiveSuites').th
 const VaultStudioSheet = lazy(() => import('./components/VaultStudio').then((m) => ({ default: m.VaultStudioSheet })));
 const CloudIntegrationsSheet = lazy(() => import('./components/CloudIntegrationsSheet'));
 import Overview from './screens/Overview';
+import CeRadialFab from './components/CeRadialFab';
 import Transactions, { TxRow } from './screens/Transactions';
 const LifeOS = lazy(() => import('./screens/LifeOS'));
 const Summary = lazy(() => import('./screens/Summary'));
@@ -176,19 +177,15 @@ export default function App() {
       )}
 
       {/* Floating Quick-Add Action Button (separated from pure 5-destination Tab Bar per NameThatUI) */}
-      <button
-        id="nav-plus"
-        type="button"
+      <CeRadialFab
         className="nt-fab-plus"
-        onClick={() => {
-          sfx.sheetOpen();
-          setQuickOpen(true);
-        }}
-        title="บันทึกรายการใหม่"
-        aria-label="เพิ่มรายการ"
-      >
-        <Menu26Icon name="nav-plus-orb" size={56} className="nav-orb-img" />
-      </button>
+        items={[
+          { icon: 'act-income-in', label: '+ รายรับ', run: () => openQuickAdd('income') },
+          { icon: 'act-expense-out', label: '- รายจ่าย', run: () => openQuickAdd('expense') },
+          { icon: 'act-scan-slip', label: 'สแกนสลิป', run: () => { sfx.sheetOpen(); setBatchSlips(true); } },
+          { icon: 'act-voice-mic', label: 'สั่งเสียง', run: () => { go('overview'); } },
+        ]}
+      />
 
       <nav className="nav nt-tabbar" aria-label="เมนูหลัก">
         {TABS.map((t) => {

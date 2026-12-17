@@ -6,6 +6,8 @@ export type CeLiteralIconName =
   | 'nav-overview-chart'
   | 'nav-goals-trophy'
   | 'nav-ai-robot'
+  | 'nav-portfolio-emerald'
+  | 'act-add-plus'
   | 'act-income-in'
   | 'act-expense-out'
   | 'act-scan-slip'

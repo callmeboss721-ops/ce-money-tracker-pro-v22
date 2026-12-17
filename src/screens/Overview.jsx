@@ -21,7 +21,7 @@ import {
   useUi,
 } from '../components/ui';
 import { ProfileAvatar, resolveUserProfile, getThaiTimeGreeting } from '../components/ProfileStudio';
-import { QuickCommandBar } from '../components/ExecutiveSuites';
+import CeEmpireFlagship from '../components/CeEmpireFlagship';
 import { VaultQuickBanner } from '../components/VaultStudio';
 import { compute30DayRunway } from '../lib/runwayCalc';
 import NetWorthTrend from '../components/NetWorthTrend';
@@ -247,7 +247,7 @@ export default function Overview({
       />
 
       {/* Smart AI Assistant Natural Prompt Bar + 1-Tap Prompt Chips */}
-      <QuickCommandBar onOpenAi={openCloudHub} onOpenBatchSlips={openBatchSlips} />
+      <CeEmpireFlagship openQuickAdd={openQuickAdd} openBatchSlips={openBatchSlips} />
 
       {/* Encrypted Secret Vault & Important Projects Quick Entry */}
       {openVault && <VaultQuickBanner onOpen={openVault} />}
