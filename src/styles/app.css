@@ -231,3 +231,14 @@
   transform: none;
   max-width: 56px;
 }
+
+/* Royal Twilight 3D Icon Glow & Frosted Gold-Hairline Cards */
+:root[data-theme="slate"] .nt-tabbar .nav-item.on img,
+:root[data-theme="slate"] .menu26-ic {
+  filter: drop-shadow(0 4px 10px rgba(63, 224, 255, 0.22));
+}
+
+:root[data-theme="slate"] .nt-tabbar .nav-item.on img {
+  transform: translateY(-2px) scale(1.08);
+  filter: drop-shadow(0 0 10px rgba(212, 175, 55, 0.65));
+}

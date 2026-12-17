@@ -149,6 +149,14 @@ export const CE_EXTENDED_V19_ASSETS = {
   'svg-loader-3tier': '/assets/ui/svg/loader-3tier-sovereign.svg',
   'svg-card-circuit-gold': '/assets/ui/svg/card-circuit-gold-traces.svg',
   'svg-dock-obsidian': '/assets/ui/svg/dock-obsidian-capsule.svg',
+  'island-ce': '/assets/ui/islands/island-ce.webp',
+  'island-drive': '/assets/ui/islands/island-drive.webp',
+  'island-jaguar': '/assets/ui/islands/island-jaguar.webp',
+  'island-lab': '/assets/ui/islands/island-lab.webp',
+  'space-treasury-citadel': '/assets/ui/png/space/space-treasury-citadel.png',
+  'space-vault-monolith': '/assets/ui/png/space/space-vault-monolith.png',
+  'space-milestone-compass': '/assets/ui/png/space/space-milestone-compass.png',
+  'space-command-desk': '/assets/ui/png/space/space-command-desk.png',
 } as const;
 
 export function toCeWebp(assetPath: string): string {
