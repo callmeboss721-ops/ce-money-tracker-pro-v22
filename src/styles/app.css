@@ -166,3 +166,17 @@
   backdrop-filter: blur(16px);
 }
 
+
+/* v17 Private Banking tokens (from ce-private-bank.css; no second tailwind import → no Preflight) */
+@theme {
+  --color-surface-recessed: #040b17;
+  --color-surface-elevated: #0b182b;
+  --color-hairline: rgba(244, 247, 250, 0.08);
+}
+@utility tabular-figures {
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+}
+@utility metallic-sheen {
+  background-image: radial-gradient(120% 90% at 18% 12%, rgba(255,255,255,0.16) 0%, transparent 55%);
+}
