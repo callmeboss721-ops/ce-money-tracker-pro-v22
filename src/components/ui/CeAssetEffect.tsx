@@ -1,5 +1,5 @@
 import React from "react";
-import { motion, MotionConfig } from "motion/react";
+import { motion, MotionConfig } from "framer-motion";
 
 export type CeEffectPreset =
   | "gold-foil"
