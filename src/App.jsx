@@ -8,16 +8,20 @@ import { sfx } from './lib/soundFx';
 import { Sheet, PngBadge, PngIcon, Menu26Icon } from './components/ui';
 import { TxForm, TxDetail, WalletForm } from './components/forms';
 import CeBottomActionSheet from './components/CeBottomActionSheet';
-import BatchSlipSheet from './components/BatchSlipSheet';
-import { ProfileStudioSheet, SoundStudioSheet } from './components/ProfileStudio';
-import { RunwayRadarSheet, ExecutiveBriefSheet } from './components/ExecutiveSuites';
-import { VaultStudioSheet } from './components/VaultStudio';
-import CloudIntegrationsSheet from './components/CloudIntegrationsSheet';
+const BatchSlipSheet = lazy(() => import('./components/BatchSlipSheet'));
+const ProfileStudioSheet = lazy(() => import('./components/ProfileStudio').then((m) => ({ default: m.ProfileStudioSheet })));
+const SoundStudioSheet = lazy(() => import('./components/ProfileStudio').then((m) => ({ default: m.SoundStudioSheet })));
+const RunwayRadarSheet = lazy(() => import('./components/ExecutiveSuites').then((m) => ({ default: m.RunwayRadarSheet })));
+const ExecutiveBriefSheet = lazy(() => import('./components/ExecutiveSuites').then((m) => ({ default: m.ExecutiveBriefSheet })));
+const VaultStudioSheet = lazy(() => import('./components/VaultStudio').then((m) => ({ default: m.VaultStudioSheet })));
+const CloudIntegrationsSheet = lazy(() => import('./components/CloudIntegrationsSheet'));
 import Overview from './screens/Overview';
 import Transactions, { TxRow } from './screens/Transactions';
 const LifeOS = lazy(() => import('./screens/LifeOS'));
 const Summary = lazy(() => import('./screens/Summary'));
-import Account, { WalletsPage, CategoriesPage } from './screens/Account';
+const Account = lazy(() => import('./screens/Account'));
+const WalletsPage = lazy(() => import('./screens/Account').then((m) => ({ default: m.WalletsPage })));
+const CategoriesPage = lazy(() => import('./screens/Account').then((m) => ({ default: m.CategoriesPage })));
 import {
   PinLockScreen,
   RecurringPage,
@@ -167,7 +171,7 @@ export default function App() {
       )}
       {visitedTabs.has('account') && (
         <div className={tab === 'account' ? '' : 'tab-pane-hidden'}>
-          <Account {...common} />
+          <Suspense fallback={<CeLoader tier="medium" label="กำลังโหลด…" />}><Account {...common} /></Suspense>
         </div>
       )}
 
@@ -216,6 +220,7 @@ export default function App() {
         })}
       </nav>
 
+      <Suspense fallback={null}>
       {page === 'wallets' && <WalletsPage onClose={() => setPage(null)} />}
       {page === 'categories' && <CategoriesPage onClose={() => setPage(null)} />}
       {page === 'recurring' && <RecurringPage onClose={() => setPage(null)} />}
@@ -247,6 +252,7 @@ export default function App() {
       {search && <SearchSheet onClose={() => setSearch(false)} openTx={openTx} />}
       {notif && <NotificationsSheet onClose={() => setNotif(false)} />}
       {batchSlips && <BatchSlipSheet onClose={() => setBatchSlips(false)} />}
+      </Suspense>
       {txView && (
         <TxDetail
           tx={txView}
