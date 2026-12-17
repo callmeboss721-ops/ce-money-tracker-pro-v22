@@ -56,9 +56,11 @@ export function PngIcon({ name, size = ICON_SIZE, className = '', style, alt = '
   return <FallbackCmp size={size} strokeWidth={STROKE} aria-hidden="true" className={className} style={style} />;
 }
 
-/** 2026 Glass-Jewel & Duotone Menu PNG (`public/assets/ui/png/menu26/*.png`). */
+import { resolveCeAsset } from '../lib/asset-map';
+
+/** 2026 Glass-Jewel & Duotone Menu PNG (`resolveCeAsset`). */
 export function Menu26Icon({ name, size = 42, className = '', style, alt = '' }) {
-  const src = pngMenu26Url(name);
+  const src = resolveCeAsset(name);
   if (!src) return null;
   return (
     <img
