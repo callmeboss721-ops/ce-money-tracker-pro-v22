@@ -126,7 +126,6 @@ export default function CeRadialFab({
         title="บันทึกรายการใหม่"
         onClick={() => setOpen((o) => !o)}
         style={{
-          position: 'relative',
           zIndex: 62,
           transform: open ? 'rotate(45deg) scale(1.05)' : undefined,
           transition: 'transform 0.24s cubic-bezier(0.22, 1.28, 0.36, 1)',

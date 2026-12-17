@@ -224,6 +224,10 @@
 
 /* Keep radial FAB inside 390px mobile viewport without right-edge clipping */
 .nt-fab-plus {
-  right: 16px !important;
+  position: fixed !important;
+  left: auto !important;
+  right: max(16px, calc(50vw - 244px)) !important;
+  bottom: calc(86px + var(--safe-b, 0px)) !important;
+  transform: none;
   max-width: 56px;
 }
