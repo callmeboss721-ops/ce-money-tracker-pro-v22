@@ -114,26 +114,29 @@ export default function CeRadialFab({
     </MotionConfig>
   );
 
-  return (
-    <>
-      <button
-        id="nav-plus"
-        type="button"
-        data-layer="btn/primary/radial-trigger"
-        className={className}
-        aria-expanded={open}
-        aria-label="เพิ่มรายการด่วน"
-        title="บันทึกรายการใหม่"
-        onClick={() => setOpen((o) => !o)}
-        style={{
-          zIndex: 62,
-          transform: open ? 'rotate(45deg) scale(1.05)' : undefined,
-          transition: 'transform 0.24s cubic-bezier(0.22, 1.28, 0.36, 1)',
-        }}
-      >
-        <CeIcon3D name="act-add-plus" slot="dock" />
-      </button>
-      {mounted ? createPortal(overlay, document.body) : null}
-    </>
+  const trigger = (
+    <button
+      id="nav-plus"
+      type="button"
+      data-layer="btn/primary/radial-trigger"
+      className={className}
+      aria-expanded={open}
+      aria-label="เพิ่มรายการด่วน"
+      title="บันทึกรายการใหม่"
+      onClick={() => setOpen((o) => !o)}
+      style={{
+        position: 'fixed',
+        left: 'auto',
+        right: 'max(16px, calc(50vw - 244px))',
+        bottom: 'calc(86px + env(safe-area-inset-bottom, 0px))',
+        zIndex: 62,
+        transform: open ? 'rotate(45deg) scale(1.05)' : 'none',
+        transition: 'transform 0.24s cubic-bezier(0.22, 1.28, 0.36, 1)',
+      }}
+    >
+      <CeIcon3D name="act-add-plus" slot="dock" />
+    </button>
   );
+
+  return mounted ? createPortal(<>{overlay}{trigger}</>, document.body) : null;
 }
