@@ -49,6 +49,11 @@ import {
   Wallet,
   Ellipsis,
   Circle,
+  Wine,
+  Dices,
+  HandCoins,
+  Boxes,
+  Beer,
 } from 'lucide-react';
 
 export const ICON_MAP = {
@@ -102,6 +107,11 @@ export const ICON_MAP = {
   wallet: Wallet,
   ellipsis: Ellipsis,
   circle: Circle,
+  wine: Wine,
+  beer: Beer,
+  dices: Dices,
+  'hand-coins': HandCoins,
+  boxes: Boxes,
 };
 
 export const ICON_NAMES = Object.keys(ICON_MAP).filter((k) => k !== 'circle');
