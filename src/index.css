@@ -1,4 +1,4 @@
-/* CE Money Tracker — emergency CSS + wallet deck fix */
+/* CE Money Tracker — emergency CSS + wallet deck + scroll-snap fix */
 :root,:root[data-theme="slate"]{
   --bg:#061020;--bg-1:#0a1223;--bg-2:#0a1628;--surface:#0d1c31;--surface-soft:#132540;
   --bg-card:#0d1c31;--navy:#0a1628;--accent:#d4af37;--accent-2:#f0d77b;--accent-3:#3fe0ff;
@@ -56,11 +56,47 @@ button{cursor:pointer;border:0;background:none;padding:0;font:inherit;color:inhe
 .inset-group{background:var(--surface);border:1px solid var(--line-2);border-radius:25px;padding:3px 16px}
 .list{display:flex;flex-direction:column}.item{display:flex;align-items:center;gap:12px;min-height:58px;padding:8px 2px;width:100%}
 
-/* === wallet deck + logos + fab (critical layout) === */
-.exec-deck{display:flex;gap:11px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;margin:0 -16px;padding:2px 16px 8px;-webkit-overflow-scrolling:touch}
-.exec-deck::-webkit-scrollbar{display:none}
-.wallet-card-modern,.exec-card{position:relative;scroll-snap-align:start;flex:0 0 214px;min-height:126px;padding:15px 16px;border-radius:24px;display:flex;flex-direction:column;justify-content:space-between;text-align:left;background:var(--surface);border:1px solid var(--line-2);box-shadow:var(--shadow-card);overflow:hidden}
-.wallet-card-modern:active,.exec-card:active{transform:scale(.98)}
+/* === wallet deck — scroll-snap hardened for mobile === */
+.exec-deck{
+  display:flex;
+  flex-direction:row;
+  flex-wrap:nowrap;
+  align-items:stretch;
+  gap:11px;
+  overflow-x:auto;
+  overflow-y:hidden;
+  scroll-snap-type:x mandatory;
+  scroll-padding-inline:16px;
+  overscroll-behavior-x:contain;
+  -webkit-overflow-scrolling:touch;
+  scrollbar-width:none;
+  margin:0 -16px;
+  padding:2px 16px 10px;
+}
+.exec-deck::-webkit-scrollbar{display:none;width:0;height:0}
+.wallet-card-modern,
+.exec-card{
+  position:relative;
+  scroll-snap-align:start;
+  scroll-snap-stop:always;
+  flex:0 0 214px;
+  width:214px;
+  min-width:214px;
+  max-width:214px;
+  min-height:126px;
+  padding:15px 16px;
+  border-radius:24px;
+  display:flex;
+  flex-direction:column;
+  justify-content:space-between;
+  text-align:left;
+  background:var(--surface);
+  border:1px solid var(--line-2);
+  box-shadow:var(--shadow-card);
+  overflow:hidden;
+}
+.wallet-card-modern:active,
+.exec-card:active{transform:scale(.98)}
 .wallet-accent-bar{position:absolute;top:0;left:0;right:0;height:4px}
 .logo-box{width:40px;height:40px;border-radius:50%;background:#fff;display:grid;place-items:center;flex-shrink:0;overflow:hidden;box-shadow:0 2px 6px #0f172a1f,inset 0 0 0 1px #0f172a14}
 .logo-box img{width:100%;height:100%;object-fit:cover;display:block}
