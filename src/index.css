@@ -1,4 +1,4 @@
-/* CE Money Tracker — emergency CSS restore (tokens + layout + mobile touch) */
+/* CE Money Tracker — emergency CSS + wallet deck fix */
 :root,:root[data-theme="slate"]{
   --bg:#061020;--bg-1:#0a1223;--bg-2:#0a1628;--surface:#0d1c31;--surface-soft:#132540;
   --bg-card:#0d1c31;--navy:#0a1628;--accent:#d4af37;--accent-2:#f0d77b;--accent-3:#3fe0ff;
@@ -55,3 +55,28 @@ button{cursor:pointer;border:0;background:none;padding:0;font:inherit;color:inhe
 .inset-header{display:flex;align-items:center;justify-content:space-between;padding:0 6px}
 .inset-group{background:var(--surface);border:1px solid var(--line-2);border-radius:25px;padding:3px 16px}
 .list{display:flex;flex-direction:column}.item{display:flex;align-items:center;gap:12px;min-height:58px;padding:8px 2px;width:100%}
+
+/* === wallet deck + logos + fab (critical layout) === */
+.exec-deck{display:flex;gap:11px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;margin:0 -16px;padding:2px 16px 8px;-webkit-overflow-scrolling:touch}
+.exec-deck::-webkit-scrollbar{display:none}
+.wallet-card-modern,.exec-card{position:relative;scroll-snap-align:start;flex:0 0 214px;min-height:126px;padding:15px 16px;border-radius:24px;display:flex;flex-direction:column;justify-content:space-between;text-align:left;background:var(--surface);border:1px solid var(--line-2);box-shadow:var(--shadow-card);overflow:hidden}
+.wallet-card-modern:active,.exec-card:active{transform:scale(.98)}
+.wallet-accent-bar{position:absolute;top:0;left:0;right:0;height:4px}
+.logo-box{width:40px;height:40px;border-radius:50%;background:#fff;display:grid;place-items:center;flex-shrink:0;overflow:hidden;box-shadow:0 2px 6px #0f172a1f,inset 0 0 0 1px #0f172a14}
+.logo-box img{width:100%;height:100%;object-fit:cover;display:block}
+.logo-box.pad-mark{padding:6px}
+.logo-box.pad-mark img{object-fit:contain}
+.logo-fallback{width:40px;height:40px;border-radius:50%;background:var(--bg-2);border:1px solid var(--line);color:var(--text);display:grid;place-items:center;font:700 10px/1 var(--f-num);flex-shrink:0;overflow:hidden}
+.png-ic{display:inline-block;object-fit:contain;flex-shrink:0;vertical-align:middle}
+.nt-fab-plus{position:fixed;left:50%;transform:translate(calc(min(100vw - 28px,var(--app-max,520px))/2 - 28px));bottom:calc(86px + var(--safe-b));width:56px;height:56px;border-radius:50%;display:grid;place-items:center;background:transparent;z-index:41}
+.cat-ic{width:40px;height:40px;border-radius:13px;display:grid;place-items:center;color:#fff;flex-shrink:0;position:relative}
+.btn-gold{width:100%;min-height:48px;padding:0 18px;border-radius:14px;background:linear-gradient(180deg,var(--accent-2) 0%,var(--accent-3) 100%);color:#fff;font-weight:600;font-size:15.5px;display:inline-flex;align-items:center;justify-content:center;gap:8px}
+.btn-ghost{min-height:42px;padding:0 14px;border-radius:12px;border:1px solid var(--line);background:var(--surface);color:var(--text);font-weight:500;font-size:14px;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+.seg,.period-seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;padding:4px;gap:4px;border-radius:999px;background:var(--bg-2);border:1px solid var(--line-2)}
+.seg button,.period-seg button{min-height:36px;padding:0 12px;border-radius:999px;font-size:13.5px;color:var(--text-2);font-weight:500}
+.seg button.on,.period-seg button.on{background:var(--surface);color:var(--text);font-weight:700}
+.action-pill{min-height:52px;padding:8px 10px;border-radius:16px;display:flex;align-items:center;justify-content:center;gap:7px;font-weight:600;font-size:14px}
+.inset-row{display:flex;align-items:center;gap:12px;width:100%;min-height:58px;padding:10px 2px;text-align:left}
+.inset-row+.inset-row{border-top:1px solid var(--line-2)}
+.item+.item{border-top:1px solid var(--line-2)}
+.day-head{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:4px 2px 8px;border-bottom:1px solid var(--line-2)}
