@@ -2,7 +2,8 @@
    CE Money Tracker Pro — Official CE EMPIRE Style Edition (2026 Production)
    Exact tokens.json palette + Rembrandt Spotlight + 1px Champagne Rim Light
    + Tactile Rotary Dial + Floating Obsidian Pill Dock
-   ========================================================================== */
+   ==========================================================================
+*/
 
 :root {
   --b0: #061020;
@@ -17,4 +18,61 @@
   --w: #f0d77b;
   --al: #f06e86;
   --t1: #f4f7fa;
+}
+
+:root[data-theme="daylight"] {
+  --bg: #eaf0f6;
+  --bg-1: #ffffff;
+  --bg-2: #e1e9f2;
+  --surface: #ffffff;
+  --surface-soft: #f5f8fc;
+  --bg-card: #ffffff;
+  --navy: #0a1628;
+  --accent: #8c6710;
+  --accent-2: #b88b1e;
+  --accent-3: #6c4e08;
+  --accent-soft: rgba(140, 103, 16, 0.11);
+  --gold: #8c6710;
+  --gold-2: #b88b1e;
+  --gold-3: #6c4e08;
+  --income: #077a51;
+  --income-soft: rgba(7, 122, 81, 0.10);
+  --expense: #b33a4d;
+  --expense-soft: rgba(179, 58, 77, 0.10);
+  --ok: #077a51;
+  --warn: #9a6500;
+  --warn-soft: rgba(154, 101, 0, 0.11);
+  --pastel-mint: #ffffff;
+  --pastel-mint-bd: #cfdbe8;
+  --pastel-rose: #ffffff;
+  --pastel-rose-bd: #cfdbe8;
+  --pastel-sky: #ffffff;
+  --pastel-sky-bd: #cfdbe8;
+  --pastel-peach: #ffffff;
+  --pastel-peach-bd: #cfdbe8;
+  --pastel-sand: #ffffff;
+  --pastel-sand-bd: #cfdbe8;
+  --text: #061020;
+  --ink: #061020;
+  --text-2: #3e526d;
+  --text-3: #647b99;
+  --muted: #647b99;
+  --line: #cfdbe8;
+  --line-2: #e2ebf4;
+  --glass: rgba(255, 255, 255, 0.94);
+  --glass-2: rgba(6, 16, 32, 0.04);
+  --shadow-card: 0 10px 26px -12px rgba(6, 16, 32, 0.08);
+  --shadow-float: 0 20px 44px -10px rgba(6, 16, 32, 0.16);
+  --hero-bg: linear-gradient(155deg, #ffffff 0%, #f3f7fc 100%);
+  --f-th: "IBM Plex Sans Thai", "IBM Plex Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+  --f-display: "IBM Plex Sans", "IBM Plex Sans Thai", -apple-system, sans-serif;
+  --f-num: "IBM Plex Sans", "IBM Plex Sans Thai", sans-serif;
+  --f-mono: "JetBrains Mono", "IBM Plex Mono", monospace;
+  --f-en: "IBM Plex Sans", "IBM Plex Sans Thai", sans-serif;
+  --r-lg: 20px;
+  --r-md: 15px;
+  --r-sm: 10px;
+  --nav-h: 70px;
+  --safe-b: env(safe-area-inset-bottom, 0px);
+  color-scheme: light;
 }
