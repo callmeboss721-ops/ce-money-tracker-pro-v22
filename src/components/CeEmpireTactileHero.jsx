@@ -2,15 +2,9 @@ import React, { useMemo, useState } from 'react';
 import { Menu26Icon, SpaceDiorama } from './ui';
 
 /**
- * CeEmpireTactileHero — CE EMPIRE Complete Master v3 (v35)
- * Official CE EMPIRE Tactile Hardware Kit hero for Overview.jsx:
- * - Obsidian & 24K Gold Rotary Safe-to-Spend & 30-Day Liquidity Dial (#3FE0FF cyan & #D4AF37 gold ticks)
- * - 1-Tap Obsidian & 24K Gold Action Row (Menu26Icon for standalone base64 + PWA support)
- * - Dual-Arc Emerald (#44D895) & Imperial Gold (#D4AF37) Monthly Target Ring
- * - 4 Tactile Smart-Switch Cards (Auto-QR Slip, USDT Treasury, 30d Bill Shield, AI & 20:00 Sync)
- * - Preserves 100% of existing DOM IDs (#total-wallet-balance, #btn-eye, #bento-safe-spend,
- *   #btn-open-runway, #btn-open-brief, #btn-quick-income, #btn-quick-expense, #btn-quick-transfer,
- *   #btn-batch-slips, #indigo-budget-banner, #btn-open-cloud-ai).
+ * CeEmpireTactileHero — Mobile-first clean layer
+ * L2 Primary Metric → L3 Quick Actions (48px+) → L4 Safe-to-Spend (collapsible)
+ * Secondary switches moved off homepage.
  */
 export default function CeEmpireTactileHero({
   totalNetWorthTHB = 0,
@@ -31,12 +25,7 @@ export default function CeEmpireTactileHero({
 }) {
   const [unit, setUnit] = useState('THB');
   const [dialDay, setDialDay] = useState(0);
-  const [toggles, setToggles] = useState({
-    autoQr: true,
-    usdtSync: true,
-    billShield: true,
-    snapshot20: true,
-  });
+  const [safeOpen, setSafeOpen] = useState(false);
 
   const fx = Number(usdtRate) > 0 ? Number(usdtRate) : 34.5;
 
@@ -109,14 +98,9 @@ export default function CeEmpireTactileHero({
     return arr;
   }, []);
 
-  const flipToggle = (key, cb) => {
-    setToggles((prev) => ({ ...prev, [key]: !prev[key] }));
-    if (cb) cb();
-  };
-
   return (
-    <section className="ce-empire-deck stack" style={{ gap: 14 }} aria-label="แผงควบคุมสภาพคล่อง CE EMPIRE">
-      {/* 1. Top Treasury Card: Balance + THB/USDT + Citadel Diorama + 1-Tap Action Orbs + Dual-Arc Monthly Target */}
+    <section className="ce-empire-deck stack" style={{ gap: 12 }} aria-label="แผงควบคุมสภาพคล่อง CE EMPIRE">
+      {/* L2 — Primary Metric */}
       <div className="card ce-empire-card">
         <div className="between" style={{ marginBottom: 6 }}>
           <span className="label-xs">มูลค่าพอร์ตทรัพย์สินสุทธิรวม</span>
@@ -151,7 +135,7 @@ export default function CeEmpireTactileHero({
           </div>
         </div>
 
-        <div className="between" style={{ gap: 12, marginBottom: 14 }}>
+        <div className="between" style={{ gap: 12, marginBottom: 16 }}>
           <div className="col grow" style={{ gap: 4, minWidth: 0 }}>
             <div id="total-wallet-balance" className="num-xl">
               {fmt(totalNetWorthTHB, false)}
@@ -173,31 +157,31 @@ export default function CeEmpireTactileHero({
             title="เป้าหมายเงินออม & อาณาจักรการเงิน"
             aria-label="เปิดเป้าหมายเงินออมและงบประมาณ"
           >
-            <SpaceDiorama name="space-treasury-citadel" size={54} />
+            <SpaceDiorama name="space-treasury-citadel" size={48} />
           </button>
         </div>
 
-        {/* 1-Tap Obsidian & 24K Gold Action Row */}
-        <div className="ce-orb-grid">
-          <button id="btn-quick-income" type="button" className="ce-orb-item" onClick={() => onQuickAdd?.('income')}>
-            <Menu26Icon name="act-income" size={44} />
+        {/* L3 — Quick Actions (touch ≥ 48px) */}
+        <div className="ce-orb-grid ce-orb-grid--touch">
+          <button id="btn-quick-income" type="button" className="ce-orb-item ce-orb-item--touch" onClick={() => onQuickAdd?.('income')}>
+            <Menu26Icon name="act-income" size={48} />
             <span>รายรับ</span>
           </button>
-          <button id="btn-quick-expense" type="button" className="ce-orb-item" onClick={() => onQuickAdd?.('expense')}>
-            <Menu26Icon name="act-expense" size={44} />
+          <button id="btn-quick-expense" type="button" className="ce-orb-item ce-orb-item--touch" onClick={() => onQuickAdd?.('expense')}>
+            <Menu26Icon name="act-expense" size={48} />
             <span>รายจ่าย</span>
           </button>
-          <button id="btn-quick-transfer" type="button" className="ce-orb-item" onClick={() => onQuickAdd?.('transfer')}>
-            <Menu26Icon name="act-transfer" size={44} />
+          <button id="btn-quick-transfer" type="button" className="ce-orb-item ce-orb-item--touch" onClick={() => onQuickAdd?.('transfer')}>
+            <Menu26Icon name="act-transfer" size={48} />
             <span>โอนย้าย</span>
           </button>
-          <button id="btn-batch-slips" type="button" className="ce-orb-item" onClick={onOpenBatchSlips}>
-            <Menu26Icon name="act-scan" size={44} />
+          <button id="btn-batch-slips" type="button" className="ce-orb-item ce-orb-item--touch" onClick={onOpenBatchSlips}>
+            <Menu26Icon name="act-scan" size={48} />
             <span>สแกน QR</span>
           </button>
         </div>
 
-        {/* Dual-Arc Emerald & 24K Gold Monthly Target Meter */}
+        {/* Monthly budget target — keep compact */}
         <button
           id="indigo-budget-banner"
           type="button"
@@ -243,133 +227,109 @@ export default function CeEmpireTactileHero({
         </button>
       </div>
 
-      {/* 2. Signature Tactile Obsidian & 24K Gold Safe-to-Spend Rotary Dial + 4 Smart Switches */}
+      {/* L4 — Safe-to-Spend collapsible */}
       <div className="card ce-empire-card">
-        <div className="between">
-          <button id="btn-open-runway" type="button" onClick={onOpenRunway} style={{ textAlign: 'left' }}>
+        <div className="between" style={{ gap: 8 }}>
+          <button
+            id="btn-open-runway"
+            type="button"
+            onClick={() => setSafeOpen((v) => !v)}
+            style={{ textAlign: 'left', flex: 1, minWidth: 0 }}
+            aria-expanded={safeOpen}
+          >
             <div style={{ fontWeight: 700, fontSize: 15 }}>Safe-to-Spend &amp; เส้นทาง 30 วัน</div>
             <div className="label-xs">
-              {shortfalls.length > 0
-                ? `เตือนเติมเงิน ${shortfalls.length} บัญชีก่อนตัดบิล`
-                : 'เลื่อนแป้นหมุนตรวจสภาพคล่องล่วงหน้า'}
+              {safeOpen
+                ? 'แตะเพื่อย่อ'
+                : shortfalls.length > 0
+                  ? `เตือนเติมเงิน ${shortfalls.length} บัญชี`
+                  : safePerDay != null
+                    ? `วันนี้ใช้ได้ ${fmt(safePerDay, false)} · เหลือ ${budgetStats?.daysLeft || 1} วัน`
+                    : 'แตะเพื่อเปิดดูสภาพคล่อง'}
             </div>
           </button>
-          <button id="btn-open-brief" type="button" className="ce-mini-ghost" onClick={onOpenBrief}>
-            สรุป 1 หน้า
-          </button>
-        </div>
-
-        <div className="ce-rotary-stage">
-          <div className="ce-rotary-box">
-            <svg viewBox="0 0 216 216" className="ce-rotary-svg" aria-hidden="true">
-              <circle cx="108" cy="108" r="100" fill="none" stroke="rgba(240,215,123,0.14)" strokeWidth="1" />
-              {ticks.map((tk) => (
-                <line
-                  key={tk.i}
-                  x1={tk.x1}
-                  y1={tk.y1}
-                  x2={tk.x2}
-                  y2={tk.y2}
-                  stroke={tk.i <= dialDay ? (tk.i > 15 ? '#d4af37' : '#3fe0ff') : 'rgba(154,176,204,0.25)'}
-                  strokeWidth={tk.i === dialDay ? '2.6' : '1.7'}
-                  strokeLinecap="round"
-                />
-              ))}
-            </svg>
+          <div className="row" style={{ gap: 6, flexShrink: 0 }}>
+            <button id="btn-open-brief" type="button" className="ce-mini-ghost" onClick={onOpenBrief}>
+              สรุป
+            </button>
             <button
-              id="bento-safe-spend"
               type="button"
-              className="ce-rotary-knob"
-              onClick={onOpenProfileStudio}
-              title="แตะเพื่อปรับเพดานรายจ่ายต่อเดือน"
+              className="ce-mini-ghost"
+              onClick={() => setSafeOpen((v) => !v)}
+              aria-label={safeOpen ? 'ย่อ' : 'ขยาย'}
             >
-              <span className="ce-knob-eyebrow">
-                {dialDay === 0 ? 'SAFE TODAY' : `RUNWAY D+${dialDay}`}
-              </span>
-              <span className="ce-knob-num num">
-                {dialDay === 0
-                  ? safePerDay != null
-                    ? fmt(safePerDay, false)
-                    : 'ตั้งงบวัน'
-                  : fmt(activePoint.balanceTHB, false)}
-              </span>
-              <span className="ce-knob-sub truncate" style={{ maxWidth: 118 }}>
-                {dialDay === 0
-                  ? `เหลืออีก ${budgetStats?.daysLeft || 1} วัน`
-                  : activePoint.events[0]?.title || 'ยอดสุทธิคาดการณ์'}
-              </span>
+              {safeOpen ? '▾' : '▸'}
             </button>
           </div>
+        </div>
 
-          <div className="ce-slider-wrap">
-            <span className="label-xs num">D+0</span>
-            <input
-              type="range"
-              min="0"
-              max="30"
-              value={dialDay}
-              onChange={(e) => setDialDay(Number(e.target.value) || 0)}
-              className="ce-dial-slider"
-              aria-label="เลื่อนดูสภาพคล่องล่วงหน้า 30 วัน"
-            />
-            <span className="label-xs num">D+30</span>
+        {safeOpen && (
+          <div className="ce-rotary-stage">
+            <div className="ce-rotary-box">
+              <svg viewBox="0 0 216 216" className="ce-rotary-svg" aria-hidden="true">
+                <circle cx="108" cy="108" r="100" fill="none" stroke="rgba(240,215,123,0.14)" strokeWidth="1" />
+                {ticks.map((tk) => (
+                  <line
+                    key={tk.i}
+                    x1={tk.x1}
+                    y1={tk.y1}
+                    x2={tk.x2}
+                    y2={tk.y2}
+                    stroke={tk.i <= dialDay ? (tk.i > 15 ? '#d4af37' : '#3fe0ff') : 'rgba(154,176,204,0.25)'}
+                    strokeWidth={tk.i === dialDay ? '2.6' : '1.7'}
+                    strokeLinecap="round"
+                  />
+                ))}
+              </svg>
+              <button
+                id="bento-safe-spend"
+                type="button"
+                className="ce-rotary-knob"
+                onClick={onOpenProfileStudio}
+                title="แตะเพื่อปรับเพดานรายจ่ายต่อเดือน"
+              >
+                <span className="ce-knob-eyebrow">
+                  {dialDay === 0 ? 'SAFE TODAY' : `RUNWAY D+${dialDay}`}
+                </span>
+                <span className="ce-knob-num num">
+                  {dialDay === 0
+                    ? safePerDay != null
+                      ? fmt(safePerDay, false)
+                      : 'ตั้งงบวัน'
+                    : fmt(activePoint.balanceTHB, false)}
+                </span>
+                <span className="ce-knob-sub truncate" style={{ maxWidth: 118 }}>
+                  {dialDay === 0
+                    ? `เหลืออีก ${budgetStats?.daysLeft || 1} วัน`
+                    : activePoint.events[0]?.title || 'ยอดสุทธิคาดการณ์'}
+                </span>
+              </button>
+            </div>
+
+            <div className="ce-slider-wrap">
+              <span className="label-xs num">D+0</span>
+              <input
+                type="range"
+                min="0"
+                max="30"
+                value={dialDay}
+                onChange={(e) => setDialDay(Number(e.target.value) || 0)}
+                className="ce-dial-slider"
+                aria-label="เลื่อนดูสภาพคล่องล่วงหน้า 30 วัน"
+              />
+              <span className="label-xs num">D+30</span>
+            </div>
+
+            <button
+              type="button"
+              className="link"
+              style={{ marginTop: 10, alignSelf: 'center' }}
+              onClick={onOpenRunway}
+            >
+              เปิดรายละเอียดเส้นทาง 30 วัน ›
+            </button>
           </div>
-        </div>
-
-        {/* 4 Tactile Smart-Switch Tiles */}
-        <div className="ce-switch-grid">
-          <button
-            type="button"
-            className={`ce-sw-tile ${toggles.autoQr ? 'on' : ''}`}
-            onClick={() => flipToggle('autoQr', onOpenBatchSlips)}
-          >
-            <div className="col" style={{ gap: 1, minWidth: 0 }}>
-              <span className="ce-sw-title truncate">Auto-QR Slip</span>
-              <span className="label-xs truncate">กันสลิปซ้ำอัตโนมัติ</span>
-            </div>
-            <span className="ce-sw-pill"><i /></span>
-          </button>
-
-          <button
-            type="button"
-            className={`ce-sw-tile ${unit === 'USDT' ? 'on' : ''}`}
-            onClick={() => {
-              setUnit((u) => (u === 'THB' ? 'USDT' : 'THB'));
-              setToggles((prev) => ({ ...prev, usdtSync: !prev.usdtSync }));
-            }}
-          >
-            <div className="col" style={{ gap: 1, minWidth: 0 }}>
-              <span className="ce-sw-title truncate">USDT Treasury</span>
-              <span className="label-xs num truncate">฿{fx.toFixed(2)} / USDT</span>
-            </div>
-            <span className="ce-sw-pill"><i /></span>
-          </button>
-
-          <button
-            type="button"
-            className={`ce-sw-tile ${toggles.billShield ? 'on' : ''}`}
-            onClick={() => flipToggle('billShield', onOpenRunway)}
-          >
-            <div className="col" style={{ gap: 1, minWidth: 0 }}>
-              <span className="ce-sw-title truncate">30d Bill Shield</span>
-              <span className="label-xs truncate">พยากรณ์บิลตัดรอบ</span>
-            </div>
-            <span className="ce-sw-pill"><i /></span>
-          </button>
-
-          <button
-            id="btn-open-cloud-ai"
-            type="button"
-            className={`ce-sw-tile ${toggles.snapshot20 ? 'on' : ''}`}
-            onClick={() => flipToggle('snapshot20', onOpenCloudHub)}
-          >
-            <div className="col" style={{ gap: 1, minWidth: 0 }}>
-              <span className="ce-sw-title truncate">AI &amp; 20:00 Sync</span>
-              <span className="label-xs truncate">Gemini / Base44</span>
-            </div>
-            <span className="ce-sw-pill"><i /></span>
-          </button>
-        </div>
+        )}
       </div>
     </section>
   );
