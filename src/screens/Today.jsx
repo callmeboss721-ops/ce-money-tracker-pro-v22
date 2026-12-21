@@ -61,12 +61,12 @@ export default function Today({ go, openTx, onQuickAdd, openMenu, openNotificati
         </div>
         <div className="ce-hero-main">
           <div className="col" style={{ gap: 8, minWidth: 0 }}>
-            <div className="c-amount" style={{ color: 'var(--expense)' }}>
+            <div className="c-amount c-amount-hero expense">
               {hide ? <span className="c-hide-num">฿ ••••••</span> : fmtTHB(totals.expense)}
             </div>
             <div className="row" style={{ gap: 14, flexWrap: 'wrap' }}>
               <span className="c-sub">
-                รับ <b className="c-num" style={{ color: 'var(--income)' }}>{hide ? '••••' : fmtTHB(totals.income)}</b>
+                รับ <b className="c-num income">{hide ? '••••' : fmtTHB(totals.income)}</b>
               </span>
               <span className="c-sub">
                 คงเหลือ <b className="c-num">{hide ? '••••' : `${totals.income - totals.expense < 0 ? '−' : '+'}${fmtTHB(totals.income - totals.expense)}`}</b>
@@ -97,9 +97,17 @@ export default function Today({ go, openTx, onQuickAdd, openMenu, openNotificati
           </button>
         </div>
         {todayItems.length === 0 ? (
-          <button type="button" className="c-soft c-empty" style={{ width: '100%' }} onClick={() => go('appointments')}>
-            วันนี้ว่าง — แตะเพื่อเพิ่มนัดหมาย
-          </button>
+          <div className="c-soft c-empty ce-empty-home">
+            <p className="ce-empty-title">วันนี้ยังว่าง</p>
+            <p className="c-sub">ตัวอย่างนัดที่ใส่แล้วจะโผล่ตรงนี้</p>
+            <ul className="ce-empty-samples">
+              <li><span>09:00 จ่ายค่าเช่า</span><b>วันนี้</b></li>
+              <li><span>18:30 นัดลูกค้า</span><b>เตือน 30 นาที</b></li>
+            </ul>
+            <button type="button" className="c-btn c-btn-primary" onClick={() => go('appointments')}>
+              เพิ่มนัดหมาย
+            </button>
+          </div>
         ) : (
           <div className="c-group">
             {todayItems.map((t) => {
@@ -154,7 +162,23 @@ export default function Today({ go, openTx, onQuickAdd, openMenu, openNotificati
           </button>
         </div>
         {recent.length === 0 ? (
-          <div className="c-soft c-empty">ยังไม่มีรายการ — เริ่มจากปุ่มด้านบน</div>
+          <div className="c-soft c-empty ce-empty-home">
+            <p className="ce-empty-title">ยังไม่มีรายการเดือนนี้</p>
+            <p className="c-sub">บันทึกตัวอย่างแบบนี้ แล้วตัวเลขด้านบนจะขยับทันที</p>
+            <ul className="ce-empty-samples">
+              <li><span>กาแฟ</span><b className="expense">−฿65</b></li>
+              <li><span>เงินเดือน</span><b className="income">+฿25,000</b></li>
+              <li><span>ค่าเดินทาง</span><b className="expense">−฿42</b></li>
+            </ul>
+            <div className="c-split">
+              <button type="button" className="c-btn c-btn-primary" onClick={() => onQuickAdd('expense')}>
+                บันทึกรายจ่าย
+              </button>
+              <button type="button" className="c-btn c-btn-soft" onClick={() => onQuickAdd('income')}>
+                บันทึกรายรับ
+              </button>
+            </div>
+          </div>
         ) : (
           <div className="c-group">
             {recent.map((t) => {
@@ -168,7 +192,7 @@ export default function Today({ go, openTx, onQuickAdd, openMenu, openNotificati
                       {cat?.name || (t.type === 'transfer' ? 'โอน' : 'ไม่ระบุหมวด')}
                     </span>
                   </div>
-                  <span className="c-num" style={{ color: t.type === 'income' ? 'var(--income)' : 'var(--text)' }}>
+                  <span className={`c-num ${t.type === 'income' ? 'income' : 'expense'}`}>
                     {hide ? '••••' : `${t.type === 'income' ? '+' : '−'}${fmtCurrency(t.amount, t.currency)}`}
                   </span>
                 </button>

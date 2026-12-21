@@ -1,0 +1,49 @@
+/* CE Money Tracker — Tailwind v4 / Next.js theme
+   Drop into app/globals.css after `@import "tailwindcss";`
+   Pairs with IBM Plex Sans Thai (already in the Vite app via @fontsource). */
+
+@theme {
+  --font-sans: "IBM Plex Sans Thai", "IBM Plex Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "IBM Plex Sans", "IBM Plex Sans Thai", ui-sans-serif, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+
+  --color-bg: #061020;
+  --color-bg-1: #0a1223;
+  --color-surface: #0d1c31;
+  --color-surface-soft: #132540;
+  --color-ink: #f4f7fa;
+  --color-muted: #9ab0cc;
+  --color-faint: #8ea4c0;
+  --color-line: rgba(255, 255, 255, 0.16);
+  --color-gold: #d4af37;
+  --color-gold-2: #f0d77b;
+  --color-cyan: #3fe0ff;
+  --color-income: #8cffc6;
+  --color-expense: #ff9aad;
+  --color-income-soft: rgba(140, 255, 198, 0.16);
+  --color-expense-soft: rgba(255, 154, 173, 0.18);
+
+  --radius-card: 22px;
+  --radius-control: 16px;
+  --shadow-card: 0 16px 36px -12px rgba(0, 0, 0, 0.68);
+
+  --spacing-touch: 44px;
+  --spacing-nav: 64px;
+}
+
+/* Daylight override — toggle with <html data-theme="daylight"> */
+@theme inline {
+  --color-income-day: #046b47;
+  --color-expense-day: #9b2438;
+}
+
+/* Usage
+   text-income / bg-surface / min-h-touch / font-display
+   Hero amount: text-[clamp(40px,11.2vw,48px)] font-bold tracking-tight
+   Glass card:
+     bg-[linear-gradient(165deg,rgba(28,48,78,.72),rgba(10,22,40,.5))]
+     backdrop-blur-[18px] border border-line shadow-card
+   Dock:
+     fixed bottom-[calc(10px+env(safe-area-inset-bottom))]
+     pb-[calc(112px+env(safe-area-inset-bottom))] on the screen
+*/

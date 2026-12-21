@@ -54,7 +54,21 @@ export default function Appointments() {
       </button>
 
       {groups.overdue.length + groups.today.length + groups.tomorrow.length + groups.later.length === 0 ? (
-        <div className="c-soft c-empty">ยังไม่มีนัดหมาย — เพิ่มรายการแรกได้เลย</div>
+        <div className="c-soft c-empty ce-empty-home">
+          <p className="ce-empty-title">ยังไม่มีนัดหมาย</p>
+          <p className="c-sub">ใส่รายการแรก ระบบจะเตือนก่อนเวลา</p>
+          <ul className="ce-empty-samples">
+            <li><span>จ่ายค่าเช่า</span><b>วันที่ 1 · 09:00</b></li>
+            <li><span>นัดลูกค้า</span><b>เตือน 30 นาที</b></li>
+          </ul>
+          <button
+            type="button"
+            className="c-btn c-btn-primary"
+            onClick={() => setForm({ title: '', dueDate: ymd(), dueTime: '', reminderLead: 30, notes: '' })}
+          >
+            เพิ่มนัดหมายแรก
+          </button>
+        </div>
       ) : (
         <>
           <AppointmentGroup title="เลยกำหนด" items={groups.overdue} tone="warn" onOpen={setForm} onComplete={complete} yearFormat={settings?.yearFormat} />

@@ -674,8 +674,14 @@ export default function Transactions({ openTx, openQuickAdd, openBatchSlips }) {
           title={activeTx.length === 0 ? 'ยังไม่มีรายการ' : activeFilterCount > 0 ? 'ไม่พบรายการที่ตรงกับตัวกรอง' : `ไม่มีรายการในช่วง ${periodLabel}`}
           subtitle={activeTx.length === 0 ? 'เพิ่มรายรับหรือรายจ่ายแรกได้เลย' : 'ลองเปลี่ยนช่วงเวลาหรือล้างตัวกรอง'}
         >
+          {activeTx.length === 0 && (
+            <div className="c-split" style={{ marginTop: 8 }}>
+              <button type="button" className="c-btn c-btn-primary" onClick={() => openQuickAdd('expense')}>บันทึกรายจ่าย</button>
+              <button type="button" className="c-btn c-btn-soft" onClick={() => openQuickAdd('income')}>บันทึกรายรับ</button>
+            </div>
+          )}
           {activeFilterCount > 0 && (
-            <button className="btn-ghost" style={{ marginTop: 6 }} onClick={clearFilters}>
+            <button type="button" className="btn-ghost" style={{ marginTop: 6 }} onClick={clearFilters}>
               ล้างตัวกรองทั้งหมด
             </button>
           )}

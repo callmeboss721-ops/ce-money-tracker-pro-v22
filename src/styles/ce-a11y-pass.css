@@ -1,0 +1,173 @@
+/* CE a11y pass — contrast, 44px targets, glass, safe-area.
+   Loaded last so it wins over earlier kits. */
+
+:root,
+:root[data-theme="slate"] {
+  --income: #8cffc6;
+  --income-soft: rgba(140, 255, 198, 0.16);
+  --expense: #ff9aad;
+  --expense-soft: rgba(255, 154, 173, 0.18);
+  --glass-card: linear-gradient(165deg, rgba(28, 48, 78, 0.72) 0%, rgba(10, 22, 40, 0.5) 100%);
+  --glass-line: rgba(255, 255, 255, 0.16);
+  --glass-inset: inset 0 1px 0 rgba(255, 255, 255, 0.1);
+}
+
+:root[data-theme="daylight"] {
+  --income: #046b47;
+  --income-soft: rgba(4, 107, 71, 0.1);
+  --expense: #9b2438;
+  --expense-soft: rgba(155, 36, 56, 0.1);
+  --glass-card: rgba(255, 255, 255, 0.82);
+  --glass-line: rgba(6, 16, 32, 0.1);
+  --glass-inset: inset 0 1px 0 rgba(255, 255, 255, 0.9);
+}
+
+/* Hero figure: larger, weight 700 (not 800) */
+.c-amount,
+.c-amount-hero {
+  font-weight: 700;
+  font-size: clamp(40px, 11.2vw, 48px);
+  letter-spacing: -0.04em;
+  line-height: 1.02;
+}
+.c-amount-sm {
+  font-weight: 700;
+  font-size: 22px;
+  letter-spacing: -0.02em;
+}
+.income { color: var(--income); }
+.expense { color: var(--expense); }
+
+/* Subtle glass on the primary cards */
+.c-card,
+.c-group,
+.ce-hero {
+  background: var(--glass-card);
+  backdrop-filter: blur(18px) saturate(1.35);
+  -webkit-backdrop-filter: blur(18px) saturate(1.35);
+  border: 1px solid var(--glass-line);
+  box-shadow: var(--shadow-card), var(--glass-inset);
+}
+.ce-hero {
+  position: relative;
+  overflow: hidden;
+}
+.ce-hero::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(80% 70% at 100% 0%, rgba(212, 175, 55, 0.16), transparent 62%);
+}
+
+/* 44px targets — !important beats inline minHeight in legacy sheets */
+button,
+[role="button"],
+.c-row,
+.item,
+.inset-row,
+.c-chip,
+.c-btn,
+.c-btn-sm,
+.c-link,
+.nav-item,
+.seg button,
+.period-seg button,
+.ce-unit-btn,
+.ce-mini-ghost,
+.action-pill,
+.btn-ghost,
+.btn-gold {
+  min-height: 44px !important;
+}
+.c-chip,
+.c-btn-sm,
+.seg button,
+.period-seg button,
+.ce-mini-ghost,
+.ce-unit-btn {
+  height: auto !important;
+}
+.c-icon-btn,
+.icon-btn {
+  width: 44px !important;
+  height: 44px !important;
+  min-width: 44px !important;
+  min-height: 44px !important;
+  border-radius: 14px;
+}
+.c-top-actions { gap: 8px; }
+.nav-fab {
+  width: 56px !important;
+  height: 56px !important;
+  min-width: 56px !important;
+  min-height: 56px !important;
+}
+
+button:focus-visible,
+[role="button"]:focus-visible,
+.c-icon-btn:focus-visible,
+.nav-item:focus-visible {
+  outline: 2px solid var(--accent-2);
+  outline-offset: 2px;
+}
+
+/* Bottom dock clears the iOS home indicator */
+.nav.nt-tabbar {
+  bottom: calc(10px + constant(safe-area-inset-bottom));
+  bottom: calc(10px + env(safe-area-inset-bottom, 0px));
+  padding-top: 6px;
+  padding-bottom: 8px;
+  min-height: 64px;
+}
+.c-screen,
+.screen {
+  padding-bottom: calc(112px + constant(safe-area-inset-bottom));
+  padding-bottom: calc(112px + env(safe-area-inset-bottom, 0px));
+}
+
+/* Home empty state */
+.ce-empty-home {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 12px;
+  text-align: left;
+  padding: 16px;
+}
+.ce-empty-title {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--text);
+  text-align: left;
+}
+.ce-empty-home .c-sub { text-align: left; }
+.ce-empty-samples {
+  list-style: none;
+  margin: 0;
+  padding: 2px 0;
+  display: flex;
+  flex-direction: column;
+}
+.ce-empty-samples li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 44px;
+  border-top: 1px solid var(--line-2);
+  font-size: 14.5px;
+}
+.ce-empty-samples li:first-child { border-top: 0; }
+.ce-empty-samples b {
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .c-card,
+  .ce-hero,
+  .nav-fab,
+  button { transition: none !important; }
+}

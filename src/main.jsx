@@ -26,6 +26,7 @@ import './styles/ce-quick-sheet.css';
 import './styles/clean.css';
 import './styles/ce-luxury-fx.css';
 import './styles/ce-ref-2026.css';
+import './styles/ce-a11y-pass.css';
 import App from './App';
 import { triggerHapticRipple } from './lib/ce-empire-v10-vfx-engine';
 import { StoreProvider } from './lib/store';

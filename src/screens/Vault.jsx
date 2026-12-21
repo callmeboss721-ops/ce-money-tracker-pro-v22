@@ -294,7 +294,20 @@ export default function Vault() {
       </div>
 
       {filtered.length === 0 ? (
-        <div className="c-soft c-empty">{items.length === 0 ? 'ยังไม่มีรายการ — กด + เพื่อเพิ่ม' : 'ไม่พบรายการ'}</div>
+        <div className="c-soft c-empty ce-empty-home">
+          {items.length === 0 ? (
+            <>
+              <p className="ce-empty-title">ตู้เซฟยังว่าง</p>
+              <p className="c-sub">เก็บรหัสหรือโน้ตที่ไม่อยากให้ปนกับรายการเงิน</p>
+              <ul className="ce-empty-samples">
+                <li><span>รหัสธนาคาร</span><b>รหัสผ่าน</b></li>
+                <li><span>Seed กระเป๋า</span><b>ล็อกในเครื่อง</b></li>
+              </ul>
+            </>
+          ) : (
+            <p className="ce-empty-title">ไม่พบรายการที่ค้นหา</p>
+          )}
+        </div>
       ) : (
         <div className="c-group">
           {filtered.map((it) => {
