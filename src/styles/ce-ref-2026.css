@@ -1,0 +1,137 @@
+/* ==========================================================================
+   CE REFERENCE PASS — luxury fintech reference language
+   Adds: subtle blueprint grid, the 24K gold quick-add button inside the dock,
+   and the circular budget gauge. Presentation only — no layout or behaviour
+   of the underlying screens changes.
+   ========================================================================== */
+
+/* ---------- 1. Faint blueprint grid behind the app ---------- */
+:root[data-theme="slate"] body {
+  background:
+    repeating-linear-gradient(0deg, rgba(240, 215, 123, 0.026) 0 1px, transparent 1px 48px),
+    repeating-linear-gradient(90deg, rgba(240, 215, 123, 0.026) 0 1px, transparent 1px 48px),
+    radial-gradient(42% 30% at 8% 0%, rgba(212, 175, 55, 0.13), transparent 70%),
+    radial-gradient(46% 34% at 96% 16%, rgba(63, 224, 255, 0.09), transparent 72%),
+    radial-gradient(60% 40% at 50% 104%, rgba(68, 216, 149, 0.07), transparent 74%),
+    var(--bg);
+  background-attachment: fixed;
+}
+
+/* ---------- 2. Dock: 24K gold quick-add button ---------- */
+.nav.nt-tabbar--fab {
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  overflow: visible;
+}
+
+.nav-fab {
+  position: relative;
+  justify-self: center;
+  align-self: center;
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  margin-top: -24px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 34% 22%, #fff3c4 0%, #f0d77b 24%, #d4af37 58%, #a9781a 100%);
+  box-shadow:
+    0 16px 28px -12px rgba(212, 175, 55, 0.9),
+    0 0 0 1px rgba(255, 241, 190, 0.6),
+    inset 0 1px 0 rgba(255, 255, 255, 0.7);
+  transition: transform 0.26s cubic-bezier(0.22, 1.28, 0.36, 1), box-shadow 0.26s ease;
+}
+.nav-fab::before {
+  content: '';
+  position: absolute;
+  inset: -7px;
+  border-radius: 50%;
+  border: 1px solid rgba(240, 215, 123, 0.22);
+  pointer-events: none;
+}
+.nav-fab::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.55), transparent 46%);
+  opacity: 0.55;
+  pointer-events: none;
+}
+.nav-fab i {
+  position: absolute;
+  background: #08111f;
+  border-radius: 2px;
+}
+.nav-fab i:first-child {
+  width: 19px;
+  height: 2.6px;
+}
+.nav-fab i:last-child {
+  width: 2.6px;
+  height: 19px;
+}
+.nav-fab:active {
+  transform: scale(0.93);
+  box-shadow: 0 8px 16px -10px rgba(212, 175, 55, 0.9), 0 0 0 1px rgba(255, 241, 190, 0.6);
+}
+
+/* ---------- 3. Circular budget gauge ---------- */
+.ce-gauge {
+  position: relative;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  filter: drop-shadow(0 0 16px rgba(212, 175, 55, 0.16));
+}
+.ce-gauge svg {
+  position: absolute;
+  inset: 0;
+}
+.ce-gauge-arc {
+  transition: stroke-dashoffset 0.8s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.ce-gauge-core {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
+  text-align: center;
+  padding: 0 6px;
+}
+.ce-gauge-val {
+  font-family: var(--f-display);
+  font-size: 21px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.1;
+}
+.ce-gauge-cap {
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: var(--text-3);
+  line-height: 1.2;
+}
+
+/* ---------- 4. Hero card holding the gauge ---------- */
+.ce-hero-main {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  margin-top: 12px;
+}
+.ce-hero-foot {
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line-2);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ce-gauge-arc,
+  .nav-fab {
+    transition: none !important;
+  }
+}

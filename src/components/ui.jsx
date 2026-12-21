@@ -57,6 +57,7 @@ export function PngIcon({ name, size = ICON_SIZE, className = '', style, alt = '
 }
 
 import { resolveCeAsset } from '../lib/asset-map';
+import { categoryArt } from '../lib/categoryArt';
 
 /** 2026 Glass-Jewel & Duotone Menu PNG (`resolveCeAsset`). */
 export function Menu26Icon({ name, size = 42, className = '', style, alt = '' }) {
@@ -405,11 +406,23 @@ export function MerchantLogo({ code, size = 42, rounded = 12 }) {
 }
 
 export function CategoryIcon({ cat, transfer, walletCode, size = 40 }) {
-  const style = { width: size, height: size, background: transfer ? undefined : cat?.color || '#7A8497' };
+  const art = transfer ? null : categoryArt(cat);
+  const style = {
+    width: size,
+    height: size,
+    background: transfer || art ? undefined : cat?.color || '#7A8497',
+    '--lux-tone': art?.tone,
+  };
   const icSz = Math.round(size * 0.56);
   return (
-    <span className={`cat-ic ${transfer ? 'repeat' : ''}`} style={style}>
-      {transfer ? <PngIcon name="repeat" size={icSz} /> : <PngIcon name={cat?.icon || 'ellipsis'} size={icSz} />}
+    <span className={`cat-ic ${transfer ? 'repeat' : ''} ${art ? 'cat-ic-art' : ''}`} style={style}>
+      {transfer ? (
+        <PngIcon name="repeat" size={icSz} />
+      ) : art ? (
+        <img className="cat-ic-3d" src={art.src} alt="" draggable={false} loading="lazy" decoding="async" />
+      ) : (
+        <PngIcon name={cat?.icon || 'ellipsis'} size={icSz} />
+      )}
       {walletCode && <WalletLogo code={walletCode} mini />}
     </span>
   );
