@@ -154,6 +154,31 @@ export default function App() {
     openBudget: () => setBudgetOpen(true),
   };
 
+  const renderTab = (t) => {
+    const isOn = tab === t.id;
+    const badgeCount = t.id === 'appointments' ? appointmentsBadge : 0;
+    return (
+      <button
+        key={t.id}
+        id={`nav-${t.id}`}
+        type="button"
+        className={`nav-item ${isOn ? 'on' : ''}`}
+        onClick={() => switchTab(t.id)}
+        aria-current={isOn ? 'page' : undefined}
+      >
+        <span className="nt-tab-ic-wrap">
+          <Menu26Icon name={t.icon} size={isOn ? 27 : 22} />
+          {badgeCount > 0 && (
+            <span className="nt-tab-badge" aria-label={`${badgeCount} รายการวันนี้`}>
+              {badgeCount > 99 ? '99+' : badgeCount}
+            </span>
+          )}
+        </span>
+        <span>{t.label}</span>
+      </button>
+    );
+  };
+
   return (
     <div className="app">
       {visitedTabs.has('today') && (
@@ -187,31 +212,19 @@ export default function App() {
         </div>
       )}
 
-      <nav className="nav nt-tabbar" aria-label="เมนูหลัก">
-        {TABS.map((t) => {
-          const isOn = tab === t.id;
-          const badgeCount = t.id === 'appointments' ? appointmentsBadge : 0;
-          return (
-            <button
-              key={t.id}
-              id={`nav-${t.id}`}
-              type="button"
-              className={`nav-item ${isOn ? 'on' : ''}`}
-              onClick={() => switchTab(t.id)}
-              aria-current={isOn ? 'page' : undefined}
-            >
-              <span className="nt-tab-ic-wrap">
-                <Menu26Icon name={t.icon} size={isOn ? 27 : 22} />
-                {badgeCount > 0 && (
-                  <span className="nt-tab-badge" aria-label={`${badgeCount} รายการวันนี้`}>
-                    {badgeCount > 99 ? '99+' : badgeCount}
-                  </span>
-                )}
-              </span>
-              <span>{t.label}</span>
-            </button>
-          );
-        })}
+      <nav className="nav nt-tabbar nt-tabbar--fab" aria-label="เมนูหลัก">
+        {TABS.slice(0, 2).map(renderTab)}
+        <button
+          id="nav-plus"
+          type="button"
+          className="nav-fab"
+          onClick={() => openQuickAdd('expense')}
+          aria-label="บันทึกด่วน"
+          title="บันทึกด่วน"
+        >
+          <i /><i />
+        </button>
+        {TABS.slice(2).map(renderTab)}
       </nav>
 
       <Suspense fallback={null}>

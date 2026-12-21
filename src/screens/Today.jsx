@@ -3,6 +3,7 @@ import { useStore } from '../lib/store';
 import { periodTotals } from '../lib/calc';
 import { fmtTHB, fmtCurrency, HIDDEN, TH_DAYS, TH_MONTHS_SHORT, yearOf } from '../lib/format';
 import { CategoryIcon, PngIcon } from '../components/ui';
+import CeGaugeRing from '../components/CeGaugeRing';
 import { splitAppointments, timeText, reminderLabel, ymd } from '../lib/appointments';
 import { weekKey } from '../lib/weeklyReport';
 
@@ -51,35 +52,38 @@ export default function Today({ go, openTx, onQuickAdd, openMenu, openNotificati
       </header>
 
       {/* เดือนนี้ */}
-      <section className="c-card">
+      <section className="c-card ce-hero">
         <div className="between">
           <span className="c-label">เดือนนี้ใช้ไป</span>
           <button type="button" className="c-link" onClick={onOpenBudget}>
             {budget > 0 ? 'แก้ไขงบ' : 'ตั้งงบ'} <PngIcon name="chevron-right" size={13} />
           </button>
         </div>
-        <div className="c-amount" style={{ marginTop: 4, color: 'var(--expense)' }}>
-          {hide ? <span className="c-hide-num">฿ ••••••</span> : fmtTHB(totals.expense)}
-        </div>
-        <div className="row" style={{ gap: 18, marginTop: 10 }}>
-          <span className="c-sub">
-            รับ <b className="c-num" style={{ color: 'var(--income)' }}>{hide ? '••••' : fmtTHB(totals.income)}</b>
-          </span>
-          <span className="c-sub">
-            คงเหลือ <b className="c-num">{hide ? '••••' : `${totals.income - totals.expense < 0 ? '−' : '+'}${fmtTHB(totals.income - totals.expense)}`}</b>
-          </span>
-        </div>
-        {budget > 0 && (
-          <div style={{ marginTop: 14 }}>
-            <div className={`c-progress ${usedPct > 100 ? 'over' : ''}`}>
-              <i style={{ width: `${Math.min(100, Math.max(0, usedPct))}%` }} />
+        <div className="ce-hero-main">
+          <div className="col" style={{ gap: 8, minWidth: 0 }}>
+            <div className="c-amount" style={{ color: 'var(--expense)' }}>
+              {hide ? <span className="c-hide-num">฿ ••••••</span> : fmtTHB(totals.expense)}
             </div>
-            <div className="between" style={{ marginTop: 7 }}>
-              <span className="c-sub">{usedPct}% ของงบ</span>
+            <div className="row" style={{ gap: 14, flexWrap: 'wrap' }}>
               <span className="c-sub">
-                {remaining >= 0 ? `เหลือ ${fmtTHB(remaining)}` : `เกิน ${fmtTHB(Math.abs(remaining))}`}
+                รับ <b className="c-num" style={{ color: 'var(--income)' }}>{hide ? '••••' : fmtTHB(totals.income)}</b>
+              </span>
+              <span className="c-sub">
+                คงเหลือ <b className="c-num">{hide ? '••••' : `${totals.income - totals.expense < 0 ? '−' : '+'}${fmtTHB(totals.income - totals.expense)}`}</b>
               </span>
             </div>
+          </div>
+          <CeGaugeRing value={usedPct} over={usedPct > 100}>
+            <span className="ce-gauge-val">{budget > 0 ? `${usedPct}%` : '—'}</span>
+            <span className="ce-gauge-cap">{budget > 0 ? 'ของงบ' : 'ยังไม่ตั้งงบ'}</span>
+          </CeGaugeRing>
+        </div>
+        {budget > 0 && (
+          <div className="between ce-hero-foot">
+            <span className="c-sub">งบ {fmtTHB(budget)}</span>
+            <span className="c-sub" style={remaining < 0 ? { color: 'var(--expense)' } : undefined}>
+              {remaining >= 0 ? `เหลือ ${fmtTHB(remaining)}` : `เกิน ${fmtTHB(Math.abs(remaining))}`}
+            </span>
           </div>
         )}
       </section>
