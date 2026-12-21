@@ -1235,6 +1235,9 @@ async function handleApi(req, res, url) {
     const recurrence = ['none', 'daily', 'weekly', 'monthly'].includes(body.recurrence)
       ? body.recurrence
       : prev?.recurrence || 'none';
+    const reminderLead = Number.isFinite(Number(body.reminderLead))
+      ? Math.max(0, Math.min(10080, Math.round(Number(body.reminderLead))))
+      : Number(prev?.reminder_lead) || 0;
     const notes = String(body.notes ?? prev?.notes ?? '').trim().slice(0, 1000);
     const subtasksJson = Array.isArray(body.subtasks)
       ? JSON.stringify(
@@ -1271,12 +1274,13 @@ async function handleApi(req, res, url) {
 
     db.prepare(
       `INSERT INTO life_tasks (
-         user_id, id, title, notes, area, priority, status, due_date, due_time,
+         user_id, id, title, notes, area, priority, status, due_date, due_time, reminder_lead,
          recurrence, subtasks_json, linked_tx_json, linked_tx_id, notion_page_id, completed_at, deleted_at, created_at, updated_at
-       ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL, ?, ?)
+       ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL, ?, ?)
        ON CONFLICT(user_id, id) DO UPDATE SET
          title = excluded.title, notes = excluded.notes, area = excluded.area, priority = excluded.priority,
          status = excluded.status, due_date = excluded.due_date, due_time = excluded.due_time,
+         reminder_lead = excluded.reminder_lead,
          recurrence = excluded.recurrence, subtasks_json = excluded.subtasks_json,
          linked_tx_json = excluded.linked_tx_json, linked_tx_id = excluded.linked_tx_id,
          completed_at = excluded.completed_at, deleted_at = NULL, updated_at = excluded.updated_at`,
@@ -1290,6 +1294,7 @@ async function handleApi(req, res, url) {
       status,
       dueDate,
       dueTime,
+      reminderLead,
       recurrence,
       subtasksJson,
       linkedTxJson,
@@ -1612,6 +1617,28 @@ async function handleApi(req, res, url) {
     return sendJson(res, 200, { ok: true });
   }
 
+  // Send the weekly report text the client built (Telegram)
+  if (pathname === '/api/reports/send' && req.method === 'POST') {
+    if (!process.env.BOT_TOKEN) {
+      return sendJson(res, 400, { error: 'ยังไม่ได้ตั้งค่า BOT_TOKEN ใน Environment Variable ของเซิร์ฟเวอร์' });
+    }
+    const body = await readJson(req);
+    const text = String(body.text || '').trim().slice(0, 3500);
+    if (!text) return sendJson(res, 400, { error: 'ไม่มีเนื้อหารายงาน' });
+    const row = db.prepare('SELECT telegram_id, bot_prefs_json FROM users WHERE id = ?').get(user.id);
+    let prefs = {};
+    try {
+      prefs = JSON.parse(row?.bot_prefs_json || '{}');
+    } catch {
+      prefs = {};
+    }
+    const chatId = prefs.telegramChatId || row?.telegram_id || process.env.OWNER_TELEGRAM_ID;
+    if (!chatId) return sendJson(res, 400, { error: 'ยังไม่ได้ผูกบอท Telegram' });
+    const sent = await sendTelegramMessage(String(chatId), text);
+    if (!sent.ok) return sendJson(res, 502, { error: `ส่งไม่สำเร็จ: ${sent.reason}` });
+    return sendJson(res, 200, { ok: true });
+  }
+
   if (pathname === '/api/bot/status' && req.method === 'GET') {
     const status = await getTelegramWebhookStatus();
     return sendJson(res, 200, { ...status, cloudStorage: isCloudConfigured() });
@@ -1817,9 +1844,26 @@ async function handleApi(req, res, url) {
       }));
     }
 
+    let sanitizedAutoRules;
+    if (Array.isArray(body.autoRules)) {
+      sanitizedAutoRules = body.autoRules
+        .slice(0, 60)
+        .map((r) => ({
+          id: String(r?.id || uid()).slice(0, 48),
+          keyword: String(r?.keyword || '').trim().slice(0, 40),
+          categoryId: String(r?.categoryId || '').slice(0, 48),
+          type: ['expense', 'income', 'any'].includes(r?.type) ? r.type : 'any',
+        }))
+        .filter((r) => r.keyword && r.categoryId);
+    }
+
     const next = {
       ...cur,
       ...(typeof body.hideBalance === 'boolean' ? { hideBalance: body.hideBalance } : {}),
+      ...(sanitizedAutoRules ? { autoRules: sanitizedAutoRules } : {}),
+      ...(typeof body.lastWeeklyReportSent === 'string'
+        ? { lastWeeklyReportSent: body.lastWeeklyReportSent.slice(0, 20) }
+        : {}),
       ...(body.yearFormat === 'BE' || body.yearFormat === 'CE' ? { yearFormat: body.yearFormat } : {}),
       ...(['daylight', 'slate', 'titanium', 'lavender', 'gold'].includes(body.theme) ? { theme: body.theme } : {}),
       ...(['navy', 'azure', 'crypto', 'classic'].includes(body.heroStyle) ? { heroStyle: body.heroStyle } : {}),

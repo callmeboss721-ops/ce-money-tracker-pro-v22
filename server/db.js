@@ -173,6 +173,7 @@ db.exec(`
     status TEXT NOT NULL DEFAULT 'todo',
     due_date TEXT,
     due_time TEXT,
+    reminder_lead INTEGER NOT NULL DEFAULT 0,
     recurrence TEXT NOT NULL DEFAULT 'none',
     subtasks_json TEXT NOT NULL DEFAULT '[]',
     linked_tx_json TEXT,
@@ -249,6 +250,7 @@ addColumnIfMissing('users', 'pin_hash', 'TEXT');
 addColumnIfMissing('users', 'usdt_rate', 'REAL NOT NULL DEFAULT 34.5');
 addColumnIfMissing('users', 'bot_prefs_json', "TEXT NOT NULL DEFAULT '{}'");
 addColumnIfMissing('users', 'life_sync_json', "TEXT NOT NULL DEFAULT '{}'");
+addColumnIfMissing('life_tasks', 'reminder_lead', 'INTEGER NOT NULL DEFAULT 0');
 
 addColumnIfMissing('transactions', 'fx_rate', 'REAL NOT NULL DEFAULT 1');
 addColumnIfMissing('transactions', 'amount_thb', 'REAL');
@@ -628,6 +630,7 @@ export function getUserBootstrap(userId) {
       status: r.status || 'todo',
       dueDate: r.due_date || null,
       dueTime: r.due_time || null,
+      reminderLead: Number(r.reminder_lead) || 0,
       recurrence: r.recurrence || 'none',
       subtasks: JSON.parse(r.subtasks_json || '[]'),
       linkedTx: r.linked_tx_json ? JSON.parse(r.linked_tx_json) : null,
