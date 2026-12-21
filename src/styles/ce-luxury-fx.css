@@ -1,0 +1,362 @@
+/* ==========================================================================
+   CE LUXURY FINANCE FX
+   Reference language: glassmorphism + 24K gold hairline + 3D icon auras +
+   spring motion. Loaded last, so it refines the clean base without moving
+   any layout or changing behaviour.
+   ========================================================================== */
+
+:root {
+  --lux-gold: #d4af37;
+  --lux-gold-hi: #f0d77b;
+  --lux-cyan: #3fe0ff;
+  --lux-spring: cubic-bezier(0.22, 1.28, 0.36, 1);
+  --lux-silk: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* ---------- 1. Ambient aura behind the app ---------- */
+:root[data-theme="slate"] body {
+  background:
+    radial-gradient(42% 30% at 8% 0%, rgba(212, 175, 55, 0.13), transparent 70%),
+    radial-gradient(46% 34% at 96% 16%, rgba(63, 224, 255, 0.09), transparent 72%),
+    radial-gradient(60% 40% at 50% 104%, rgba(68, 216, 149, 0.07), transparent 74%),
+    var(--bg);
+  background-attachment: fixed;
+}
+
+/* ---------- 2. Frosted surfaces with a 24K hairline ---------- */
+:root[data-theme="slate"] .c-card,
+:root[data-theme="slate"] .c-group,
+:root[data-theme="slate"] .c-soft {
+  position: relative;
+  background:
+    radial-gradient(120% 80% at 14% 0%, rgba(212, 175, 55, 0.1), transparent 58%),
+    linear-gradient(168deg, rgba(19, 37, 64, 0.94) 0%, rgba(10, 18, 35, 0.96) 100%);
+  border-color: rgba(240, 215, 123, 0.16);
+  box-shadow: 0 18px 40px -22px rgba(0, 0, 0, 0.85), inset 0 1px 0 rgba(255, 255, 255, 0.07);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+}
+:root[data-theme="slate"] .c-card::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.06), transparent 26%);
+  pointer-events: none;
+}
+
+/* ---------- 3. 3D category icons with a themed aura ---------- */
+.cat-ic-art {
+  background:
+    radial-gradient(circle at 50% 68%, color-mix(in srgb, var(--lux-tone, #9ab0cc) 34%, transparent) 0%, transparent 68%),
+    radial-gradient(circle at 32% 18%, rgba(255, 255, 255, 0.1), transparent 62%);
+  border: 1px solid color-mix(in srgb, var(--lux-tone, #9ab0cc) 26%, transparent);
+  border-radius: 34%;
+  box-shadow:
+    0 10px 20px -12px color-mix(in srgb, var(--lux-tone, #9ab0cc) 80%, transparent),
+    inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  overflow: visible;
+}
+.cat-ic-art .cat-ic-3d {
+  width: 92%;
+  height: 92%;
+  object-fit: contain;
+  filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.45));
+  transition: transform 0.38s var(--lux-spring), filter 0.3s ease;
+}
+.c-row:hover .cat-ic-art .cat-ic-3d,
+.c-row:active .cat-ic-art .cat-ic-3d,
+.c-chip:hover .cat-ic-art .cat-ic-3d {
+  transform: translateY(-2px) scale(1.07) rotate(-3deg);
+  filter:
+    drop-shadow(0 8px 14px rgba(0, 0, 0, 0.5))
+    drop-shadow(0 0 10px color-mix(in srgb, var(--lux-tone, #9ab0cc) 55%, transparent));
+}
+.cat-ic-art .mini-logo {
+  position: absolute;
+  right: -3px;
+  bottom: -3px;
+  width: 55%;
+  height: 55%;
+  border-radius: 50%;
+  overflow: hidden;
+  background: #061020;
+  display: grid;
+  place-items: center;
+  box-shadow: 0 0 0 1px rgba(240, 215, 123, 0.5), 0 2px 6px rgba(0, 0, 0, 0.6);
+}
+.cat-ic-art .mini-logo .logo-box,
+.cat-ic-art .mini-logo .logo-fallback {
+  width: 100% !important;
+  height: 100% !important;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+/* ---------- 4. Liquid gold primary action ---------- */
+.c-btn-primary {
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(135deg, #f7e6a8 0%, #d4af37 46%, #b88c1e 100%);
+  box-shadow:
+    0 12px 26px -14px rgba(212, 175, 55, 0.7),
+    inset 0 1px 0 rgba(255, 255, 255, 0.5);
+}
+.c-btn-primary::after {
+  content: '';
+  position: absolute;
+  top: -40%;
+  left: -60%;
+  width: 44%;
+  height: 180%;
+  background: linear-gradient(115deg, transparent, rgba(255, 252, 232, 0.55), transparent);
+  transform: skewX(-22deg);
+  animation: luxSheen 3.4s var(--lux-silk) infinite;
+  pointer-events: none;
+}
+@keyframes luxSheen {
+  0% { left: -60%; }
+  45% { left: 130%; }
+  100% { left: 130%; }
+}
+
+.c-progress {
+  background: rgba(255, 255, 255, 0.06);
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.5);
+}
+.c-progress i {
+  box-shadow: 0 0 12px rgba(240, 215, 123, 0.45);
+  transition: width 0.5s var(--lux-silk);
+}
+
+/* ---------- 5. Magnetic dock ---------- */
+:root[data-theme="slate"] .nt-tabbar {
+  background: linear-gradient(180deg, rgba(19, 37, 64, 0.86), rgba(6, 16, 32, 0.94));
+}
+.nav-item {
+  transition: color 0.2s ease, transform 0.28s var(--lux-spring);
+}
+.nav-item img {
+  transition: transform 0.3s var(--lux-spring), filter 0.3s ease;
+}
+.nav-item:active {
+  transform: scale(0.94);
+}
+.nav-item.on img {
+  transform: translateY(-2px) scale(1.1);
+  filter: drop-shadow(0 0 12px rgba(212, 175, 55, 0.7));
+}
+
+/* ---------- 6. Screen entrance ---------- */
+.c-screen {
+  animation: luxScreenIn 0.4s var(--lux-silk) both;
+}
+@keyframes luxScreenIn {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: none; }
+}
+
+/* ---------- 7. Bottom sheet, dialog, toast, lightbox ---------- */
+.backdrop {
+  position: fixed;
+  inset: 0;
+  background:
+    radial-gradient(120% 90% at 50% 100%, rgba(212, 175, 55, 0.12), transparent 62%),
+    rgba(3, 8, 18, 0.72);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  animation: luxFade 0.24s ease-out both;
+}
+@keyframes luxFade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+.sheet {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  margin: 0 auto;
+  max-width: min(100%, 520px);
+  max-height: 92dvh;
+  display: flex;
+  flex-direction: column;
+  border-radius: 28px 28px 0 0;
+  border: 1px solid rgba(240, 215, 123, 0.22);
+  border-bottom: 0;
+  background:
+    radial-gradient(120% 60% at 50% 0%, rgba(212, 175, 55, 0.14), transparent 62%),
+    linear-gradient(180deg, #132540 0%, #0a1223 46%, #061020 100%);
+  box-shadow: 0 -24px 64px rgba(0, 0, 0, 0.72), inset 0 1px 0 rgba(240, 215, 123, 0.22);
+  color: var(--text);
+  animation: luxSheetRise 0.34s var(--lux-spring) both;
+}
+@keyframes luxSheetRise {
+  from { opacity: 0.4; transform: translateY(48px) scale(0.985); }
+  to { opacity: 1; transform: none; }
+}
+.sheet.full {
+  max-width: 100%;
+  height: 100dvh;
+  max-height: 100dvh;
+  border-radius: 0;
+  border: 0;
+}
+.sheet-grip {
+  display: flex;
+  justify-content: center;
+  padding: 10px 0 2px;
+  flex-shrink: 0;
+}
+.sheet-grip::before {
+  content: '';
+  width: 46px;
+  height: 4px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, rgba(212, 175, 55, 0.35), var(--lux-gold-hi), rgba(212, 175, 55, 0.35));
+  box-shadow: 0 0 12px rgba(212, 175, 55, 0.55);
+}
+.sheet-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 14px 10px;
+  flex-shrink: 0;
+}
+.sheet-head h2 {
+  flex: 1;
+  margin: 0;
+  font-size: 16px;
+  font-weight: 700;
+  text-align: center;
+}
+.sheet-head .icon-btn {
+  width: 38px;
+  height: 38px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(240, 215, 123, 0.18);
+}
+.sheet-body {
+  padding: 4px 16px calc(20px + env(safe-area-inset-bottom, 0px));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.dialog-backdrop {
+  z-index: 120;
+}
+.dialog {
+  position: fixed;
+  z-index: 121;
+  left: 50%;
+  top: 50%;
+  width: min(92vw, 380px);
+  padding: 22px;
+  border-radius: 24px;
+  background: linear-gradient(160deg, #132540, #0a1223 70%);
+  border: 1px solid rgba(240, 215, 123, 0.28);
+  box-shadow: 0 30px 70px -20px rgba(0, 0, 0, 0.85), inset 0 1px 0 rgba(255, 255, 255, 0.1);
+  animation: luxDialog 0.26s var(--lux-spring) both;
+}
+@keyframes luxDialog {
+  from { opacity: 0; transform: translate(-50%, -46%) scale(0.94); }
+  to { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+}
+.btn-danger {
+  border-radius: 14px;
+  background: linear-gradient(180deg, #f0708a, #c23a52);
+  color: #fff;
+  font-weight: 600;
+}
+
+.toast {
+  position: fixed;
+  left: 50%;
+  bottom: calc(92px + env(safe-area-inset-bottom, 0px));
+  max-width: min(92vw, 460px);
+  padding: 12px 18px;
+  border-radius: 16px;
+  background: linear-gradient(180deg, rgba(19, 37, 64, 0.96), rgba(6, 16, 32, 0.96));
+  border: 1px solid rgba(240, 215, 123, 0.34);
+  box-shadow: 0 18px 40px -12px rgba(0, 0, 0, 0.8), inset 0 1px 0 rgba(255, 255, 255, 0.1);
+  color: var(--text);
+  font-size: 13.5px;
+  font-weight: 600;
+  text-align: center;
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  animation: luxToast 2.2s var(--lux-spring) both;
+}
+@keyframes luxToast {
+  0% { opacity: 0; transform: translate(-50%, -18px) scale(0.96); }
+  10%, 88% { opacity: 1; transform: translate(-50%, 0) scale(1); }
+  100% { opacity: 0; transform: translate(-50%, -14px) scale(0.98); }
+}
+
+.lightbox {
+  position: fixed;
+  inset: 0;
+  z-index: 140;
+  display: flex;
+  flex-direction: column;
+  background: rgba(3, 8, 18, 0.94);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+}
+.lightbox-bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 16px;
+  border-bottom: 1px solid rgba(240, 215, 123, 0.16);
+}
+.lightbox-stage {
+  flex: 1;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  overflow: auto;
+}
+.lightbox-stage img {
+  max-width: 100%;
+  max-height: 100%;
+  border-radius: 14px;
+}
+.lightbox-stage img.zoomed {
+  max-width: none;
+  max-height: none;
+  width: 160%;
+}
+
+/* ---------- 8. Icon chips in the quick-add row ---------- */
+.c-chip.c-chip-art {
+  padding-left: 6px;
+  gap: 7px;
+}
+.c-chip-art .cat-ic-art {
+  width: 22px !important;
+  height: 22px !important;
+  border-radius: 30%;
+  border: 0;
+  box-shadow: none;
+  background: radial-gradient(circle at 50% 62%, color-mix(in srgb, var(--lux-tone, #9ab0cc) 40%, transparent) 0%, transparent 70%);
+}
+
+/* ---------- 9. Reduced motion ---------- */
+@media (prefers-reduced-motion: reduce) {
+  .c-screen,
+  .sheet,
+  .dialog,
+  .backdrop,
+  .toast,
+  .c-btn-primary::after {
+    animation: none !important;
+  }
+  .nav-item,
+  .nav-item img,
+  .cat-ic-art .cat-ic-3d {
+    transition: none !important;
+  }
+}

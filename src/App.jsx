@@ -13,6 +13,7 @@ import Appointments from './screens/Appointments';
 import Vault from './screens/Vault';
 import Reports from './screens/Reports';
 import QuickAddSheet from './components/QuickAddSheet';
+import CeLoader from './components/CeLoader';
 import BudgetSheet from './components/BudgetSheet';
 import AutoRulesSheet from './components/AutoRulesSheet';
 const BatchSlipSheet = lazy(() => import('./components/BatchSlipSheet'));
@@ -97,7 +98,10 @@ export default function App() {
   if (!ready) {
     return (
       <div style={{ minHeight: '100vh', display: 'grid', placeItems: 'center' }}>
-        <span className="en gold" style={{ letterSpacing: '0.16em', fontWeight: 700 }}>CE MONEY TRACKER</span>
+        <div style={{ display: 'grid', justifyItems: 'center', gap: 14 }}>
+          <CeLoader tier="hard" />
+          <span className="en gold" style={{ letterSpacing: '0.16em', fontWeight: 700 }}>CE MONEY TRACKER</span>
+        </div>
       </div>
     );
   }

@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { useStore } from '../lib/store';
-import { Sheet, PngIcon, useUi } from './ui';
+import { Sheet, PngIcon, CategoryIcon, useUi } from './ui';
 import { suggestCategoryId } from '../lib/autoRules';
 import { inferChannelFromWallet } from '../lib/channels';
 
@@ -112,9 +112,10 @@ export default function QuickAddSheet({ defaultType = 'expense', onClose, onFull
               <button
                 key={c.id}
                 type="button"
-                className={`c-chip ${chosen?.id === c.id ? 'on' : ''}`}
+                className={`c-chip c-chip-art ${chosen?.id === c.id ? 'on' : ''}`}
                 onClick={() => setPickedId(c.id)}
               >
+                <CategoryIcon cat={c} size={22} />
                 {c.name}
               </button>
             ))}
