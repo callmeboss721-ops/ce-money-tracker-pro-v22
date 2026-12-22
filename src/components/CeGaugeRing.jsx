@@ -11,9 +11,16 @@ export default function CeGaugeRing({ value = 0, size = 104, thickness = 9, over
   const r = (size - thickness) / 2;
   const len = 2 * Math.PI * r;
   const c = size / 2;
+  const stroke = over ? '#f06e86' : `url(#${gid})`;
+  const dash = {
+    strokeDasharray: `${len} ${len}`,
+    strokeDashoffset: len * (1 - pct / 100),
+    transform: `rotate(-90 ${c} ${c})`,
+  };
 
   return (
     <div className="ce-gauge" style={{ width: size, height: size }}>
+      <span className="ce-gauge-halo" aria-hidden="true" />
       <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} aria-hidden="true">
         <defs>
           <linearGradient id={gid} x1="0%" y1="0%" x2="100%" y2="100%">
@@ -28,13 +35,22 @@ export default function CeGaugeRing({ value = 0, size = 104, thickness = 9, over
           cy={c}
           r={r}
           fill="none"
-          stroke={over ? '#f06e86' : `url(#${gid})`}
+          stroke={stroke}
+          strokeWidth={thickness * 2.2}
+          strokeLinecap="round"
+          className="ce-gauge-bloom"
+          {...dash}
+        />
+        <circle
+          cx={c}
+          cy={c}
+          r={r}
+          fill="none"
+          stroke={stroke}
           strokeWidth={thickness}
           strokeLinecap="round"
-          strokeDasharray={`${len} ${len}`}
-          strokeDashoffset={len * (1 - pct / 100)}
-          transform={`rotate(-90 ${c} ${c})`}
           className="ce-gauge-arc"
+          {...dash}
         />
       </svg>
       <div className="ce-gauge-core">{children}</div>

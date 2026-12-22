@@ -2,7 +2,7 @@ import { useMemo } from 'react';
 import { useStore } from '../lib/store';
 import { periodTotals } from '../lib/calc';
 import { fmtTHB, fmtCurrency, HIDDEN, TH_DAYS, TH_MONTHS_SHORT, yearOf } from '../lib/format';
-import { CategoryIcon, PngIcon } from '../components/ui';
+import { CategoryIcon, Menu26Icon, PngIcon } from '../components/ui';
 import CeGaugeRing from '../components/CeGaugeRing';
 import { splitAppointments, timeText, reminderLabel, ymd } from '../lib/appointments';
 import { weekKey } from '../lib/weeklyReport';
@@ -134,11 +134,13 @@ export default function Today({ go, openTx, onQuickAdd, openMenu, openNotificati
 
       {/* บันทึกเร็ว */}
       <section className="c-split">
-        <button type="button" className="c-btn c-btn-primary" onClick={() => onQuickAdd('expense')}>
-          − รายจ่าย
+        <button type="button" className="c-btn c-btn-primary ce-quick-btn" onClick={() => onQuickAdd('expense')}>
+          <Menu26Icon name="act-expense-out" size={26} />
+          <span>− รายจ่าย</span>
         </button>
-        <button type="button" className="c-btn c-btn-soft" onClick={() => onQuickAdd('income')}>
-          + รายรับ
+        <button type="button" className="c-btn c-btn-soft ce-quick-btn" onClick={() => onQuickAdd('income')}>
+          <Menu26Icon name="act-income-in" size={26} />
+          <span>+ รายรับ</span>
         </button>
       </section>
 
