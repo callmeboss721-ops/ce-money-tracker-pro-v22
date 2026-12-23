@@ -1,60 +1,11 @@
 /* ==========================================================================
    CE v19.1 — transaction sheet fixes
-   1. Category picker as a fixed 3-column CSS grid (no more ragged wrapping).
-   2. Merchant / brand strip as dark glass tiles instead of white boxes.
+   Merchant / brand strip as dark glass tiles instead of white boxes.
+   The category picker grid now lives in ce-cat-grid.css.
    Presentation only — no markup or behaviour changes.
    ========================================================================== */
 
-/* ---------- 1. Category grid ---------- */
-.grid-cats {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 10px;
-  width: 100%;
-}
-@media (min-width: 480px) {
-  .grid-cats {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-  }
-}
-
-.grid-cats > button {
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: flex-start;
-  gap: 6px;
-  padding: 10px 6px 9px;
-  border-radius: 16px;
-  background: rgba(13, 28, 49, 0.85);
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  color: var(--text-2);
-  font-size: 12.5px;
-  font-weight: 600;
-  line-height: 1.25;
-  text-align: center;
-}
-.grid-cats > button.on {
-  background: rgba(212, 175, 55, 0.12);
-  border-color: rgba(212, 175, 55, 0.65);
-  color: var(--accent-2);
-  box-shadow: 0 10px 22px -16px rgba(212, 175, 55, 0.9);
-}
-
-/* label: max two lines, never pushes the tile wider than its column */
-.grid-cats > button > span:last-child {
-  min-width: 0;
-  max-width: 100%;
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  line-clamp: 2;
-  overflow: hidden;
-  overflow-wrap: anywhere;
-}
-
-/* ---------- 2. Merchant / brand strip ---------- */
+/* ---------- Merchant / brand strip ---------- */
 .merchant-strip {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -104,15 +55,7 @@
   display: block;
 }
 
-/* brand name: two lines max, with room under it so it is never clipped */
-.m-chip > span:last-child {
-  min-width: 0;
-  max-width: 100%;
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  line-clamp: 2;
-  overflow: hidden;
-  overflow-wrap: anywhere;
-  padding-bottom: 2px;
+/* brand name uses the shared two-line clamp, with extra room underneath */
+.m-chip > .ce-clamp-2 {
+  padding-block-end: 2px;
 }

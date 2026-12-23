@@ -1,0 +1,61 @@
+/* ==========================================================================
+   CE v19.2 — category grid utility
+   One home for the category picker grid: the layout class `.ce-cat-grid`,
+   its tiles, and the shared two-line label clamp `.ce-clamp-2`.
+   Presentation only — no markup or behaviour changes.
+   ========================================================================== */
+
+/* ---------- Grid layout ---------- */
+.ce-cat-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  width: 100%;
+}
+@media (min-width: 480px) {
+  .ce-cat-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+/* ---------- Tile ---------- */
+.ce-cat-grid > button {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 6px;
+  padding: 10px 6px 9px;
+  border-radius: 16px;
+  background: rgba(13, 28, 49, 0.85);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  color: var(--text-2);
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 1.25;
+  text-align: center;
+}
+.ce-cat-grid > button.on {
+  background: rgba(212, 175, 55, 0.12);
+  border-color: rgba(212, 175, 55, 0.65);
+  color: var(--accent-2);
+  box-shadow: 0 10px 22px -16px rgba(212, 175, 55, 0.9);
+}
+
+/* ---------- Shared label clamp ---------- */
+/* Two lines max inside a fixed-width tile: the same truncation everywhere a
+   short label sits under an icon, so tiles keep an even height and nothing
+   pushes the column wider. */
+.ce-clamp-2 {
+  min-width: 0;
+  max-width: 100%;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  /* breathing room so a second line never touches the tile edge */
+  padding-block-end: 1px;
+}

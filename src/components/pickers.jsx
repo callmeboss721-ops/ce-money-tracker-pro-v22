@@ -86,11 +86,11 @@ export function CategoryGrid({ type, value, onPick }) {
     return true;
   });
   return (
-    <div className="grid-cats">
+    <div className="ce-cat-grid">
       {list.map((c) => (
         <button key={c.id} type="button" className={value === c.id ? 'on' : ''} onClick={() => onPick(c)} aria-pressed={value === c.id}>
           <CategoryIcon cat={c} />
-          <span>{c.name}</span>
+          <span className="ce-clamp-2">{c.name}</span>
         </button>
       ))}
     </div>
