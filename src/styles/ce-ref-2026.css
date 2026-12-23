@@ -76,16 +76,25 @@
 }
 
 /* ---------- 3. Circular budget gauge ---------- */
+/* Geometry only — the glow and its breathing motion live in
+   ce-luxury-fx.css (section 3b, budget gauge glow). */
 .ce-gauge {
   position: relative;
   display: grid;
   place-items: center;
   flex-shrink: 0;
-  filter: drop-shadow(0 0 16px rgba(212, 175, 55, 0.16));
 }
 .ce-gauge svg {
   position: absolute;
   inset: 0;
+}
+.ce-gauge-halo {
+  position: absolute;
+  border-radius: 50%;
+  pointer-events: none;
+}
+.ce-gauge-bloom {
+  transition: stroke-dashoffset 0.8s cubic-bezier(0.22, 1, 0.36, 1);
 }
 .ce-gauge-arc {
   transition: stroke-dashoffset 0.8s cubic-bezier(0.22, 1, 0.36, 1);
@@ -123,15 +132,38 @@
   gap: 14px;
   margin-top: 12px;
 }
+.ce-hero-main > .col {
+  position: relative;
+  z-index: 1;
+}
 .ce-hero-foot {
   margin-top: 14px;
   padding-top: 12px;
   border-top: 1px solid var(--line-2);
 }
 
+/* ---------- 5. 3D artwork on the quick-add buttons ---------- */
+.ce-quick-btn img {
+  width: 26px;
+  height: 26px;
+  flex-shrink: 0;
+  filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.45));
+  transition: transform 0.3s cubic-bezier(0.22, 1.28, 0.36, 1);
+}
+.ce-quick-btn:active img {
+  transform: scale(0.94);
+}
+.c-btn-soft.ce-quick-btn img {
+  filter: drop-shadow(0 4px 10px rgba(63, 224, 255, 0.32));
+}
+
 @media (prefers-reduced-motion: reduce) {
   .ce-gauge-arc,
-  .nav-fab {
+  .ce-gauge-bloom,
+  .ce-gauge-halo,
+  .nav-fab,
+  .ce-quick-btn img {
     transition: none !important;
+    animation: none !important;
   }
 }

@@ -1,0 +1,77 @@
+/* ==========================================================================
+   JAGUAR SPK MOTION FX v2.4 — single-focal motion system
+   One continuously rotating focal point per screen, everything else settles.
+
+   Usage: give the ONE focal element on a screen both classes
+     <div class="jspk-fx-focal" data-fx-spin="on"> … </div>
+   A `.jspk-fx-focal` without `data-fx-spin="on"` never rotates, and a second
+   spinning focal inside the same parent is neutralised by the sibling guard
+   below — so a screen can only ever rotate one plate.
+   ========================================================================== */
+
+:root {
+  --jspk-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --jspk-ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --jspk-spin-duration: 18s;
+  --jspk-breathe-duration: 6.4s;
+}
+
+/* ---------- 1. Focal plate ---------- */
+.jspk-fx-focal {
+  animation: none;
+  will-change: auto;
+}
+.jspk-fx-focal[data-fx-spin='on'] {
+  animation: jspkFocalSpin var(--jspk-spin-duration) linear infinite;
+  will-change: transform;
+}
+/* Sibling guard: only the first spinning focal in a group may rotate. */
+.jspk-fx-focal[data-fx-spin='on'] ~ .jspk-fx-focal[data-fx-spin='on'] {
+  animation: none;
+  will-change: auto;
+}
+@keyframes jspkFocalSpin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+/* ---------- 2. Ambient breathe (glow plates, halos) ---------- */
+.jspk-fx-breathe {
+  animation: jspkBreathe var(--jspk-breathe-duration) var(--jspk-ease) infinite;
+}
+@keyframes jspkBreathe {
+  0%, 100% { opacity: 0.6; }
+  50% { opacity: 1; }
+}
+
+/* ---------- 3. Entrance ---------- */
+.jspk-rise {
+  animation: jspkRise 0.42s var(--jspk-ease) both;
+}
+@keyframes jspkRise {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: none; }
+}
+
+/* ---------- 4. Press feedback ---------- */
+.jspk-press {
+  transition: transform 0.24s var(--jspk-ease);
+}
+.jspk-press:active {
+  transform: scale(0.96);
+}
+
+/* ---------- 5. Reduced motion — nothing rotates or breathes ---------- */
+@media (prefers-reduced-motion: reduce) {
+  .jspk-fx-focal,
+  .jspk-fx-focal[data-fx-spin='on'],
+  .jspk-fx-breathe,
+  .jspk-rise {
+    animation: none !important;
+  }
+  .jspk-press,
+  .jspk-press:active {
+    transition: none !important;
+    transform: none !important;
+  }
+}

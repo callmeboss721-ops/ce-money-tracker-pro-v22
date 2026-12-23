@@ -336,7 +336,7 @@ function RecurringForm({ initial, onClose }) {
                   }}
                 >
                   <MerchantLogo code={m.code} size={22} rounded={6} />
-                  <span>{m.name}</span>
+                  <span className="ce-clamp-2">{m.name}</span>
                 </button>
               );
             })}

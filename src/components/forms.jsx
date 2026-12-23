@@ -844,7 +844,7 @@ export function TxForm({ initial, defaultType, onClose, onAddWallet }) {
                       }}
                     >
                       <MerchantLogo code={m.code} size={24} rounded={7} />
-                      <span>{m.name}</span>
+                      <span className="ce-clamp-2">{m.name}</span>
                     </button>
                   );
                 })}
@@ -1561,11 +1561,11 @@ export function BudgetForm({ initial, onClose }) {
           {initial ? (
             <div className="pick-btn"><CategoryIcon cat={categories.find((c) => c.id === categoryId)} /><span>{categories.find((c) => c.id === categoryId)?.name}</span></div>
           ) : options.length ? (
-            <div className="grid-cats">
+            <div className="ce-cat-grid">
               {options.map((c) => (
                 <button key={c.id} type="button" className={categoryId === c.id ? 'on' : ''} onClick={() => setCategoryId(c.id)}>
                   <CategoryIcon cat={c} />
-                  <span>{c.name}</span>
+                  <span className="ce-clamp-2">{c.name}</span>
                 </button>
               ))}
             </div>

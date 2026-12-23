@@ -6,8 +6,10 @@
  */
 export const MERCHANTS = [
   // 1. อาหาร / กาแฟ / ร้านสะดวกซื้อ / เดลิเวอรี
-  { code: 'SEVEN', name: '7-Eleven', file: 'merchants/seven.png', cats: ['exp-food', 'exp-goods', 'exp-shopping'], rx: /7-eleven|7-11|7eleven|เซเว่น/i },
-  { code: 'GRAB', name: 'Grab', file: 'merchants/grab.png', cats: ['exp-food', 'exp-travel'], rx: /\bgrab(?:\s*food|\s*mart|\s*car|\s*express|\s*bike)?\b|แกร็บ/i },
+  // seven-alpha / grab-alpha = the same official art with the baked-in white plate removed,
+  // so the mark sits on a dark glass tile instead of a white box.
+  { code: 'SEVEN', name: '7-Eleven', file: 'merchants/seven-alpha.png', cats: ['exp-food', 'exp-goods', 'exp-shopping'], rx: /7-eleven|7-11|7eleven|เซเว่น/i },
+  { code: 'GRAB', name: 'Grab', file: 'merchants/grab-alpha.png', cats: ['exp-food', 'exp-travel'], rx: /\bgrab(?:\s*food|\s*mart|\s*car|\s*express|\s*bike)?\b|แกร็บ/i },
   { code: 'LINEMAN', name: 'LINE MAN', file: 'merchants/lineman.png', cats: ['exp-food', 'exp-travel'], rx: /line\s*man|lineman|ไลน์แมน/i },
   { code: 'FOODPANDA', name: 'foodpanda', file: 'merchants/foodpanda.png', cats: ['exp-food'], rx: /food\s*panda|ฟู้ดแพนด้า/i },
   { code: 'CAFE_AMAZON', name: 'Café Amazon', file: 'merchants/cafeamazon.png', cats: ['exp-food'], rx: /caf[eé]\s*amazon|คาเฟ่\s*อเมซอน|กาแฟ\s*อเมซอน|\bamazon\s*cafe\b/i },

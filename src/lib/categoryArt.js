@@ -1,5 +1,7 @@
 // src/lib/categoryArt.js — 3D category artwork + aura tone for the luxury icon system.
 // Artwork: public/assets/ui/categories/*.png (256×256, transparent, glass + gold render).
+// Each meaning gets its own plate where the set allows, and the default category
+// order never shows the same plate twice in a row (see DEFAULT_CATEGORIES).
 import { CE_CANONICAL_ASSETS } from './asset-map';
 
 const ART = {
@@ -32,30 +34,30 @@ const ART = {
   film: ['cat-entertainment-violet', '#A855F7'],
   'gamepad-2': ['cat-entertainment-violet', '#A855F7'],
   music: ['cat-entertainment-violet', '#A855F7'],
-  dices: ['cat-entertainment-violet', '#E879F9'],
+  dices: ['cat-misc-box', '#E879F9'],
   // business & money
   briefcase: ['cat-business-gold', '#D4AF37'],
   store: ['cat-business-gold', '#D4AF37'],
-  laptop: ['cat-business-gold', '#4C8DFF'],
-  megaphone: ['cat-business-gold', '#D4AF37'],
-  users: ['cat-business-gold', '#D4AF37'],
-  server: ['cat-business-gold', '#3FE0FF'],
-  percent: ['cat-business-gold', '#D4AF37'],
-  'trending-up': ['cat-business-gold', '#2ECC71'],
-  handshake: ['cat-business-gold', '#D4AF37'],
+  laptop: ['cat-bills-utility', '#4C8DFF'],
+  megaphone: ['cat-shopping-magenta', '#4C8DFF'],
+  users: ['cat-salary-emerald', '#9B6BFF'],
+  server: ['cat-bills-utility', '#3FE0FF'],
+  percent: ['cat-bills-utility', '#D4AF37'],
+  'trending-up': ['cat-salary-emerald', '#2ECC71'],
+  handshake: ['cat-business-gold', '#FF5C8A'],
   'credit-card': ['cat-business-gold', '#D4AF37'],
-  'piggy-bank': ['cat-salary-emerald', '#44D895'],
+  'piggy-bank': ['cat-salary-emerald', '#F5C542'],
   coins: ['cat-salary-emerald', '#F5C542'],
   banknote: ['cat-salary-emerald', '#44D895'],
   wallet: ['cat-salary-emerald', '#44D895'],
-  'hand-coins': ['cat-salary-emerald', '#44D895'],
+  'hand-coins': ['cat-misc-box', '#F5C542'],
   // bills, fees & admin
-  receipt: ['cat-bills-utility', '#F0D77B'],
+  receipt: ['cat-transport-cyan', '#F59E0B'],
   'file-text': ['cat-bills-utility', '#F0D77B'],
-  'arrow-left-right': ['cat-transport-cyan', '#3FE0FF'],
+  'arrow-left-right': ['cat-business-gold', '#D4AF37'],
   'rotate-ccw': ['cat-subscription-repeat', '#9AB0CC'],
-  'shield-check': ['badge-sovereign-crest', '#D4AF37'],
-  ellipsis: ['cat-misc-box', '#9AB0CC'],
+  'shield-check': ['cat-housing-cobalt', '#2ECC71'],
+  ellipsis: ['cat-housing-cobalt', '#7A8497'],
 };
 
 const FALLBACK = ['cat-misc-box', '#9AB0CC'];
