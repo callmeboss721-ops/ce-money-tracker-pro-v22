@@ -78,7 +78,13 @@ export function WalletSelect({ value, excludeId, title = 'เลือกวอ�
 /** Grid of categories (circle icon + name). */
 export function CategoryGrid({ type, value, onPick }) {
   const { categories } = useStore();
-  const list = categories.filter((c) => c.type === type && !c.deletedAt);
+  // One tile per name: a duplicated seed row can never render a stray tile.
+  const seen = new Set();
+  const list = categories.filter((c) => {
+    if (c.type !== type || c.deletedAt || seen.has(c.name)) return false;
+    seen.add(c.name);
+    return true;
+  });
   return (
     <div className="grid-cats">
       {list.map((c) => (

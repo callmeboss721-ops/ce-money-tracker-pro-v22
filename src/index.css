@@ -1,3 +1,5 @@
+@import './styles/jaguar-asset-fx-v4.css';
+@import './styles/jaguar-spk-motion-fx-v2.4.css';
 /* CE Money Tracker — emergency CSS + wallet deck + scroll-snap fix */
 :root,:root[data-theme="slate"]{
   --bg:#061020;--bg-1:#0a1223;--bg-2:#0a1628;--surface:#0d1c31;--surface-soft:#132540;
@@ -11,7 +13,8 @@
   --hero-bg:radial-gradient(110% 90% at 14% 0%,rgba(212,175,55,.16) 0%,transparent 56%),linear-gradient(160deg,#132540 0%,#0d1c31 48%,#0a1223 100%);
   --f-th:"IBM Plex Sans Thai","IBM Plex Sans",-apple-system,sans-serif;
   --f-display:"IBM Plex Sans","IBM Plex Sans Thai",sans-serif;--f-num:"IBM Plex Sans",sans-serif;
-  --r-lg:20px;--r-md:15px;--r-sm:10px;--nav-h:72px;--safe-b:env(safe-area-inset-bottom,0px);color-scheme:dark;
+  --b0:#061020;--b1:#0a1223;--b3:#0d1c31;
+  --r-lg:22px;--r-md:16px;--r-sm:10px;--nav-h:72px;--safe-b:env(safe-area-inset-bottom,0px);color-scheme:dark;
 }
 :root[data-theme="daylight"]{
   --bg:#eaf0f6;--bg-1:#fff;--bg-2:#e1e9f2;--surface:#fff;--surface-soft:#f5f8fc;--bg-card:#fff;
@@ -106,7 +109,7 @@ button{cursor:pointer;border:0;background:none;padding:0;font:inherit;color:inhe
 .png-ic{display:inline-block;object-fit:contain;flex-shrink:0;vertical-align:middle}
 .nt-fab-plus{position:fixed;left:50%;transform:translate(calc(min(100vw - 28px,var(--app-max,520px))/2 - 28px));bottom:calc(86px + var(--safe-b));width:56px;height:56px;border-radius:50%;display:grid;place-items:center;background:transparent;z-index:41}
 .cat-ic{width:40px;height:40px;border-radius:13px;display:grid;place-items:center;color:#fff;flex-shrink:0;position:relative}
-.btn-gold{width:100%;min-height:48px;padding:0 18px;border-radius:14px;background:linear-gradient(180deg,var(--accent-2) 0%,var(--accent-3) 100%);color:#fff;font-weight:600;font-size:15.5px;display:inline-flex;align-items:center;justify-content:center;gap:8px}
+.btn-gold{width:100%;min-height:48px;padding:0 18px;border-radius:16px;background:linear-gradient(180deg,var(--accent-2) 0%,var(--accent-3) 100%);color:#061020;font-weight:700;font-size:15.5px;display:inline-flex;align-items:center;justify-content:center;gap:8px}
 .btn-ghost{min-height:42px;padding:0 14px;border-radius:12px;border:1px solid var(--line);background:var(--surface);color:var(--text);font-weight:500;font-size:14px;display:inline-flex;align-items:center;justify-content:center;gap:6px}
 .seg,.period-seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;padding:4px;gap:4px;border-radius:999px;background:var(--bg-2);border:1px solid var(--line-2)}
 .seg button,.period-seg button{min-height:36px;padding:0 12px;border-radius:999px;font-size:13.5px;color:var(--text-2);font-weight:500}

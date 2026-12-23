@@ -166,7 +166,8 @@
 
 /* ---------- 5. Magnetic dock ---------- */
 :root[data-theme="slate"] .nt-tabbar {
-  background: linear-gradient(180deg, rgba(19, 37, 64, 0.86), rgba(6, 16, 32, 0.94));
+  /* Dock surface: #05070B per the Bento 24K palette */
+  background: linear-gradient(180deg, rgba(19, 37, 64, 0.86), rgba(5, 7, 11, 0.94));
 }
 .nav-item {
   transition: color 0.2s ease, transform 0.28s var(--lux-spring);

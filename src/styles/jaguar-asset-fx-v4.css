@@ -1,0 +1,82 @@
+/* ==========================================================================
+   JAGUAR ASSET FX v4.1 — Optical FX asset layer
+   Pairs the six FX plates in /public/assets/fx with the Bento 24K palette:
+   #061020 ink · #0a1223 / #0d1c31 cards · #d4af37 gold · #3fe0ff cyan
+   (cyan is strictly #3fe0ff — never #00d4ff).
+
+   Blend rule: a transparent container that holds a `mix-blend-mode: screen`
+   plate must NOT get `isolation: isolate` (or a transform/filter that forms a
+   stacking context on it), otherwise the plate blends against its own empty
+   background instead of the page.
+   ========================================================================== */
+
+:root {
+  --jfx-ink: #061020;
+  --jfx-b1: #0a1223;
+  --jfx-b3: #0d1c31;
+  --jfx-gold: #d4af37;
+  --jfx-gold-hi: #f0d77b;
+  --jfx-cyan: #3fe0ff;
+
+  --jfx-plate-amber: url('/assets/fx/fx-amber-ice-caustic.webp');
+  --jfx-plate-coral: url('/assets/fx/fx-coral-alert-pulse.webp');
+  --jfx-plate-cyan: url('/assets/fx/fx-cyan-laser-prism.webp');
+  --jfx-plate-emerald: url('/assets/fx/fx-emerald-plasma-ring.webp');
+  --jfx-plate-gold: url('/assets/fx/fx-gold-crown-foil-burst.webp');
+  --jfx-plate-violet: url('/assets/fx/fx-violet-prism-aura.webp');
+}
+
+/* ---------- 1. Optical plates ---------- */
+.jfx-plate {
+  position: absolute;
+  inset: 0;
+  background-repeat: no-repeat;
+  background-position: center;
+  background-size: cover;
+  mix-blend-mode: screen;
+  opacity: 0.55;
+  pointer-events: none;
+  border-radius: inherit;
+}
+.jfx-plate--amber { background-image: var(--jfx-plate-amber); }
+.jfx-plate--coral { background-image: var(--jfx-plate-coral); }
+.jfx-plate--cyan { background-image: var(--jfx-plate-cyan); }
+.jfx-plate--emerald { background-image: var(--jfx-plate-emerald); }
+.jfx-plate--gold { background-image: var(--jfx-plate-gold); }
+.jfx-plate--violet { background-image: var(--jfx-plate-violet); }
+
+.jfx-plate--soft { opacity: 0.32; }
+.jfx-plate--strong { opacity: 0.78; }
+
+/* ---------- 2. 24K gold surfaces always carry ink ---------- */
+.jfx-gold-surface {
+  background: linear-gradient(160deg, var(--jfx-gold-hi) 0%, var(--jfx-gold) 52%, #b88c1e 100%);
+  color: var(--jfx-ink);
+  border: 1px solid rgba(255, 241, 190, 0.5);
+  box-shadow:
+    0 12px 26px -14px rgba(212, 175, 55, 0.7),
+    inset 0 1px 0 rgba(255, 255, 255, 0.5);
+}
+.jfx-gold-surface :where(img, svg, span, b, strong, i) {
+  color: var(--jfx-ink);
+}
+.jfx-gold-surface :where(svg) {
+  stroke: var(--jfx-ink);
+  fill: none;
+}
+
+/* ---------- 3. Cyan hairline / glow helpers (strictly #3fe0ff) ---------- */
+.jfx-cyan-line {
+  border: 1px solid color-mix(in srgb, var(--jfx-cyan) 38%, transparent);
+  box-shadow: 0 0 14px color-mix(in srgb, var(--jfx-cyan) 30%, transparent);
+}
+.jfx-cyan-glow {
+  filter: drop-shadow(0 0 8px color-mix(in srgb, var(--jfx-cyan) 60%, transparent));
+}
+
+/* ---------- 4. Reduced motion ---------- */
+@media (prefers-reduced-motion: reduce) {
+  .jfx-plate {
+    animation: none !important;
+  }
+}
